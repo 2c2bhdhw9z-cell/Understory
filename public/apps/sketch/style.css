@@ -36,3 +36,13 @@
 .sketch-layer.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 20%, var(--surface)); }
 .sketch-layername { flex: 1; min-width: 0; display: flex; align-items: center; gap: 8px; border: 0; background: transparent; color: var(--text); font: 13px var(--font-ui); text-align: left; cursor: pointer; padding: 2px; }
 .sketch-layername canvas { background: #fff; border: 1px solid var(--border); flex: none; }
+/* Narrow: file actions become icons so the whole toolbar fits one row. */
+.sketch { container-type: inline-size; }
+@container (max-width: 700px) {
+  .sketch .toolbar { gap: 0; padding-inline: 6px; }
+  .sketch .toolbar > .btn { font-size: 0; gap: 0; padding: 6px 7px; }
+  .sketch .toolbar > .btn.sketch-zoom { font-size: 12px; padding: 4px 2px; min-width: 40px; }
+  .sketch .toolbar > .iconbtn { width: 28px; }
+  .sketch .toolbar .sep { margin: 4px 2px; }
+  .sketch .toolbar .sketch-sym { max-width: 132px; }
+}
