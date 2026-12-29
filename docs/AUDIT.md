@@ -140,3 +140,5 @@ Real clicks and drags on fresh accounts, apps opened from All apps. All 8 lines 
 | L631 Sketch | Save with the default name, file in Files > Pictures, Ctrl+S overwrites it without asking, download arrow gives a PNG |
 
 Totals for the 90 sampled lines: 85 passed, 5 partly tried (the "Partly tried" list above), 0 failed, 0 without a verdict.
+
+Extra random lines (`random.seed(905)`, numbered in FEATURES.md at fdd05d5), all passed: L39 (Ctrl+K and Enter; Search button and click), L192 (sticky note, text, double-click on a shape, an arrow and empty space), L528 (note listed under Marks).
