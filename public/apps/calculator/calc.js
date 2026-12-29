@@ -49,6 +49,13 @@ export function Calc({ ctx, width }) {
     caret.current = null;
   });
   useEffect(() => { const t = setTimeout(() => input.current?.focus({ preventScroll: true }), 30); return () => clearTimeout(t); }, []);
+  useEffect(() => {
+    if (!drawer) return;
+    const el = ctx.window.el;
+    const close = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDrawer(false); input.current?.focus({ preventScroll: true }); } };
+    el.addEventListener('keydown', close, true);
+    return () => el.removeEventListener('keydown', close, true);
+  }, [drawer]);
 
   const change = (text, at = text.length, isFresh = false) => {
     caret.current = at;

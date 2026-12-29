@@ -225,5 +225,7 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'History', exact: true }).click();
   await win.locator('.calc-history-expr').first().waitFor();
   await os.shot('calculator-history-narrow');
+  await page.keyboard.press('Escape');
+  await win.locator('.calc-history').waitFor({ state: 'detached' });
 });
 console.log('calculator ok');
