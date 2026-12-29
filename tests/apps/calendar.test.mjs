@@ -895,5 +895,31 @@ await withOS(async (os) => {
   await page.locator('.toast', { hasText: 'Fair' }).getByRole('button', { name: 'Open' }).click();
   await editor.getByRole('heading', { name: 'Edit event' }).waitFor();
   assert.deepEqual([await field('Title').inputValue(), await field('Start date').inputValue()], ['Fair', TUE]);
+  await press('Escape');
+  await closed();
+
+  // From the search box of the whole system (Ctrl+K).
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.window[data-app="calendar"]').waitFor({ state: 'detached' });
+  await press('Control+k');
+  await page.getByLabel('Search everything').fill('Rent');
+  await page.locator('.palette-item', { hasText: 'Rent' }).first().click();
+  await editor.getByRole('heading', { name: 'Edit event' }).waitFor();
+  assert.equal(await field('Title').inputValue(), 'Rent');
+  await press('Escape');
+  await closed();
+
+  // Double-clicking an .ics file in Files opens it here; a reload does not import it again.
+  await page.evaluate(async (text) => { await fetch('/api/fs/write?path=%2FDocuments%2Fclub.ics&overwrite=1', { method: 'PUT', headers: { 'X-Understory': '1' }, body: text }); }, ics.replace('drop-1', 'club-1').replace('Dropped in', 'Club night'));
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.window[data-app="calendar"]').waitFor({ state: 'detached' });
+  const files = await os.open('files', { path: '/Documents' });
+  await files.getByText('club.ics').dblclick();
+  await page.getByRole('button', { name: 'Import 1 event' }).click();
+  await until(() => find('Club night'), 'imported through Files');
+  await page.reload();
+  await win.locator('.cal-month, .cal-tg').first().waitFor();
+  await sleep(500);
+  assert.equal(await page.locator('.modal').count(), 0);
 });
 console.log('calendar ok');
