@@ -1,0 +1,13 @@
+## Board
+- Pen, highlighter and eraser: open Board, press the pencil (P) and drag; the highlighter (M) paints see-through; drag the eraser (E) across strokes to remove them.
+- Shapes: pick Rectangle, Ellipse or Diamond and drag on the canvas (hold Shift for equal sides); choose colour, S/M/L and Outline/Tint/Solid in the bar below the tools.
+- Connectors that stay attached: pick Arrow or Line, drag from one shape to another, then move either shape with Select.
+- Sticky notes and text: pick Sticky note or Text, click and type; Escape keeps what you typed; double-click any shape, arrow or empty space to write.
+- Select, move, resize: with Select (V) click or drag a box around things, drag to move, drag the square handles to resize, Shift-click to add.
+- Duplicate, copy, order, delete: with something selected press Ctrl+D, Ctrl+C then Ctrl+V, or Del; right-click for Bring to front and Send to back.
+- Pan and zoom an endless canvas: scroll to pan, Ctrl+scroll to zoom, hold Space or use the Hand tool to drag; the bottom-right buttons zoom and fit.
+- Undo and redo: use the arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
+- Several named boards, saved automatically: the left panel's New button adds boards; double-click a name to rename; the "…" button duplicates or deletes (with Undo).
+- Templates: New, then Kanban, Mind map, Retrospective or Flowchart (also offered on an empty board).
+- Pictures from Files: press the picture tool and choose an image, or drag or paste a picture onto the board.
+- Export: press Export, then PNG to Pictures or SVG to Pictures; the message's Open button shows the file.

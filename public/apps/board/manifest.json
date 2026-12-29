@@ -1,0 +1,10 @@
+{
+  "name": "Board",
+  "description": "An endless whiteboard with connectors, sticky notes and export",
+  "category": "Make",
+  "order": 4,
+  "icon": "icon.svg",
+  "window": { "width": 1180, "height": 740, "minWidth": 520, "minHeight": 440 },
+  "single": true,
+  "collections": [{ "name": "boards", "label": "Board", "title": "name", "text": ["text"] }]
+}
