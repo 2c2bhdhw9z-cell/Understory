@@ -1,5 +1,6 @@
 .journal > .app-row { position: relative; flex: 1; min-height: 0; }
 .journal input, .journal textarea { font-family: var(--font-ui); }
+.journal-pass input[type="checkbox"] { accent-color: var(--accent); }
 .journal-side { width: 260px; flex: none; display: flex; flex-direction: column; gap: 10px; padding: 10px; border-right: 1px solid var(--border); background: var(--bg); overflow: auto; min-height: 0; }
 .journal.narrow .journal-side { position: absolute; z-index: 30; left: 0; top: 0; bottom: 0; box-shadow: var(--shadow); }
 .journal-shade { position: absolute; inset: 0; z-index: 25; background: rgb(0 0 0 / .35); }

@@ -1,0 +1,13 @@
+{
+  "name": "Cards",
+  "description": "Flashcard decks with spaced repetition, reversed cards and CSV",
+  "category": "Plan",
+  "order": 8,
+  "icon": "icon.svg",
+  "window": { "width": 920, "height": 640, "minWidth": 420, "minHeight": 400 },
+  "single": true,
+  "collections": [
+    { "name": "carddecks", "label": "Deck", "title": "name", "text": ["description"] },
+    { "name": "flashcards", "label": "Flashcard", "title": "front", "text": ["back"] }
+  ]
+}
