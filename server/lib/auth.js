@@ -103,6 +103,8 @@ export class Auth {
     const key = sha(token);
     const session = this.sessions()[key];
     if (!session) return null;
+    // The cookie's own lifetime only binds the browser; a copied token must die on the server too.
+    if (Date.now() - session.lastSeen > MAX_AGE * 1000) { this.endSession(key); return null; }
     const user = this.users()[session.userId];
     if (!user) return null;
     if (Date.now() - session.lastSeen > 60_000) {

@@ -2,7 +2,7 @@
  * Security: another user, a signed-out client and a locked client try every endpoint, hostile files and names are
  * rendered, and nothing of one person's stays in the browser or on screen for the next.
  */
-import { mkdtempSync, rmSync, readdirSync, readFileSync } from 'node:fs';
+import { mkdtempSync, rmSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import net from 'node:net';
 import path from 'node:path';
@@ -29,7 +29,7 @@ const WHILE_LOCKED = new Set(['POST /api/auth/logout', 'GET /api/auth/me', 'POST
 async function apiTests() {
   const dataDir = mkdtempSync(path.join(tmpdir(), 'security-api-'));
   const port = await freePort();
-  const server = await startServer({ dataDir, port });
+  let server = await startServer({ dataDir, port });
   const base = `http://127.0.0.1:${port}`;
 
   /** One "browser": its own cookie jar. */
@@ -237,6 +237,17 @@ async function apiTests() {
     assert.ok(imported.data.invalid >= 3, JSON.stringify(imported.data));
     assert.equal((await ada('GET', '/api/auth/me')).status, 200, 'accounts untouched');
     assert.deepEqual(readdirSync(dataDir).filter((f) => f !== 'shared').sort(), ['sessions.json', 'u', 'users.json']); // shared/ is chat's
+
+    // A token left unused past the cookie's lifetime stops working on the server, not only in the browser.
+    server.kill();
+    await sleep(200);
+    const sessionsFile = path.join(dataDir, 'sessions.json');
+    const sessions = JSON.parse(readFileSync(sessionsFile, 'utf8'));
+    for (const s of Object.values(sessions)) if (s.userId === adaUser.id) s.lastSeen -= 31 * 86_400_000;
+    writeFileSync(sessionsFile, JSON.stringify(sessions));
+    server = await startServer({ dataDir, port });
+    assert.equal((await ada('GET', '/api/db/notes')).status, 401, 'idle session');
+    assert.equal((await ada('POST', '/api/auth/login', { username: 'ada', password: 'secret1' })).status, 200);
 
     // Wrong sign-ins cannot use up somebody else's unlock attempts.
     for (let i = 0; i < 12; i++) await nobody('POST', '/api/auth/login', { username: `unlock:${adaUser.id}`, password: 'no' });
