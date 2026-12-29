@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 635 features in 32 sections.
+Every line was tried in a real browser by someone other than its builder. 634 features in 32 sections.
 
 ## Accounts and security
 
@@ -541,33 +541,32 @@ Every line was tried in a real browser by someone other than its builder. 635 fe
 
 ## Sheets
 
-- Workbooks are files: open Sheets and press "Blank workbook"; "Untitled.sheet" appears in your Documents folder and saves itself as you work.
+- Spreadsheets that save themselves: open Sheets, press "Blank workbook", type into a cell and reload the page without pressing Enter; the text is still there, in "Untitled.sheet" in your Documents folder.
 - Type into cells: click a cell and type; Enter goes down, Tab goes right and the arrow keys move.
-- Edit a cell: press F2 or double-click it (Escape cancels only that edit), or click it and change its formula in the bar at the top, then press Enter.
-- Live formulas: type =SUM(B2:B3) into another cell and press Enter; change B2 and the total follows.
+- Edit a cell: press F2 or double-click it (Escape cancels only that edit), or click it and change its contents in the bar at the top, then press Enter.
+- Live formulas: type 10 in B2 and 20 in B3, then =SUM(B2:B3) in D1 and press Enter; change B2 and the total follows.
 - Pick cells while writing a formula: type =SUM( then drag across cells, or pick them with the arrow keys (Shift stretches), and press Enter.
 - Functions with name suggestions: start typing =av in a cell and click AVERAGE; SUM, IF, ROUND, MEDIAN, SUMIF, COUNTIF, VLOOKUP, TODAY and more work.
-- Clear error codes: type =1/0, =nope(2) or a formula that uses its own cell to get #DIV/0!, #NAME? or #CIRC!.
+- Clear error codes: type =1/0 to see #DIV/0!, =nope(2) to see #NAME?, or =A1 into cell A1 to see #CIRC! (a formula using itself).
 - Copy, cut and paste formulas: Ctrl+C then Ctrl+V on another cell shifts the cell names with it; Ctrl+X then Ctrl+V moves cells, and formulas that used them follow.
-- Fill a whole range: select cells with Shift+arrows, type =B1*2 and press Ctrl+Enter.
-- Fill series: select 1 and 2 and drag the small corner square down to get 3, 4, 5; "Item 1", Jan, weekdays and dates continue too, and double-clicking the square fills beside a filled column.
+- Fill many cells at once: select cells with Shift+arrows, type a value or formula and press Ctrl+Enter.
+- Fill series: type 1 and 2 under each other, select both and drag the small corner square down to get 3, 4, 5; "Item 1", Jan, weekdays and dates continue too, and double-clicking the square fills as far as the column beside it.
 - Select ranges: drag, Shift+click or use Shift+arrows (a column letter, row number or the top-left corner selects all of it); Sum, Average and Count show at the bottom right.
 - Undo and redo: press Ctrl+Z and Ctrl+Y or the two curved arrows in the toolbar.
 - Sheet tabs: press + at the bottom to add a sheet, double-click a tab to rename it and right-click it to duplicate or delete.
-- Formulas across sheets: rename a tab to Budget, then on another tab =Budget!B2 reads its cell B2.
+- Formulas across sheets: add a sheet with +, rename it Budget and type a number in B2; on Sheet1, =Budget!B2 shows that number.
 - Rows and columns: right-click a row number or column letter (or press "Rows & columns") to insert or delete, and formulas adjust; drag the right edge of a column letter, or double-click it, to size the column.
 - Cell styling: select cells and use B, I, the three align buttons, "Text colour" and "Fill colour".
 - Number formats: pick Dollar, Euro, Percent, Date and so on in the format list, then use .0− and .0+ for decimal places.
-- Dates, percentages and money: type 2026-12-30, 25% or $5 and calculate with them; =SUM of $5 and $10 shows $15.00 and =TODAY() shows today.
-- Sort a table: click a cell in it and press the "Sort A to Z" or "Sort Z to A" toolbar button; headings and totals stay put.
-- Charts: select labels and numbers, press "Chart" and pick Bar, Line or Pie; it redraws as cells change and can be dragged, resized and renamed (double-click its title), and it is saved in the file.
+- Dates, percentages and money: type 2026-12-30, 25% or $5 and calculate with them; =SUM of cells holding $5 and $10 shows $15.00, and =TODAY() shows today.
+- Sort a table: click a cell in the column to sort by and press the "Sort A to Z" or "Sort Z to A" toolbar button; headings and totals stay put.
+- Charts: select labels and numbers, press "Chart" and pick Bar, Line or Pie; it redraws as cells change and is saved in the file. Drag it by its top bar, resize it from its bottom-right corner, double-click its title to rename.
 - Find and replace: press Ctrl+F, type a word and step through matches with Enter, or fill "Replace with" and press "Replace all".
 - Budget and gradebook templates: press "Budget" or "Gradebook" on the Sheets start screen (or "New budget"/"New gradebook" under File) for a working table with formulas and a chart.
-- CSV files: double-click a .csv in Files to edit it in place; under File you can import a CSV from this computer, download as CSV or export to your files.
+- CSV files: under File choose "Export CSV to your files…", then double-click that .csv in Files to edit it in place; "Import CSV from this computer…" adds one as a new sheet and "Download as CSV" saves one to your computer.
 - Paste from other programs: copy a table elsewhere, click a cell and press Ctrl+V to get one cell per value.
 - Save as and Open: File → "Save as…" makes a copy under a new name; File → "Open…" picks any .sheet or .csv.
-- Nothing lost on reload: type into a cell and reload the page without pressing Enter; the text is still there.
-- Follows Files: rename the open workbook in Files and Sheets keeps saving under the new name; move it to the Trash and a banner offers "Restore".
+- Follows Files: rename the open workbook in Files and Sheets keeps saving under the new name; move it to the Trash and a bar offers "Restore".
 
 ## Sketch
 - Brush, pencil and marker: pick Brush, Pencil or Marker in the left tool rail (or press B, P, M) and drag on the picture; each leaves its own kind of line.
