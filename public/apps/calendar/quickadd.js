@@ -41,8 +41,11 @@ function clock(h, m, half, hint) {
   }
   return hour <= 23 ? `${pad(hour)}:${pad(min)}` : null;
 }
-/** "at 3" means the afternoon; "at 9" the morning. */
-const guessBare = (h, m) => clock(h >= 1 && h <= 6 ? Number(h) + 12 : h, m);
+/** "at 3" means the afternoon and "at 9" the morning, unless the words say it is an evening thing. */
+const guessBare = (h, m, sentence = '') => {
+  const evening = /\b(dinner|supper|drinks|party|evening|night|pub|bar)\b/i.test(sentence) && Number(h) >= 5 && Number(h) <= 11;
+  return clock((h >= 1 && h <= 6) || evening ? Number(h) + 12 : h, m);
+};
 
 export function parseQuick(input, { now = Date.now(), date = toISO(now), monthFirst = false } = {}) {
   const today = toISO(now);
@@ -155,7 +158,7 @@ export function parseQuick(input, { now = Date.now(), date = toISO(now), monthFi
     const single = (value) => { if (!value) return false; r.start = value; return true; };
     const named = () => rule('(?:at\\s+)?(noon|midday|midnight)', (m) => single(parseTime(m[1])));
     named()
-      || rule(`(?:at\\s+|@\\s*)${TIME}`, (m) => single(m[3] ? clock(m[1], m[2], m[3]) : m[2] ? clock(m[1], m[2]) : guessBare(m[1])))
+      || rule(`(?:at\\s+|@\\s*)${TIME}`, (m) => single(m[3] ? clock(m[1], m[2], m[3]) : m[2] ? clock(m[1], m[2]) : guessBare(m[1], undefined, input)))
       || rule('(\\d{1,2})[:h](\\d{2})\\s*(am|pm|a\\.m\\.|p\\.m\\.)?', (m) => single(clock(m[1], m[2], m[3])))
       || rule('(\\d{1,2})(?:\\.(\\d{2}))?\\s*(am|pm|a\\.m\\.|p\\.m\\.)', (m) => single(clock(m[1], m[2], m[3])))
       || rule('(\\d{1,2})h', (m) => single(clock(m[1])));
@@ -230,7 +233,7 @@ export function parseQuick(input, { now = Date.now(), date = toISO(now), monthFi
   }
 
   // ------------------------------------------------------------ place: whatever follows "@"
-  const where = /(?<=\s)@\s*([^\u0000]+)/.exec(s);
+  const where = /(?<=[\s\u0000])@\s*([^\u0000]+)/.exec(s); // a removed time may have taken the space
   if (where && where[1].trim()) {
     r.location = where[1].trim().replace(/[\s,;.]+$/, '');
     s = s.slice(0, where.index) + taken.repeat(where[0].length) + s.slice(where.index + where[0].length);

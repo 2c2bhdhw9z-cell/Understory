@@ -233,7 +233,7 @@ function readEvent(props, alarms) {
 
 /** Returns { events, simplified } — `simplified` counts repeats that could not be kept (first date only). */
 export function parseICS(source) {
-  const lines = String(source).replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
+  const lines = String(source).replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n').replace(/\n[ \t]/g, '').split('\n');
   if (!lines.some((l) => /^BEGIN:VCALENDAR\s*$/i.test(l))) throw new Error('This is not an iCalendar (.ics) file.');
   const found = [];
   const stack = [];

@@ -121,8 +121,11 @@ export function* starts(ev, from = ev.date) {
 export const firstStart = (ev, from = ev.date) => starts(ev, from).next().value || null;
 
 export function occurrence(ev, date) {
+  const endDate = addDays(date, diffDays(ev.endDate, ev.date));
+  // `last` is the last day it shows on: something ending at midnight does not spill into the next day.
+  const last = !ev.allDay && ev.end === '00:00' && endDate > date ? addDays(endDate, -1) : endDate;
   return {
-    kind: 'event', ev, id: ev.id, key: `${ev.id}@${date}`, date, endDate: addDays(date, diffDays(ev.endDate, ev.date)),
+    kind: 'event', ev, id: ev.id, key: `${ev.id}@${date}`, date, endDate, last,
     start: ev.start, end: ev.end, allDay: ev.allDay, title: ev.title, color: ev.color, location: ev.location, repeating: !!ev.repeat,
   };
 }
@@ -224,7 +227,7 @@ export function birthdaysIn(contacts, from, to) {
       if (born && year < born) continue;
       const date = addMonths(`${year}-${String(month).padStart(2, '0')}-01`, 0, day); // 29 Feb → 28 Feb
       if (date < from || date > to) continue;
-      out.push({ kind: 'birthday', key: `birthday:${c.id}@${date}`, id: c.id, date, endDate: date, allDay: true, title: text(c.name) || 'Someone', age: born ? year - born : null });
+      out.push({ kind: 'birthday', key: `birthday:${c.id}@${date}`, id: c.id, date, endDate: date, last: date, allDay: true, title: text(c.name) || 'Someone', age: born ? year - born : null });
     }
   }
   return out;
@@ -232,14 +235,14 @@ export function birthdaysIn(contacts, from, to) {
 
 export function tasksIn(tasks, from, to) {
   return (tasks || []).filter((t) => t && isDate(t.due) && t.due >= from && t.due <= to).map((t) => ({
-    kind: 'task', key: `task:${t.id}`, id: t.id, date: t.due, endDate: t.due, allDay: true,
+    kind: 'task', key: `task:${t.id}`, id: t.id, date: t.due, endDate: t.due, last: t.due, allDay: true,
     time: isTime(t.time) ? t.time : '', title: text(t.title) || 'Untitled task', done: !!t.done, doc: t,
   }));
 }
 
 /** All-day things first (events, birthdays, tasks), then timed events by start. */
 export function compareItems(a, b) {
-  const rank = (x) => (x.kind === 'event' ? (x.allDay || x.endDate !== x.date ? 0 : 3) : x.kind === 'birthday' ? 1 : 2);
+  const rank = (x) => (x.kind === 'event' ? (x.allDay || (x.last || x.endDate) !== x.date ? 0 : 3) : x.kind === 'birthday' ? 1 : 2);
   return rank(a) - rank(b) || (a.start || a.time || '').localeCompare(b.start || b.time || '') || (a.done ? 1 : 0) - (b.done ? 1 : 0) || a.title.localeCompare(b.title);
 }
 
@@ -252,7 +255,7 @@ export function itemsIn({ events, tasks, contacts }, from, to) {
   return out;
 }
 
-export const onDay = (items, date) => items.filter((i) => i.date <= date && i.endDate >= date).sort(compareItems);
+export const onDay = (items, date) => items.filter((i) => i.date <= date && (i.last || i.endDate) >= date).sort(compareItems);
 
 // ---------------------------------------------------------------- search
 

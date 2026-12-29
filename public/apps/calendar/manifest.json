@@ -1,0 +1,12 @@
+{
+  "name": "Calendar",
+  "description": "Month, week, day and agenda with reminders",
+  "category": "Plan",
+  "order": 4,
+  "icon": "icon.svg",
+  "window": { "width": 1120, "height": 720, "minWidth": 440, "minHeight": 420 },
+  "single": true,
+  "opens": [".ics"],
+  "openPriority": 10,
+  "collections": [{ "name": "events", "label": "Event", "title": "title", "text": ["notes", "location"] }]
+}

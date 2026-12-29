@@ -49,12 +49,13 @@ const laneOrder = (a, b) => a.from - b.from || (b.to - b.from) - (a.to - a.from)
 export function lanes(items, days) {
   const first = days[0];
   const last = days[days.length - 1];
-  const list = items.filter((i) => i.date <= last && i.endDate >= first).map((item) => ({
+  const end = (i) => i.last || i.endDate;
+  const list = items.filter((i) => i.date <= last && end(i) >= first).map((item) => ({
     item,
     from: Math.max(0, diffDays(item.date, first)),
-    to: Math.min(days.length - 1, diffDays(item.endDate, first)),
+    to: Math.min(days.length - 1, diffDays(end(item), first)),
     before: item.date < first,
-    after: item.endDate > last,
+    after: end(item) > last,
   })).sort(laneOrder);
   const taken = [];
   for (const x of list) {
