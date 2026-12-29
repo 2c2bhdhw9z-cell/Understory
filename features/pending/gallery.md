@@ -1,5 +1,5 @@
 ## Gallery
-- Sample pictures: open Gallery on a new account and press "Add sample pictures"; five original forest scenes appear under Pictures.
+- Sample pictures: open Gallery and press "Add sample pictures" (in the middle of an empty Gallery, otherwise at the bottom of the left sidebar); five original forest scenes appear under Pictures.
 - Grid by folder: every PNG, JPEG, WebP and GIF in your files shows as a thumbnail, grouped by folder; click a folder on the left to see only that one.
 - Search and sort: type in "Search pictures" or change the sort menu to Newest, Oldest or By name.
 - Favourites: open a picture and press the star (or right-click a thumbnail), then click Favourites on the left.

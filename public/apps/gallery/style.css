@@ -52,3 +52,4 @@
 .gallery-slidebar select { padding: 2px 4px; font-size: 12px; }
 .thumbs-s .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 .thumbs-l .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
+.gallery-emptyrow .btn .icon { color: inherit; }
