@@ -258,7 +258,7 @@ function Mail({ ctx }) {
     if (!m.read) patch(m, { read: true });
     ctx.remember({ folder, id: m.id });
   };
-  const close = () => { setSelected(null); ctx.remember({ folder }); };
+  const close = (where = folder) => { setSelected(null); ctx.remember({ folder: where }); };
   const move = async (m, to, label) => {
     const i = shown.findIndex((x) => x.id === m.id);
     if (selected === m.id && i >= 0) {
@@ -314,7 +314,7 @@ function Mail({ ctx }) {
   };
   useEffect(() => { startWith(ctx.args); return ctx.onArgs(startWith); }, []);
 
-  const pickFolder = (f) => { setFolder(f); setQuery(''); close(); };
+  const pickFolder = (f) => { setFolder(f); setQuery(''); close(f); };
   const menu = (e, m) => ctx.contextMenu(e, [
     m.folder !== 'drafts' && { label: m.read ? 'Mark as unread' : 'Mark as read', icon: 'mail', onClick: () => patch(m, { read: !m.read }) },
     { label: m.starred ? 'Remove star' : 'Star', icon: 'star', onClick: () => patch(m, { starred: !m.starred }) },
@@ -373,7 +373,7 @@ function Mail({ ctx }) {
         })}
       </div>
       <div class="mail-reader">
-        ${current && html`<div class="mail-back"><${Button} variant="ghost" small icon="arrow-left" onClick=${close}>Back<//></div>`}
+        ${current && html`<div class="mail-back"><${Button} variant="ghost" small icon="arrow-left" onClick=${() => close()}>Back<//></div>`}
         ${!current && html`<${EmptyState} icon="mail" title="No letter open" hint="Pick one from the list, or press Compose." />`}
         ${draft && html`<${Composer} key=${current.id} ctx=${ctx} draft=${current} users=${users} onChanged=${put}
           onSent=${() => { close(); load(); }}
