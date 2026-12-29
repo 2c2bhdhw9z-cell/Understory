@@ -301,7 +301,13 @@ function Sketch({ ctx }) {
       const img = new Image();
       img.src = url;
       await img.decode();
-      return img;
+      // A small or size-less vector drawing is rasterised at a comfortable editing size.
+      const k = Math.max(1, 1200 / Math.max(img.naturalWidth, img.naturalHeight, 1));
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(img.naturalWidth * k) || 1200;
+      canvas.height = Math.round(img.naturalHeight * k) || 800;
+      canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+      return canvas;
     } finally { URL.revokeObjectURL(url); }
   };
 

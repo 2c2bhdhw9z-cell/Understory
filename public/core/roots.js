@@ -27,7 +27,8 @@ function Picker({ close, exclude }) {
   }, [q]);
   const items = found.map((r) => ({ ...r, ref: r.type === 'file' ? `file:${r.id}` : `doc:${r.collection}:${r.id}` })).filter((r) => r.ref !== exclude);
   return html`<h3>Link to…</h3>
-    <input ref=${ref} class="input" placeholder="Search notes, tasks, events, files…" aria-label="Search items to link" value=${q} onInput=${(e) => setQ(e.target.value)} />
+    <input ref=${ref} class="input" placeholder="Search notes, tasks, events, files…" aria-label="Search items to link" value=${q} onInput=${(e) => setQ(e.target.value)}
+      onKeyDown=${(e) => { if (e.key === 'Enter' && items.length) { e.preventDefault(); close(items[0].ref); } }} />
     <div class="file-picker">
       ${items.map((r) => html`<button type="button" class="list-item" key=${r.ref} onClick=${() => close(r.ref)}>
         <${Icon} name=${r.type === 'file' ? (r.isDir ? 'folder' : 'file-text') : 'link'} size=${15} /><span class="grow ellipsis">${r.title}</span><span class="chip">${r.label}</span></button>`)}
