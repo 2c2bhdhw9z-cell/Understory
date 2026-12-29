@@ -12,6 +12,7 @@ Needs Node.js 18 or newer. There is nothing to install: the server uses only Nod
 - [FEATURES.md](FEATURES.md): everything it can do and how to try each thing
 - [CREDITS.md](CREDITS.md): outside code, fonts and icons with their licenses
 - [PLAN.md](PLAN.md): the design and how the work was split
+- [REPORT.md](REPORT.md): what was built, how it was tested, what does not work yet
 
 ## Tests
 

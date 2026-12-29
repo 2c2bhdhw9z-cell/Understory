@@ -12,8 +12,5 @@ Clock: start 2026-12-29T01:25:30Z, hard stop 2026-12-29T09:25:30Z. Lead wraps up
 
 - 07:11 wave 4: Rings, Monitor, Fireflies, Rootbound, demo world, design sweep, two judge passes. 31 apps, 620 verified features, 37/37 tests.
 
-## Wave 5 (07:15-08:20)
-testers: fireflies+rootbound, rings+monitor+demo. judge passes: all other sections. security recheck. fresh-clone + Node 18/20 robustness.
-
-## Wrap-up (08:20-09:00)
-lead: full tests, fresh clone, REPORT.md, final FEATURES.md.
+- 08:40 wave 5: games, Rings, Monitor, demo verified; judge passes on every section; second security audit; random audit.
+- 08:59 final run: 39/39 test files, fresh clone checked. REPORT.md written.
