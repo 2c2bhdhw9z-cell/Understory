@@ -1,0 +1,37 @@
+## Files
+
+- Browse places: open Files from the dock and click Home, Documents, Pictures, Music or Downloads in the sidebar.
+- Storage used: the bottom of the sidebar shows how much space your files take, split by Images, Audio, Video, Text and Other.
+- Breadcrumbs, back, forward and up: double-click into folders, then use the arrow buttons at the top left or click any folder name in the path bar.
+- Grid and list views: click the grid or list button at the top right; pictures show thumbnails in both.
+- Sortable columns: in list view click a Name, Modified, Type or Size header (click again to reverse), or use the sort button in grid view.
+- Filter the folder: type in "Filter or search" at the top right and only matching names stay.
+- Search everywhere: type a word and press Enter (or click "Search everywhere") to find file names and text inside documents in all folders; right-click a result and choose "Show in folder".
+- New folder: click "New folder", type the name and press Enter.
+- New text file: click "New text file", type the name and press Enter.
+- Rename: select an item and press F2 (or the pencil button), type, press Enter; Escape keeps the old name.
+- Select several: Ctrl-click, Shift-click, drag a box over empty space, use arrow keys with Shift, or press Ctrl+A.
+- Keyboard: arrows move, Enter opens, Space previews, Backspace goes back, Delete trashes, typing letters jumps to a name.
+- Cut, copy and paste: select items, press Ctrl+X or Ctrl+C, open another folder and press Ctrl+V (or use the toolbar buttons or right-click menu); clashing names ask to keep both, replace or skip.
+- Duplicate: right-click an item and choose Duplicate (Ctrl+D).
+- Move to and Copy to: right-click an item, choose "Move to…" or "Copy to…" and pick a folder.
+- Drag to move: drag items onto a folder, a name in the path bar or a sidebar place (hold Ctrl to copy), and click Undo on the message to put them back.
+- Drag between windows: right-click a folder, choose "Open in new window" and drag files from one window into the other.
+- Upload: click "Upload" and pick files (large ones show a progress bar and can be cancelled), or right-click the empty space and choose "Upload a folder".
+- Drop from your computer: drag files or whole folders from your desktop onto the listing, a folder or a sidebar place.
+- Download: select a file and click the download button; several items or a folder arrive as one .zip.
+- Star: select items and click the star button (or right-click, Star), then open Starred in the sidebar.
+- Recent: click Recent to see the files you changed last.
+- Properties: right-click an item and choose Properties (Alt+Enter) to see size, contents of folders, dates, picture dimensions and version count.
+- Right-click menus: right-click an item or the empty space of a folder for every action.
+- Open and Open with: double-click a file to open it in its app, or right-click and pick "Open with …".
+- Preview pane: select a picture, text, Markdown, CSV, audio or video file and see or play it on the right.
+- Large preview and text editing: select a file and press Space (or right-click, Preview), click Edit on a text file and type; it saves by itself.
+- Version history: right-click a file that was edited or replaced, choose "Version history", click a version to preview it and "Restore this version".
+- Compress to ZIP: select files or folders, right-click and choose "Compress to ZIP".
+- Extract ZIP: right-click a .zip and choose "Extract here" or "Extract to…"; selecting it lists its contents.
+- Roots links: select a file, click "+ Link" under Roots in the preview pane and search for a note or another file to link it.
+- Trash with undo: select items, press Delete, confirm, and click Undo on the message to bring them back.
+- Trash view: open Trash in the sidebar to Restore, "Delete forever" or "Empty Trash".
+- Live updates: files added or changed by other apps or another browser tab appear without reloading.
+- Remembers your place: reload the page and the Files window reopens in the same folder with the same view.

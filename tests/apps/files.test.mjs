@@ -85,7 +85,6 @@ await withOS(async (os) => {
   await win.getByText('This folder is empty').waitFor();
 
   step('new folder, typed slowly with a pause, then navigation');
-  await item('Documents').count();
   await go('Home');
   await item('Documents').dblclick();
   await tool('New folder').click();
@@ -238,7 +237,9 @@ await withOS(async (os) => {
   await until(async () => exists('/Downloads/expedition/loose.txt'), 'dropped onto a folder');
 
   step('upload a whole folder from the menu');
-  await go('Projects').catch(async () => { await go('Home'); await item('Projects').dblclick(); });
+  await go('Home');
+  await item('Projects').dblclick();
+  await win.getByText('This folder is empty').waitFor();
   await win.locator('.files-view').click({ button: 'right', position: { x: 300, y: 300 } });
   const [folderChooser] = await Promise.all([page.waitForEvent('filechooser'), menu('Upload a folder').click()]);
   await folderChooser.setFiles(pack);
@@ -290,7 +291,6 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Sort by Name' }).click();
   assert.equal((await names())[1], 'walk.webm');
   await win.getByRole('button', { name: 'Sort by Name' }).click();
-  await win.getByRole('button', { name: 'Sort', exact: true }).count();
   await win.locator('.files-sort').click();
   await menu(/^Sort by date modified/).click();
   await expectText(win.locator('.files-sort'), 'Date modified');
@@ -452,9 +452,27 @@ await withOS(async (os) => {
   step('context menus on items and the background');
   await item('ideas.txt').click({ button: 'right' });
   for (const label of [/^Open Enter/, /^Preview/, /^Cut/, /^Copy Ctrl/, /^Duplicate/, /^Move to…/, /^Copy to…/, /^Rename/, /^Star/, /^Download/, /^Compress to ZIP/, /^Version history/, /^Properties/, /^Move to Trash/]) await menu(label).waitFor();
+  await menu(/^Copy to…/).click();
+  await dialog.getByRole('button', { name: 'Up one folder' }).click();
+  await dialog.locator('.file-picker').getByRole('button', { name: 'Downloads' }).click();
+  await dialog.getByRole('button', { name: 'Choose' }).click();
+  await until(async () => (await exists('/Downloads/ideas.txt')) && (await exists('/Documents/ideas.txt')), 'copied to');
+  await write('/Documents/wander.txt', 'w');
+  await item('wander.txt').click({ button: 'right' });
   await menu(/^Move to…/).click();
-  await dialog.getByRole('button', { name: 'New folder' }).waitFor();
-  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await dialog.getByRole('button', { name: 'Up one folder' }).click();
+  await dialog.locator('.file-picker').getByRole('button', { name: 'Downloads' }).click();
+  await dialog.getByRole('button', { name: 'Choose' }).click();
+  await until(async () => (await exists('/Downloads/wander.txt')) && !(await exists('/Documents/wander.txt')), 'moved to');
+  await item('ideas.txt').click();
+  await page.keyboard.press('Control+c');
+  await go('Home');
+  await item('Projects').dblclick();
+  await win.getByText('expedition').first().waitFor();
+  await win.locator('.files-view').click({ button: 'right', position: { x: 300, y: 300 } });
+  await menu(/^Paste/).click();
+  await item('ideas.txt').waitFor();
+  await go('Documents');
   await win.locator('.files-view').click({ button: 'right', position: { x: 300, y: 380 } });
   for (const label of [/^New folder/, /^New text file/, /^Upload files/, /^Upload a folder/, /^Paste/, /^Select all/, /^Grid view/, /^List view/, /^Sort by name/, /^Refresh/, /^Folder properties/]) await menu(label).waitFor();
   await menu(/^New folder/).click();
@@ -498,6 +516,10 @@ await withOS(async (os) => {
   assert.match(inside, /Plan\.md/);
   assert.match(inside, /Trip plans 2027\/ideas\.txt/);
 
+  await item('Trip plans 2027').click();
+  const [folderZip] = await Promise.all([page.waitForEvent('download'), tool('Download').click()]);
+  assert.equal(folderZip.suggestedFilename(), 'Trip plans 2027.zip');
+
   step('properties');
   await item('Trip plans 2027').click();
   await page.keyboard.press('Alt+Enter');
@@ -509,6 +531,11 @@ await withOS(async (os) => {
   assert.equal(await page.locator('.modal[role="dialog"]').count(), 1);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await selection(['Trip plans 2027']);
+  await item('Plan.md').click({ modifiers: ['Control'] });
+  await page.keyboard.press('Alt+Enter');
+  await expectText(dialog, '2 items');
+  await expectText(dialog, /Contains\s+\d+ files?/);
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
   await go('Pictures');
   await item('sunrise.png').click({ button: 'right' });
   await menu(/^Properties/).click();
@@ -609,6 +636,12 @@ await withOS(async (os) => {
   assert.equal(await read('/Downloads/trail-kit/packing list.txt'), 'tent\nstove\nmap\n'.repeat(50));
   assert.equal(await read('/Downloads/trail-kit/outside.txt'), 'must stay inside the folder');
   assert.ok(!(await exists('/Downloads/outside.txt')));
+  await item('trail-kit.zip').click({ button: 'right' });
+  await menu('Extract to…').click();
+  await dialog.getByRole('button', { name: 'Up one folder' }).click();
+  await dialog.locator('.file-picker').getByRole('button', { name: 'Pictures' }).click();
+  await dialog.getByRole('button', { name: 'Choose' }).click();
+  await until(async () => (await exists('/Pictures/trail-kit/maps/north ridge.md')), 'extracted elsewhere');
 
   step('Roots links from the preview pane');
   await os.api('POST', '/api/db/notes', { title: 'Heron diary', body: 'by the weir' });
@@ -630,6 +663,13 @@ await withOS(async (os) => {
   await expectText(crumbs, 'Trips');
   await os.api('POST', '/api/fs/trash', { path: '/Documents/Trips' });
   await until(async () => (await win.locator('.files-view').getAttribute('aria-label')) === 'Documents contents', 'stepped up');
+
+  const tab = await os.newPage({ context: page.context() });
+  await tab.goto(os.base);
+  await tab.locator('.dock').waitFor();
+  await tab.evaluate(() => fetch('/api/fs/write?path=%2FDocuments%2Ffrom-the-other-tab.txt', { method: 'PUT', headers: { 'X-Understory': '1' }, body: 'hi' }));
+  await item('from-the-other-tab.txt').waitFor();
+  await tab.close();
 
   step('trash: confirm, undo, restore, delete forever, empty');
   await item('Plan.md').click();
