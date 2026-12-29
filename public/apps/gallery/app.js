@@ -146,9 +146,13 @@ function Gallery({ ctx }) {
   const writeNew = async (folder, name, data) => {
     const ext = ctx.paths.extname(name);
     const base = name.slice(0, name.length - ext.length);
+    // Skip names already in the folder, so a second copy does not log a 409 in the console.
+    const taken = new Set((await ctx.fs.list(folder).catch(() => [])).map((e) => e.name));
     for (let n = 1; ; n++) {
+      const free = n > 1 ? `${base} (${n})${ext}` : name;
+      if (taken.has(free)) continue;
       try {
-        return await ctx.fs.write(ctx.paths.join(folder, n > 1 ? `${base} (${n})${ext}` : name), data, { overwrite: false });
+        return await ctx.fs.write(ctx.paths.join(folder, free), data, { overwrite: false });
       } catch (e) { if (e.status !== 409 || n > 99) throw e; }
     }
   };
