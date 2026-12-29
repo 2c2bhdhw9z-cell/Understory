@@ -42,7 +42,7 @@ const prefixed = (prefix, subject) => `${prefix}: ${String(subject || '').replac
 const quote = (m) => `\n\n---\nOn ${fmt.dateTime(m.createdAt)}, ${m.from.displayName} wrote:\n\n${m.body.split('\n').map((l) => `> ${l}`).join('\n')}`;
 const forwarded = (m) => `\n\n---\n**Forwarded letter**  \nFrom: ${m.from.displayName} (@${m.from.username})  \nDate: ${fmt.dateTime(m.createdAt)}  \nSubject: ${m.subject || '(no subject)'}  \nTo: ${names(m.to)}\n\n${m.body}`;
 
-function Recipients({ value, users, onChange, autoFocus }) {
+function Recipients({ value, users, onChange, autoFocus, pending }) {
   const [text, setText] = useState('');
   const [at, setAt] = useState(0);
   const [shut, setShut] = useState(false);
@@ -55,6 +55,7 @@ function Recipients({ value, users, onChange, autoFocus }) {
     .sort((a, b) => b.username.toLowerCase().startsWith(needle) - a.username.toLowerCase().startsWith(needle) || a.displayName.localeCompare(b.displayName)).slice(0, 7) : [];
   const add = (u) => { onChange([...value, u]); setText(''); setAt(0); setProblem(''); };
   const exact = () => free.find((u) => u.username.toLowerCase() === needle);
+  pending.current = exact() || value.some((v) => v.username.toLowerCase() === needle) ? '' : text.trim();
 
   const key = (e) => {
     if (e.key === 'ArrowDown' && options.length) { e.preventDefault(); setAt((at + 1) % options.length); }
@@ -94,7 +95,11 @@ function Attachments({ ctx, m, onRemove }) {
       ctx.toast(`Saved as ${file.path}`, { action: 'Open', onAction: () => ctx.openPath(file.path) });
     } catch (e) { ctx.toast(e.message); }
   };
-  return html`<div class="mail-atts">${m.attachments.map((a) => html`<div class="mail-att" key=${a.id}>
+  const pictures = m.attachments.filter((a) => /^image\//.test(a.mime));
+  return html`<div class="mail-atts">
+    ${!onRemove && pictures.length > 0 && html`<div class="mail-pictures">${pictures.map((a) => html`
+      <a key=${a.id} href=${`/api/mail/${m.id}/att/${a.id}`} target="_blank" rel="noopener" title=${`Open ${a.name}`}><img src=${`/api/mail/${m.id}/att/${a.id}`} alt=${a.name} loading="lazy" /></a>`)}</div>`}
+    ${m.attachments.map((a) => html`<div class="mail-att" key=${a.id}>
     <${Icon} name=${a.mime.startsWith('image/') ? 'image' : 'paperclip'} size=${16} />
     <span class="grow ellipsis" title=${a.name}>${a.name}</span><span class="muted small">${fmt.bytes(a.size)}</span>
     ${onRemove ? html`<${IconButton} icon="x" title=${`Remove ${a.name}`} onClick=${() => onRemove(a)} />` : html`
@@ -114,6 +119,7 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
   files.current = draft.attachments.length;
   const done = useRef(false);
   const area = useRef();
+  const unknown = useRef('');
   const saver = useAutosave(ctx, (v) => ctx.api.put(`/api/mail/drafts/${draft.id}`, v), 500);
   const payload = () => ({ to: latest.current.to.map((p) => p.username), subject: latest.current.subject, body: latest.current.body });
   const change = (patch) => { Object.assign(latest.current, patch); saver.queue(payload()); };
@@ -139,6 +145,7 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
   };
   const send = async () => {
     if (busy) return;
+    if (unknown.current) { ctx.toast(`“${unknown.current}” is not an account here. Pick a name from the list or remove it.`); return; }
     if (!latest.current.to.length) { ctx.toast('Add a recipient in “To” first.'); return; }
     if (!latest.current.subject.trim() && !(await ctx.confirm('This letter has no subject. Send it anyway?', { title: 'No subject', ok: 'Send' }))) return;
     setBusy(true);
@@ -154,7 +161,7 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
 
   return html`<form class="mail-compose" onSubmit=${(e) => e.preventDefault()}
     onKeyDown=${(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }}>
-    <${Recipients} value=${to} users=${users} autoFocus=${!draft.to.length} onChange=${(v) => { setTo(v); change({ to: v }); }} />
+    <${Recipients} value=${to} users=${users} pending=${unknown} autoFocus=${!draft.to.length} onChange=${(v) => { setTo(v); change({ to: v }); }} />
     <div class="mail-field"><label for="mail-subject">Subject</label>
       <input id="mail-subject" class="input grow" type="text" maxlength="200" value=${subject} placeholder="What is it about?"
         onInput=${(e) => { setSubject(e.target.value); change({ subject: e.target.value }); }}

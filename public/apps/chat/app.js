@@ -105,8 +105,17 @@ function Chat({ ctx }) {
         if (ev.room === live.current.rid) setTyping((t) => ({ ...t, [ev.user]: Date.now() + 4000 }));
         return;
       }
+      if (ev.gone && ev.gone === live.current.rid) {
+        ctx.toast(`#${ev.name} was deleted by the person who made it.`);
+        go('general');
+      }
       if (ev.message && ev.room === live.current.rid) {
-        setChat((c) => (c && c.room === ev.room ? { ...c, messages: upsert(c.messages, ev.message) } : c));
+        const watched = ev.kind === 'message' && looking() && stick.current;
+        setChat((c) => {
+          if (!c || c.room !== ev.room) return c;
+          const unseen = c.messages.some((m) => m.createdAt > c.readAt && m.from !== me);
+          return { ...c, messages: upsert(c.messages, ev.message), readAt: watched && !unseen ? ev.message.createdAt : c.readAt };
+        });
         if (ev.kind === 'message') setTyping(({ [ev.message.from]: gone, ...rest }) => rest);
       }
       soon();
@@ -230,13 +239,30 @@ function Chat({ ctx }) {
       go(r.id);
     } catch (e) { fail(e); }
   };
-  const follow = async () => {
+  const follow = async (r) => {
     try {
-      const r = await ctx.api.post(`${base()}/follow`, { follow: !current.following });
-      ctx.toast(r.following ? `You will be notified about new messages in ${nameOf(current)}.` : `Notifications off for ${nameOf(current)}.`);
+      const { following } = await ctx.api.post(`/api/chat/rooms/${r.id}/follow`, { follow: !r.following });
+      ctx.toast(following ? `You will be notified about new messages in ${nameOf(r)}.` : `Notifications off for ${nameOf(r)}.`);
       refresh();
     } catch (e) { fail(e); }
   };
+  const removeRoom = async (r) => {
+    if (!(await ctx.confirm(`#${r.name} and every message in it will be removed for everyone.`, { title: 'Delete this room?', ok: 'Delete room', danger: true }))) return;
+    try {
+      await ctx.api.del(`/api/chat/rooms/${r.id}`);
+      if (live.current.rid === r.id) go('general');
+      refresh();
+    } catch (e) { fail(e); }
+  };
+  const read = (r) => ctx.api.post(`/api/chat/rooms/${r.id}/read`, {}).then(refresh).catch(fail);
+  const owns = (r) => r.type === 'room' && r.createdBy === me;
+  const sideMenu = (e, r, user) => ctx.contextMenu(e, [
+    { label: 'Open', icon: 'message-circle', onClick: () => (r ? go(r.id) : openDm(user.id)) },
+    r?.unread > 0 && { label: 'Mark as read', icon: 'check', onClick: () => read(r) },
+    r?.type === 'room' && { label: r.following ? 'Stop notifications' : 'Notify me', icon: r.following ? 'bell-off' : 'bell', onClick: () => follow(r) },
+    r && owns(r) && 'separator',
+    r && owns(r) && { label: 'Delete room', icon: 'trash-2', danger: true, onClick: () => removeRoom(r) },
+  ].filter(Boolean));
 
   if (!data) return html`<div class="app chat"><div class="pad muted">Opening Chat…</div></div>`;
 
@@ -250,8 +276,8 @@ function Chat({ ctx }) {
   const writers = Object.keys(typing).filter((u) => u !== me).map((u) => people.get(u)?.displayName).filter(Boolean);
   const onlineCount = data.users.filter((u) => u.online).length;
 
-  const row = (key, active, unread, onClick, label, icon) => html`<button type="button" key=${key} class=${cls('side-item chat-side', active && 'active', unread && 'unread')}
-    onClick=${onClick} title=${label}>${icon}<span class="grow ellipsis">${label}</span>${unread > 0 && html`<span class="badge" aria-label=${`${unread} unread`}>${unread > 99 ? '99+' : unread}</span>`}</button>`;
+  const row = (key, active, unread, onClick, label, icon, onMenu) => html`<button type="button" key=${key} class=${cls('side-item chat-side', active && 'active', unread && 'unread')}
+    onClick=${onClick} onContextMenu=${onMenu} title=${label}>${icon}<span class="grow ellipsis">${label}</span>${unread > 0 && html`<span class="badge" aria-label=${`${unread} unread`}>${unread > 99 ? '99+' : unread}</span>`}</button>`;
 
   let previous = null;
   return html`<div class="app chat" ref=${root}>
@@ -260,10 +286,10 @@ function Chat({ ctx }) {
         <${SearchBox} value=${query} onInput=${setQuery} placeholder="Search messages" />
         <div class="chat-side-head"><span class="side-title">Rooms</span><${IconButton} icon="plus" title="New room" size=${15} onClick=${newRoom} /></div>
         ${rooms.filter((r) => r.type === 'room').sort((a, b) => a.createdAt - b.createdAt).map((r) =>
-          row(r.id, rid === r.id && !query, r.unread, () => go(r.id), r.name, html`<span class="chat-hash"><${Icon} name="hash" size=${15} /></span>`))}
+          row(r.id, rid === r.id && !query, r.unread, () => go(r.id), r.name, html`<span class="chat-hash"><${Icon} name="hash" size=${15} /></span>`, (e) => sideMenu(e, r)))}
         <div class="chat-side-head"><span class="side-title">Direct messages</span></div>
         ${directs.map((u) => { const r = dmWith(u.id); return row(u.id, r && rid === r.id && !query, r?.unread || 0, () => (r ? go(r.id) : openDm(u.id)),
-          u.displayName, html`<${Avatar} p=${u} size=${22} online=${u.online} />`); })}
+          u.displayName, html`<${Avatar} p=${u} size=${22} online=${u.online} />`, (e) => sideMenu(e, r, u)); })}
         ${!others.length && html`<div class="muted small chat-none">Nobody else has an account yet.</div>`}
       </nav>
       <div class="chat-main">
@@ -282,7 +308,8 @@ function Chat({ ctx }) {
                 <span class="muted small ellipsis">${peer ? `@${peer.username} · ${peer.online ? 'Online' : 'Offline'}`
                   : current ? `${current.topic ? `${current.topic} · ` : 'Public room · '}${onlineCount} online` : ''}</span></div>
               ${current?.type === 'room' && html`<${Button} small variant="ghost" icon=${current.following ? 'bell' : 'bell-off'} aria-pressed=${current.following}
-                title=${current.following ? 'Stop notifications for this room' : 'Notify me about new messages'} onClick=${follow}>${current.following ? 'Notifying' : 'Muted'}<//>`}
+                title=${current.following ? 'Stop notifications for this room' : 'Notify me about new messages'} onClick=${() => follow(current)}>${current.following ? 'Notifying' : 'Notify me'}<//>`}
+              ${current && owns(current) && html`<${IconButton} icon="trash-2" title="Delete room" onClick=${() => removeRoom(current)} />`}
             </div>
             <div class="chat-scroll" ref=${list} onScroll=${(e) => {
               const el = e.target;
@@ -306,7 +333,7 @@ function Chat({ ctx }) {
             </div>
             ${below && html`<button type="button" class="chat-jump btn btn-primary btn-small" onClick=${() => { stick.current = true; setBelow(false); list.current.scrollTop = list.current.scrollHeight; }}><${Icon} name="arrow-down" size=${13} /> New messages</button>`}
             <div class="chat-typing muted small" aria-live="polite">${writers.length ? `${writers.join(', ')} ${writers.length > 1 ? 'are' : 'is'} typing…` : ''}</div>
-            <${Composer} key=${rid} ctx=${ctx} rid=${rid} label=${`Message ${nameOf(current)}`} editing=${editingMessage}
+            <${Composer} key=${rid} ctx=${ctx} rid=${rid} label=${`Message ${nameOf(current)}`} editing=${editingMessage} people=${others}
               reply=${reply} replyName=${reply ? people.get(reply.from)?.displayName || 'Deleted account' : ''}
               onSend=${send} onTyping=${() => ctx.api.post(`${base()}/typing`).catch(() => {})}
               onCancelEdit=${() => setEditing(null)} onCancelReply=${() => setReply(null)} onPicker=${openPicker}

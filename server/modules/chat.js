@@ -106,6 +106,16 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
     return r;
   });
 
+  route('DELETE', '/api/chat/rooms/:id', (c) => {
+    const r = room(c);
+    if (r.type !== 'room' || r.createdBy !== c.user.id) throw new HttpError(403, 'Only the person who made a room can delete it.');
+    delete rooms()[r.id];
+    saveRooms();
+    store.remove(`shared/chat/messages/${r.id}.json`);
+    broadcast(r, { kind: 'room', gone: r.id, name: r.name });
+    return { ok: true };
+  });
+
   route('POST', '/api/chat/dm', async (c) => {
     const { userId } = await c.json();
     const other = userOf(String(userId)) || auth.findByName(userId);

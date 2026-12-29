@@ -105,8 +105,36 @@ await withOS(async (os) => {
   await eve.locator('.toast').filter({ hasText: 'Message from bob' }).getByRole('button', { name: 'Open' }).click();
   await expectText(eve.locator('.window[data-app="chat"] .chat-scroll'), 'ping eve');
 
+  // @mention suggestions, and a mention in a room notifies someone who never joined it
+  await side(a, 'garden').click();
+  await expectText(a.locator('.chat-header'), '#garden');
+  await os.type(box(a), 'hi @ev');
+  await a.getByRole('option', { name: /eve/ }).waitFor();
+  await box(a).press('Enter');
+  assert.equal(await box(a).inputValue(), 'hi @eve ');
+  await box(a).press('Enter');
+  await expectText(eve.locator('.toasts'), 'ada in #garden');
+
+  // watching a conversation does not mark arriving messages as new
+  await side(b2, 'garden').click();
+  await expectText(b2.locator('.chat-header'), '#garden');
+  await a.getByText('hi @eve').waitFor();
+  await say(b2, 'live one');
+  await expectText(a.locator('.chat-scroll'), 'live one');
+
+  // only the maker deletes a room, and everyone else is moved out of it
+  const garden = (await call(ada, 'GET', '/api/chat')).data.rooms.find((r) => r.name === 'garden').id;
+  assert.equal((await call(bob, 'DELETE', `/api/chat/rooms/${garden}`)).status, 403);
+  assert.equal((await call(ada, 'DELETE', '/api/chat/rooms/general')).status, 403);
+  await side(a, 'garden').click({ button: 'right' });
+  await ada.getByRole('menuitem', { name: 'Delete room' }).click();
+  await ada.locator('.modal').getByRole('button', { name: 'Delete room' }).click();
+  await expectText(b2.locator('.chat-header'), '#general');
+  await until(async () => (await side(b2, 'garden').count()) === 0, 'room gone');
+
   await call(ada, 'PATCH', '/api/settings', { theme: 'light' });
   await sleep(400);
+  await side(a, 'bob').click();
   await msg(a, 'see you').hover();
   await os.shot('chat-light', ada);
   console.log('chat: ok');

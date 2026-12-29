@@ -70,3 +70,6 @@
   .chat-hash { width: 16px; }
   .chat-msg, .chat-header { padding-left: 8px; padding-right: 8px; }
 }
+.chat-mentions { display: flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 3px; margin-bottom: 4px; max-width: 320px; }
+.chat-mentions button { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--text); font: 13px var(--font-ui); padding: 4px 6px; border-radius: var(--radius-s); cursor: pointer; text-align: left; }
+.chat-mentions button.active, .chat-mentions button:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); }

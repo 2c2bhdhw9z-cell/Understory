@@ -64,9 +64,12 @@ export function Message({ m, grouped, me, people, usernames, quoted, flash, onRe
   </div>`;
 }
 
-export function Composer({ ctx, rid, label, editing, reply, replyName, onSend, onTyping, onCancelEdit, onCancelReply, onEditLast, onPicker }) {
+export function Composer({ ctx, rid, label, editing, people, reply, replyName, onSend, onTyping, onCancelEdit, onCancelReply, onEditLast, onPicker }) {
   const draft = () => ctx.prefs.get('drafts', {})[rid] || '';
   const [text, setText] = useState(draft);
+  const [caret, setCaret] = useState(0);
+  const [choice, setChoice] = useState(0);
+  const [dismissed, setDismissed] = useState(null);
   const area = useRef();
   const toldAt = useRef(0);
   const queue = useRef(Promise.resolve());
@@ -114,7 +117,27 @@ export function Composer({ ctx, rid, label, editing, reply, replyName, onSend, o
     input(next);
     requestAnimationFrame(() => { el.focus(); el.setSelectionRange(at, at); });
   };
+  // "@bo" just before the caret offers the people whose username starts that way.
+  const typed = /(?:^|\s)@([A-Za-z0-9._-]*)$/.exec(text.slice(0, caret));
+  const part = typed?.[1].toLowerCase();
+  const offers = typed && dismissed !== caret - part.length
+    ? people.filter((u) => u.username.toLowerCase().startsWith(part) && u.username.toLowerCase() !== part).slice(0, 5) : [];
+  const mention = (user) => {
+    const start = caret - part.length;
+    const next = `${text.slice(0, start)}${user.username} ${text.slice(caret)}`;
+    const at = start + user.username.length + 1;
+    input(next);
+    setCaret(at);
+    setChoice(0);
+    requestAnimationFrame(() => { area.current.focus(); area.current.setSelectionRange(at, at); });
+  };
   const key = (e) => {
+    if (offers.length) {
+      const i = Math.min(choice, offers.length - 1);
+      if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); setChoice((i + (e.key === 'ArrowDown' ? 1 : offers.length - 1)) % offers.length); return; }
+      if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Tab') { e.preventDefault(); mention(offers[i]); return; }
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); setDismissed(caret - part.length); return; }
+    }
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); submit(); }
     else if (e.key === 'ArrowUp' && !text && !editing) { e.preventDefault(); onEditLast(); }
     else if (e.key === 'Escape') {
@@ -125,13 +148,17 @@ export function Composer({ ctx, rid, label, editing, reply, replyName, onSend, o
   };
 
   return html`<div class="chat-composer">
+    ${offers.length > 0 && html`<div class="chat-mentions" role="listbox" aria-label="Mention someone">${offers.map((u, i) => html`
+      <button type="button" role="option" key=${u.id} aria-selected=${i === Math.min(choice, offers.length - 1)} class=${cls(i === Math.min(choice, offers.length - 1) && 'active')}
+        onMouseDown=${(e) => e.preventDefault()} onClick=${() => mention(u)}><${Avatar} p=${u} size=${20} /> ${u.displayName} <span class="muted">@${u.username}</span></button>`)}</div>`}
     ${editing && html`<div class="chat-context"><${Icon} name="pencil" size=${13} /><span class="grow">Editing your message. Enter saves.</span>
       <button type="button" class="btn btn-small btn-ghost" onClick=${onCancelEdit}>Cancel edit</button></div>`}
     ${reply && !editing && html`<div class="chat-context"><${Icon} name="reply" size=${13} /><span class="grow ellipsis">Replying to <strong>${replyName}</strong>: ${reply.text.slice(0, 120)}</span>
       <${IconButton} icon="x" title="Cancel reply" size=${13} onClick=${onCancelReply} /></div>`}
     <div class="chat-input">
       <textarea ref=${area} class="input" rows="1" maxlength="4000" aria-label=${label} placeholder=${label} value=${text}
-        onInput=${(e) => input(e.target.value)} onKeyDown=${key}></textarea>
+        onInput=${(e) => { setCaret(e.target.selectionStart); setChoice(0); input(e.target.value); }} onKeyDown=${key}
+        onClick=${(e) => setCaret(e.target.selectionStart)} onKeyUp=${(e) => setCaret(e.target.selectionStart)}></textarea>
       <${IconButton} icon="smile" title="Emoji" onClick=${(e) => onPicker(e, insert)} />
       <${IconButton} icon="send" title=${editing ? 'Save edit' : 'Send'} disabled=${!text.trim()} onClick=${() => { submit(); area.current.focus(); }} />
     </div>

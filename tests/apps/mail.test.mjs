@@ -113,6 +113,26 @@ await withOS(async (os) => {
   await ada.getByRole('button', { name: 'Delete', exact: true }).click();
   await expectText(a2.locator('.mail-list'), 'The trash is empty');
 
+  // a name that is not an account blocks Send; picture attachments are shown
+  await ada.evaluate(async () => { await fetch('/api/fs/write?path=/Documents/dot.svg', { method: 'PUT', headers: { 'X-Understory': '1' }, body: '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="teal"/></svg>' }); });
+  await a2.locator('.sidebar').getByRole('button', { name: /Inbox/ }).click();
+  await a2.getByRole('button', { name: 'Compose' }).click();
+  await os.type(a2.getByRole('textbox', { name: 'To' }), 'bob');
+  await a2.getByRole('textbox', { name: 'To' }).press('Enter');
+  await os.type(a2.getByRole('textbox', { name: 'To' }), 'nobody');
+  await a2.getByLabel('Subject').fill('picture');
+  await a2.getByRole('button', { name: 'Send' }).click();
+  await expectText(ada.locator('.toasts'), '“nobody” is not an account here');
+  await a2.getByRole('textbox', { name: 'To' }).fill('');
+  await a2.getByRole('button', { name: 'Attach from Files' }).click();
+  await ada.locator('.modal').getByRole('button', { name: 'dot.svg' }).click();
+  await ada.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
+  await expectText(a2.locator('.mail-atts'), 'dot.svg');
+  await a2.getByRole('button', { name: 'Send' }).click();
+  await b.locator('.sidebar').getByRole('button', { name: /Inbox/ }).click();
+  await b.locator('.mail-item').filter({ hasText: 'picture' }).click();
+  await until(async () => b.locator('.mail-pictures img').evaluate((i) => i.complete && i.naturalWidth === 40), 'picture shown');
+
   // narrow window and light theme
   await a2.locator('.sidebar').getByRole('button', { name: /Inbox/ }).click();
   await a2.locator('.mail-item').first().click();

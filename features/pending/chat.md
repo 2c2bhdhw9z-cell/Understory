@@ -13,3 +13,6 @@
 - Notifications: get a message while looking elsewhere (or with Chat closed) and press Open; mentions with @username notify too.
 - Room notifications: the Notifying/Muted button in a room's header switches them.
 - Unsent text is kept per conversation, even after a reload.
+- Mention suggestions: type @ and part of a username, then press Enter or click the suggestion.
+- Delete your own room: use the bin in the header or right-click the room, then confirm.
+- Room and person menu: right-click in the sidebar to open, mark as read or switch notifications.
