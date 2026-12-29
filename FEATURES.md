@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 634 features in 32 sections.
+Every line was tried in a real browser by someone other than its builder. 649 features in 33 sections.
 
 ## Accounts and security
 
@@ -266,8 +266,7 @@ Every line was tried in a real browser by someone other than its builder. 634 fe
 - Room notifications: click "Notify me" in a room's header to be told about new messages there and "Notifying" to stop; posting in a room turns it on.
 - Unsent text is kept: type something without sending, switch conversations or reload the page, and it is still in that conversation's box.
 - Mention suggestions: type @ and the first letters of a username, then press Enter or click the suggestion.
-- Delete your own room: open a room you created and click the bin in its header (or right-click the room), then confirm.
-- Sidebar menu: right-click a room or a person to open the conversation or mark it read; rooms also offer notifications on or off, and deletion for your own.
+- Room menu and deleting: right-click a room or a person for "Open" (and "Mark as read" when something is unread); rooms also turn notifications on or off, and a room you created can be deleted there or with the bin in its header.
 
 ## Clock
 - Analog and digital clock: open Clock; the "Clock" tab shows a dial, the time with seconds, the date and your next alarm and running timers.
@@ -344,6 +343,25 @@ Every line was tried in a real browser by someone other than its builder. 634 fe
 - Search from anywhere: press Ctrl+K, type a contact's name and press Enter.
 - Act on several: press "Select" (or Ctrl+click rows), then "Tag", "Favourite", "Export selected" or "Delete selected" (with Undo).
 - Copy details: press the copy button beside Email or Phone.
+
+## Demo world
+- One-click demo: on the sign-in screen press "Explore with the demo account" and you get an account already full of a woodland being restored, with plants on the desktop for its notes, tasks and files.
+- Start here: open the bell and click "Willow Brook Wood is ready to explore" to open the home note, which is also pinned in Notes.
+- Linked notes: in that note click the green link "The Grandmother oak" to jump to the next note.
+- Connections: open Mycelium, type Grandmother in "Find in the web", press Enter, then click Open.
+- A week dated from today: Tasks shows overdue and today's jobs, and Calendar shows this week's events and a birthday today.
+- Money: open Ledger to see this month's spending against the wood's budgets.
+- Spreadsheet: open Sheets, click Planting-plan.sheet and switch between the tabs This winter, Survival and Brook for formulas and charts.
+- Grant application: open Writer and click Grant-application for a page with a map, checklist and table.
+- Talk: open Slides, click Village-hall-talk, press Present and use the arrow keys.
+- Plant trees in code: open Code, open sapling-planner's index.html (tab or file list), press Preview, pick Hazel and click in the glade.
+- Run a script: open Terminal and press the up arrow, then Enter (or type sh /Projects/scripts/woodland.sh).
+- Sound: in Music press "Play all"; in Studio press Play to hear the song "Willow Brook".
+- Paint: Sketch opens on the brook painting with an empty layer on top; drag to draw.
+- Study: open Cards and press Study on "Winter tree ID".
+- Reading: open Reader and click Caring-for-young-trees to find two highlights already made.
+- Mail and chat: in Mail open "The map of the wood", press "Save to Files" and then "Choose"; Chat opens on #willow-brook with the week's messages.
+- History: open Rings to see the wood's last month as tree rings, and click Quarter for more.
 
 ## Fireflies
 - Play a puzzle: open Fireflies, click "Start", then click the flower on level 1 to light your lantern there and watch the firefly fly to it.
@@ -465,8 +483,7 @@ Every line was tried in a real browser by someone other than its builder. 634 fe
 - Write to another account: open a private window, create a second account, then in the first account's Mail press "Compose", type part of the new username in "To", press Enter or click the suggestion (add more people the same way), fill "Subject" and "Message" and press "Send" or Ctrl+Enter.
 - Markdown letters with preview: in a new letter type **bold** in "Message" and click "Preview".
 - Drafts save themselves: type part of a letter, reload the page, open "Drafts" and click the letter to carry on.
-- Send files: draw something in Sketch, press "Save" and confirm, then in a letter to the second account press "Attach from Files" and pick the drawing from Pictures; the second account opens the letter and presses "Save to Files" (then chooses a folder) or clicks the download arrow.
-- Picture previews: the person who receives that drawing sees it inside the letter, and clicking it opens it in a new tab.
+- Send files: draw something in Sketch, press "Save" and confirm, then in a letter to the second account press "Attach from Files" and pick the drawing from Pictures; the second account sees the picture inside the letter (click it for a new tab) and uses "Save to Files" (then chooses a folder) or the download arrow.
 - Drag to attach: open Files at Pictures next to an open draft (Alt+Left and Alt+Right put the two windows side by side) and drag your drawing onto the letter.
 - Reply, Reply all, Forward: open a letter from the other account and use the buttons above it; replies quote the text and "Forward" keeps the attachments.
 - Notification on arrival: close Mail in the second window and send to that account; a "New mail from …" notification appears there, and its "Open" button (or later the entry under the bell) shows the letter.
