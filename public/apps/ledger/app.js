@@ -186,16 +186,17 @@ function Ledger({ ctx }) {
     if (!fresh.length) return ctx.toast(entries.length ? `All ${entries.length} rows of ${from} are already here.` : `${from} has no rows with a date and an amount.`);
     const ok = await ctx.confirm(`Add ${fresh.length} ${fresh.length === 1 ? 'transaction' : 'transactions'} from ${from}?${known ? ` ${known} already here will be left out.` : ''}${read.skipped ? ` ${read.skipped} ${read.skipped === 1 ? 'row has' : 'rows have'} no readable date or amount.` : ''}`, { title: 'Import CSV', ok: 'Import' });
     if (!ok) return;
+    const added = []; // categories and accounts this import creates, so that Undo takes them away again
     for (const name of new Set(fresh.map((e) => e.category))) {
-      if (name !== 'Transfer' && !categories.some((c) => c.name === name)) await categoryCol.create({ name, kind: fresh.find((e) => e.category === name).amount > 0 ? 'income' : 'expense', color: M.COLORS[(categories.length + name.length) % M.COLORS.length] });
+      if (name !== 'Transfer' && !categories.some((c) => c.name === name)) added.push([categoryCol, await categoryCol.create({ name, kind: fresh.find((e) => e.category === name).amount > 0 ? 'income' : 'expense', color: M.COLORS[(categories.length + name.length) % M.COLORS.length] })]);
     }
-    for (const name of new Set(fresh.map((e) => e.account))) if (!accounts.some((a) => a.name === name)) await accountCol.create({ name, opening: 0 });
+    for (const name of new Set(fresh.map((e) => e.account))) if (!accounts.some((a) => a.name === name)) added.push([accountCol, await accountCol.create({ name, opening: 0 })]);
     const made = [];
     for (const e of fresh) made.push(await txCol.create(e));
     setTab('tx');
     setFilter({ q: '', category: '', account: '', all: false });
     setMonth(M.monthOf(fresh.map((e) => e.date).sort().pop()));
-    ctx.toast(`Imported ${made.length} from ${from}`, { action: 'Undo', onAction: async () => { for (const t of made) await txCol.remove(t.id).catch(() => {}); } });
+    ctx.toast(`Imported ${made.length} from ${from}`, { action: 'Undo', onAction: async () => { for (const [col, doc] of [...made.map((t) => [txCol, t]), ...added]) await col.remove(doc.id).catch(() => {}); } });
   };
   const importMenu = (e) => ctx.contextMenu(e, [
     { label: 'CSV from this computer…', icon: 'upload', onClick: () => filePick.current.click() },

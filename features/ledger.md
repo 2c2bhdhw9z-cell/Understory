@@ -1,7 +1,7 @@
 ## Ledger
 - Add a transaction: open "Transactions", fill in Amount and Payee, choose category and account, press Enter or "Add"; switch "Income" for money in.
 - Edit: click a transaction row, change it and press "Save".
-- Delete with Undo: press the bin on a row (or right-click, "Delete"), then "Undo".
+- Delete with Undo: press the bin on a row (or right-click "Delete", or focus the row and press Delete), then "Undo"; right-click also has "Duplicate".
 - Accounts: on the "Accounts" tab add an account with an opening balance, rename it or delete it (its entries move to another); balances update.
 - Categories: on "Accounts" add, rename, recolour or delete spending and income categories.
 - Monthly budgets: on "Budgets" type a limit beside a category and press Enter; the bar turns amber near the limit and red over it.
@@ -11,12 +11,10 @@
 - Twelve-month chart: the bars on "Overview" compare income and spending; click a month to open it.
 - Search and filter: on "Transactions" type in "Search transactions", pick a category or account, or tick "All months".
 - Recurring entries: "Recurring" then "New recurring entry" (or "Repeats" when adding); due dates are entered automatically, including missed ones.
-- Export CSV: press "Export" and choose a download.
-- Import CSV: press "Import", choose "CSV from this computer…", confirm; rows already there are skipped, missing categories are created, and Undo removes them.
+- Export CSV: press "Export" to download a file or "Save all to Files…".
+- Import CSV: press "Import", pick a file from this computer or from Files and confirm; rows already there are skipped, missing categories and accounts are created, and "Undo" removes all of it.
 - Currency: pick the "Currency symbol" at the bottom of "Accounts".
 - Payee memory: type a payee you used before and its category is filled in.
-- Duplicate and keyboard delete: right-click a transaction for "Duplicate"; focus a row and press Delete (with Undo).
-- CSV in Files: "Export" then "Save all to Files…", and "Import" then "CSV from Files…".
 - Roots links: click a transaction and press "+ Link" to attach a note, file or other item.
 - Search from anywhere: press Ctrl+K, type a payee and press Enter to open that transaction.
 - Transfers: on "Transactions" choose "Transfer", pick "From account" and "To account"; balances move and spending totals stay the same; editing or deleting changes both sides.

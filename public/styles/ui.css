@@ -100,6 +100,7 @@ table.grid th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .toasts { position: fixed; right: 16px; bottom: 84px; z-index: 9800; display: flex; flex-direction: column; gap: 8px; align-items: flex-end; pointer-events: none; }
 .toast { pointer-events: auto; display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--border); border-left: 3px solid var(--accent); border-radius: var(--radius); box-shadow: var(--shadow); padding: 10px 14px; max-width: 380px; animation: pop 0.18s ease-out; }
 .toast strong { display: block; }
+.toast > div { min-width: 0; overflow-wrap: anywhere; }
 @keyframes pop { from { opacity: 0; transform: translateY(8px); } }
 
 .file-picker { height: 320px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg); }
