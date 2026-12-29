@@ -8,6 +8,7 @@ import { SearchPanel } from './search.js';
 import { showHistory } from './versions.js';
 import { chooseTemplate } from './templates.js';
 import { quickOpen } from './quickopen.js';
+import { prettyJson } from './json.js';
 
 const MAX_OPEN = 1_500_000;
 const RELOAD = 'reload';
@@ -67,8 +68,11 @@ function Code({ ctx }) {
         tab.saves = (tab.saves || 0) + 1;
         tab.dirty = tab.state.doc.toString() !== text;
       } catch (e) {
+        if (!tab.error) ctx.toast(`Could not save ${nameOf(tab.path)}: ${e.message}`);
         tab.error = true;
-        ctx.toast(`Could not save ${nameOf(tab.path)}: ${e.message}`);
+        // Keep trying: the server may be restarting, or the screen locked.
+        clearTimeout(tab.timer);
+        if (S.alive && !tab.gone) tab.timer = setTimeout(() => save(tab), 5000);
       }
       tab.saving = false;
       redraw();
@@ -423,7 +427,7 @@ function Code({ ctx }) {
     const text = v.state.doc.toString();
     if (extOf(tab.path) === '.json') {
       try {
-        const pretty = JSON.stringify(JSON.parse(text), null, 2) + '\n';
+        const pretty = prettyJson(text);
         if (pretty !== text) v.dispatch({ changes: { from: 0, to: text.length, insert: pretty }, userEvent: 'format' });
         ctx.toast('Valid JSON, formatted');
       } catch (e) {

@@ -88,6 +88,7 @@ await withOS(async (os) => {
   await page.keyboard.press('Control+d');
   await expectText(win.locator('.code-status'), '3 cursors');
   await page.keyboard.type('fig');
+  await page.keyboard.press('Escape'); // the completion list may cover the fold arrow
   assert.equal(await doc(), 'let fig = 1;\nlet b = fig + fig;\nfunction f() {\n  return b;\n}\n');
   await win.locator('.cm-foldGutter span[title="Fold line"]').first().click();
   await win.locator('.cm-foldPlaceholder').waitFor();
