@@ -478,7 +478,8 @@ function Calendar({ ctx }) {
     if (e.defaultPrevented || e.altKey || !ctx.window.isFocused()) return;
     if (!(ctx.window.el.contains(e.target) || e.target === document.body)) return;
     if (document.querySelector('.modal-back, .menu')) return;
-    const typing = e.target.closest?.('input, textarea, select, [contenteditable="true"]');
+    // A ticked box keeps the focus but takes no text, so the shortcuts stay live on it.
+    const typing = e.target.closest?.('input:not([type="checkbox"]), textarea, select, [contenteditable="true"]');
     const editor = sessionRef.current;
     if (editor) {
       if (e.key === 'Escape') { e.preventDefault(); editor.requestClose?.(); }

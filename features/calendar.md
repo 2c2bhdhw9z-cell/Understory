@@ -14,14 +14,11 @@
 - Nothing typed is lost: press Escape in a half-written event and it asks before discarding, or reload the page or close the window and the draft comes back.
 - Delete with Undo: open an event and click the bin icon at the top (or click an event, press Escape, then Delete), then click "Undo" in the message (Ctrl+Z works too).
 - Right-click menus: right-click an event to recolour, duplicate (change the copy's date and click "Save"), download or delete it, or right-click an empty day or time slot for "New event" right there.
-- Drag to move: drag an event to another day in Month view, or to another day and time in Week view ("Undo" in the message puts it back).
-- Drag to resize: in Week or Day view drag the bottom or top edge of an event.
-- Overlapping events side by side: make two events at the same time and look at Week or Day view.
-- Now line: in Week or Day view of today a red line marks the current time.
+- Drag to move or resize: drag an event to another day in Month view, or to another day and time in Week view ("Undo" in the message puts it back); in Week or Day view drag its top or bottom edge to change the length.
+- Overlaps and now: in Week or Day view, events at the same time sit side by side and a red line marks the current time on today.
 - Repeating events: in "Repeat" choose Daily, Weekly, Monthly or Yearly, set "Every" 2 or more, pick weekdays for weekly ones, or choose "Until" and a date.
 - This one, later ones or all: open a later date of a repeating event, change or delete it (or drag it), and choose "Only this one", "This and all later ones" or "Every one".
-- Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter.
-- Quick add ranges and repeats: try "Trip 5-8 jan", "Gym every mon and wed 7-8am" or "Dentist tomorrow 9am for 30 min" in the quick add line.
+- Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter; "Trip 5-8 jan", "Gym every mon and wed 7-8am" and "Dentist tomorrow 9am for 30 min" work too.
 - Due tasks in the calendar: give a task a due date in Tasks, then tick its box in Month, Week, Day or Agenda, or drag it to another day to change the date.
 - Show or hide: the "Due tasks" and "Birthdays" switches on the left hide and show them.
 - Birthdays: give a contact a "Birthday" in Contacts and it appears in Calendar every year with the age; click it to open the contact.
@@ -30,7 +27,7 @@
 - Search events: type in "Search events" (or press /) to find events by title, place or notes, then click a result to go to it.
 - Reminders: make an event that starts two minutes from now with reminder "At the start time", close Calendar, wait for the notification and click "Open" to see the event.
 - Export to .ics: choose "Calendar options" (…) and "Export to Files…" to save calendar.ics in Documents, or "Download .ics" to save it on your computer.
-- Import .ics: open an .ics file in Files, choose "Import from this computer…" in the Calendar … menu, or drop the file on the Calendar window, then click "Import"; events you already have are skipped.
+- Import .ics: open an .ics file in Files, drop one on the Calendar window, or choose "Import from Files…" or "Import from this computer…" in the … menu, then click "Import"; events you already have are skipped.
 - Roots links: open a saved event and click "+ Link" to connect it to a note, task or file.
 - Calendar options: the … menu sets Monday or Sunday as the first day, shows week numbers and sets the default reminder of new events.
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.

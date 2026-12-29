@@ -1,6 +1,6 @@
 ## Terminal
 
-- A shell on your own files: open Terminal from the dock and start typing; the prompt shows your name and folder, and the input line keeps the keyboard.
+- A shell on your own files: open Terminal from the dock and just type; the prompt shows your name and the folder you are in.
 - Move around: type `cd Documents`, `pwd`, `cd ..`, `cd -`, and `cd` alone to go home.
 - List files: type `ls`, `ls -l` (size and date), `ls -a` (dot files), `ls -lh`, or `ls -R`.
 - Clickable names: type `ls`, click a folder to enter it or a file to open it; right-click a file name for Open, Print, Copy path, Download and Move to Trash.
@@ -20,7 +20,7 @@
 - Variables and aliases: type `export PLACE=/Projects`, `cd $PLACE`, `alias hi='echo hello'`, `hi`; reload the page and both still work (`ll` and `la` are ready made).
 - Wildcards: type `touch {spring,summer}.md`, then `echo *.md` or `ls s*`.
 - Loops and conditions: type `for f in moss fern; do echo "$f"; done`, `if [ -d /Documents ]; then echo found; fi`, or `i=0; while [ $i -lt 3 ]; do i=$((i+1)); echo $i; done`.
-- History on the server: press Up and Down, type `history`, `!!` or `!echo`, or press Ctrl+R and type part of an old line; it is still there after signing in again.
+- Command history: press Up and Down, type `history`, `!!` or `!echo`, or press Ctrl+R and type part of an old line; the history is still there after signing out and back in.
 - Tab completion: type `cd /Doc` and press Tab; type `t` and press Tab to see every command starting with t.
 - Stop and clear: type `sleep 30` and press Ctrl+C; press Ctrl+L to clear the screen.
 - Open things: type `open /Documents`, `open settings`, `edit ideas.md`, `open ideas.md`, or `apps` and click an app name.
@@ -29,15 +29,13 @@
 - Date and system facts: type `date`, `cal`, `cal 2027`, `whoami`, `uptime`.
 - Forest system info: type `moss` for a portrait of your Understory with a mushroom.
 - Manual: type `help` and click any command name, or type `man grep` (click an example to put it on the input line).
-- Tasks from the shell: type `task add Water the ferns tomorrow 9am #garden`, `task list`, `task done 1`; the task shows in the Tasks app.
+- Tasks from the shell: type `task add Water the ferns tomorrow 9am #garden`, then `task list` and `task done 1` (ticks the first one listed); the new task shows in the Tasks app.
 - Notes from the shell: type `note new Seed list -m "basil and mint"`, `note list` (click a title to open it), `note show 1`.
-- Reminders: type `remind "10s" stretch` and wait for the notification; also `remind 10m tea`, `remind list`, `remind cancel 1`.
-- Notifications: type `notify Tea is ready`.
+- Reminders and notifications: type `remind 10s stretch` and wait for the notification; also `remind 10m tea`, `remind list`, `remind cancel 1`, and `notify Tea is ready` for one at once.
 - Themes from the shell: type `theme mist`, `theme dusk`, `accent berry`, or `accent` and click a colour name.
 - Scripts: type `echo 'echo Hello $1' > hi.sh`, then `sh hi.sh moss` or `./hi.sh moss`; script files run line by line.
 - Download: type `download /Documents` to get the folder as a zip, or `download` with a file name to save that file.
-- Upload by dropping: drag a file from your computer onto the terminal to copy it into the current folder.
-- Drag from Files: drag a file from the Files window onto the terminal to type its path.
+- Drag and drop: drag a file from your computer onto the terminal to copy it into the current folder, or drag one from the Files window to type its path.
 - Tabs: click + (or press Alt+T) for another shell with its own folder; click a tab to switch, close it with its x or `exit`.
 - Text size: click A- or A+, or press Ctrl with + or -; the size is remembered.
 - Remembers where you were: reload the page and every tab comes back in its folder.
