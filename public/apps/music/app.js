@@ -332,7 +332,11 @@ function Music({ ctx }) {
     ctx.toast(`Added ${done} ${done === 1 ? 'song' : 'songs'} to Music${skipped ? `; ${skipped} other ${skipped === 1 ? 'file was' : 'files were'} skipped` : ''}`);
   };
 
+  const composing = useRef(false);
   const addSamples = async () => {
+    if (composing.current) return;
+    composing.current = true;
+    setWorking('Composing sample tracks…');
     let made = 0;
     try {
       for (let i = 0; i < SAMPLES.length; i++) {
@@ -347,6 +351,7 @@ function Music({ ctx }) {
     } catch (e) {
       ctx.toast('Could not add the samples: ' + e.message);
     }
+    composing.current = false;
     setWorking('');
   };
 

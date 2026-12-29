@@ -27,8 +27,9 @@ await withOS(async (os) => {
 
   step('empty library, then composed sample tracks');
   await win.getByText('No music yet').waitFor();
-  await btn('Add sample tracks').click();
+  await btn('Add sample tracks').dblclick();
   await until(async () => (await rows()).length === 4, 'four tracks', 40000);
+  assert.equal(await page.getByText('Could not add the samples').count(), 0, 'a double click composes once');
   assert.deepEqual(await rows(), ['Firefly Waltz', 'Morning Dew', 'Owl Walk', 'Rain on Ferns']);
   const wav = await page.evaluate(async () => {
     const buf = await (await fetch('/api/fs/raw?path=/Music/Owl%20Walk.wav')).arrayBuffer();
