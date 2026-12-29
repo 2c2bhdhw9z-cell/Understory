@@ -35,6 +35,7 @@ function Ledger({ ctx }) {
   const [again, setAgain] = useState(0);
   const amountRef = useRef();
   const filePick = useRef();
+  const editBox = useRef();
   const busy = useRef(false);
   const generating = useRef(false);
   const wanted = useRef(ctx.args?.id ? ctx.args : null);
@@ -154,6 +155,15 @@ function Ledger({ ctx }) {
     setEdit({ id: t.id, rule, draft });
   };
 
+  // Editing starts in the amount box; Escape or Cancel hands the keyboard back to the row.
+  useEffect(() => { editBox.current?.querySelector('input')?.select(); }, [edit?.id]);
+  const closeEdit = () => {
+    const list = editBox.current?.parentNode, id = edit.id;
+    setEdit(null);
+    setProblem('');
+    setTimeout(() => list?.querySelector(`[data-id="${id}"] button`)?.focus(), 30);
+  };
+
   // ---------------------------------------------------------------- what is shown
 
   const q = filter.q.trim().toLowerCase();
@@ -212,9 +222,9 @@ function Ledger({ ctx }) {
   // ---------------------------------------------------------------- render
 
   const form = (draft, onChange, onSubmit, extra) => html`<${TxForm} draft=${draft} onChange=${onChange} onSubmit=${onSubmit} categories=${categories} accounts=${accounts} payees=${payees} history=${history} ...${extra}>${extra.buttons}<//>`;
-  const editForm = (item) => html`<div class="ledger-editing" key=${item.id}>
+  const editForm = (item) => html`<div class="ledger-editing" key=${item.id} ref=${editBox} onKeyDown=${(e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); closeEdit(); } }}>
     ${form(edit.draft, (draft) => setEdit({ ...edit, draft }), saveEdit, { id: 'ledger-edit', submitLabel: 'Save', recurring: edit.rule ? true : rules.some((r) => r.id === txs.find((t) => t.id === edit.id)?.recurring) ? false : undefined, transfers: edit.draft.kind === 'transfer', buttons: html`
-      <${Button} onClick=${() => { setEdit(null); setProblem(''); }}>Cancel<//>
+      <${Button} onClick=${closeEdit}>Cancel<//>
       <${Button} variant="danger" icon="trash-2" onClick=${() => remove(item.id, edit.rule ? ruleCol : txCol)}>Delete<//>` })}
     ${problem && html`<div class="ledger-problem" role="alert">${problem}</div>`}
     ${!edit.rule && html`<${Roots} ctx=${ctx} item=${docRef('transactions', item.id)} />`}
