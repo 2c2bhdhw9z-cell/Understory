@@ -23,7 +23,7 @@
 - Test notification: Settings > Notifications > "Send a test notification"; a message appears bottom right and the bell shows a count.
 - Reminder in a minute: click "Remind me in a minute"; it is listed under "Coming up" and arrives after a minute even if you close Settings.
 - Delete a reminder: under "Coming up" click the bin icon on a reminder; "Undo" in the message brings it back.
-- About: Settings > About shows the name, version, how long the server has been running and the keyboard shortcuts.
+- About: Settings > About shows the name, version, how long the server has been running and the main keyboard shortcuts; "All shortcuts" opens the full list.
 
 ## Accounts and security
 

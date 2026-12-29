@@ -445,6 +445,11 @@ async function uiTests(tmp) {
     await win.getByText('Version 1.0.0').waitFor();
     await win.getByText(/Server running for/).waitFor();
     await expectText(win.getByRole('table', { name: 'Keyboard shortcuts' }), 'Lock the screen');
+    await win.getByRole('button', { name: 'All shortcuts' }).click();
+    const sheet = page.getByRole('dialog', { name: 'Keyboard shortcuts' });
+    await sheet.waitFor();
+    await page.keyboard.press('Escape');
+    await sheet.waitFor({ state: 'detached' });
     await os.shot('settings-about-mist');
     await os.api('PATCH', '/api/settings', { theme: 'dark' });
     await until(async () => (await page.locator('html').getAttribute('data-theme')) === 'dark', 'dark');

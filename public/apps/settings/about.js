@@ -1,9 +1,14 @@
-import { html, Icon } from '@os/ui';
+import { html, Icon, Button } from '@os/ui';
 import { Group, useLoad } from './parts.js';
 
+// The essentials; the button below opens the shell's own complete sheet.
 const SHORTCUTS = [
   ['Search apps, files and everything saved', ['Ctrl', 'K']],
+  ['Every shortcut and mouse gesture', ['Ctrl', '/']],
   ['All apps', ['Alt', 'A']],
+  ['Canopy view: all windows at once', ['Alt', 'E']],
+  ['Go to clearing 1 to 4', ['Alt', '1…4']],
+  ['Move the window to clearing 1 to 4', ['Alt', 'Shift', '1…4']],
   ['Lock the screen', ['Alt', 'L']],
   ['Show the desktop, or bring windows back', ['Alt', 'D']],
   ['Switch to another window', ['Alt', '`']],
@@ -49,5 +54,6 @@ export function About({ ctx }) {
       <table class="grid" aria-label="Keyboard shortcuts"><tbody>
         ${SHORTCUTS.map(([what, keys]) => html`<tr key=${what}><td>${what}</td><td class="settings-keys">${keys.map((k) => html`<${Key} name=${k} />`)}</td></tr>`)}
       </tbody></table>
+      <div><${Button} icon="info" onClick=${() => ctx.emit('shell:shortcuts')}>All shortcuts<//></div>
     <//>`;
 }
