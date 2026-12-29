@@ -1,0 +1,9 @@
+{
+  "name": "Fireflies",
+  "description": "A forest-night puzzle: call the swarm home with lantern light",
+  "category": "Play",
+  "order": 1,
+  "icon": "icon.svg",
+  "window": { "width": 860, "height": 660, "minWidth": 420, "minHeight": 420 },
+  "single": true
+}

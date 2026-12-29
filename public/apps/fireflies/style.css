@@ -1,0 +1,79 @@
+/* Fireflies. The garden keeps its night colours in both themes; everything around it follows the theme. */
+.fireflies { --ff-amber: #ffd66b; --ff-blue: #7fd4ff; }
+.fireflies-play, .fireflies-workshop { display: flex; flex-direction: column; flex: 1; min-height: 0; outline: none; }
+.fireflies-play .toolbar .title { min-width: 0; flex: 0 1 auto; }
+.fireflies-name { max-width: 240px; }
+
+/* ---- puzzle chooser ---- */
+.fireflies-home { overflow: auto; flex: 1; min-height: 0; padding: 0 18px 18px; }
+.fireflies-hero { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin: 0 -18px 12px; padding: 16px 18px; background: radial-gradient(circle at 18% 40%, rgb(255 214 107 / 0.22), transparent 30%), linear-gradient(160deg, #1b2a45, #0b1220); color: #eef3ff; }
+.fireflies-hero h1 { margin: 0; }
+.fireflies-hero p { margin: 0; color: #c6d0e6; }
+.fireflies-hero .iconbtn { color: #eef3ff; }
+.fireflies-total { font-size: 12px; color: #c6d0e6; }
+.fireflies-total b { font: 700 20px var(--font-display); color: var(--ff-amber); }
+.fireflies-actions { margin-bottom: 14px; }
+.fireflies-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-bottom: 18px; }
+.fireflies-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px; min-width: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px 6px 16px 6px; color: var(--text); font: 600 13px var(--font-ui); cursor: pointer; text-align: left; }
+.fireflies-tile > span { max-width: 100%; }
+.fireflies-tile:hover { background: var(--surface-3); }
+.fireflies-tile.done { border-color: var(--accent-line); }
+.fireflies-num { font: 700 18px var(--font-display); color: var(--accent-ink); }
+.fireflies-stars { display: inline-flex; gap: 2px; color: var(--warning); }
+.fireflies-stars .on { fill: currentColor; }
+.fireflies-stars .off { color: var(--muted); opacity: 0.55; }
+
+/* ---- the garden ---- */
+.fireflies-stage { flex: 1; min-height: 0; position: relative; container-type: size; display: flex; align-items: center; justify-content: center; background: radial-gradient(ellipse at 50% 0, #1d2c48, #0a101d 70%); }
+.fireflies-board { position: relative; width: min(96cqw, 96cqh); aspect-ratio: 1; container-type: inline-size; user-select: none; }
+.fireflies-cells { position: absolute; inset: 0; display: grid; grid-template-columns: repeat(var(--w), 1fr); grid-template-rows: repeat(var(--h), 1fr); }
+.fireflies-cell { position: relative; min-width: 0; min-height: 0; padding: 0; margin: 1px; border: 0; border-radius: 22%; background: #17352b; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+.fireflies-cell.odd { background: #1a3b30; }
+.fireflies-cell:hover { filter: brightness(1.25); }
+.fireflies-cell svg { width: 86%; height: 86%; pointer-events: none; }
+.fireflies-cell.t-pond { background: repeating-radial-gradient(circle at 50% 60%, #1d4f78 0 8%, #163e62 9% 17%); border-radius: 36%; }
+.fireflies-cell.t-moss { background-color: #35562a; background-image: radial-gradient(#9fce6a 14%, transparent 16%), radial-gradient(#7fb04f 12%, transparent 14%); background-size: 34% 34%, 27% 27%; background-position: 0 0, 12% 16%; }
+.fireflies-cell.t-tree { background: #10261f; cursor: default; }
+.fireflies-cell.cursor { outline: 3px solid #fff; outline-offset: -3px; }
+.fireflies-cell.hint { outline: 3px solid var(--ff-amber); outline-offset: -3px; animation: fireflies-pulse 0.9s ease-in-out infinite alternate; }
+.fireflies-bloom { opacity: 0.85; }
+.fireflies-bloom.amber ellipse { fill: #b8862c; }
+.fireflies-bloom.amber circle { fill: #ffe9ac; }
+.fireflies-bloom.blue ellipse { fill: #3c7fb5; }
+.fireflies-bloom.blue circle { fill: #d4f0ff; }
+.fireflies-beams { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.fireflies-preview line { stroke: #ffefc2; stroke-width: 0.04; stroke-dasharray: 0.12 0.1; opacity: 0.75; }
+.fireflies-preview circle { fill: none; stroke: #ffefc2; stroke-width: 0.05; }
+.fireflies-flash line { stroke: var(--ff-amber); stroke-width: 0.16; stroke-linecap: round; animation: fireflies-fade 0.7s ease-out forwards; }
+.fireflies-flash circle { fill: rgb(255 214 107 / 0.55); animation: fireflies-fade 0.7s ease-out forwards; }
+.fireflies-fly { position: absolute; width: calc(100cqw / var(--w) * 0.62); aspect-ratio: 1; transform: translate(-50%, -50%); pointer-events: none; transition: left 0.45s cubic-bezier(0.3, 0.7, 0.3, 1), top 0.45s cubic-bezier(0.3, 0.7, 0.3, 1); border-radius: 50%; }
+.fireflies-fly::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, rgb(255 214 107 / 0.95) 0, rgb(255 214 107 / 0.45) 30%, transparent 68%); animation: fireflies-pulse 1.3s ease-in-out infinite alternate; }
+.fireflies-fly i { position: absolute; inset: 36%; border-radius: 50%; background: #fff6cf; box-shadow: 0 0 8px var(--ff-amber); }
+.fireflies-fly.blue::before { background: radial-gradient(circle, rgb(127 212 255 / 0.95) 0, rgb(127 212 255 / 0.45) 30%, transparent 68%); }
+.fireflies-fly.blue i { background: #e4f7ff; box-shadow: 0 0 8px var(--ff-blue); border-radius: 2px; rotate: 45deg; }
+.fireflies-fly.home::after { content: ''; position: absolute; inset: 14%; border-radius: 50%; border: 2px solid #fff3c4; }
+.fireflies-fly.blue.home::after { border-color: #d4f0ff; }
+.fireflies-say { min-height: 30px; }
+.fireflies-win { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, 92%); padding: 18px; text-align: center; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+.fireflies-bigstars .fireflies-stars { gap: 8px; margin-bottom: 6px; }
+.fireflies-winbtns { justify-content: center; }
+.fireflies-help { font-size: 13px; }
+.fireflies-help ul { margin: 0 0 8px; padding-left: 18px; }
+
+/* ---- workshop ---- */
+.fireflies-bench { flex: 1; min-height: 0; overflow: auto; padding: 14px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.fireflies-tools { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.fireflies-tools .ink-amber .icon { color: var(--warning); }
+.fireflies-tools .ink-blue .icon { color: var(--info); }
+.fireflies-paint { display: grid; grid-template-columns: repeat(var(--w), 1fr); gap: 3px; width: min(380px, 100%); flex: none; background: #0a101d; padding: 8px; border-radius: var(--radius); }
+.fireflies-paint .fireflies-cell { aspect-ratio: 1; margin: 0; }
+.fireflies-paint .fireflies-cell.t-tree { cursor: pointer; }
+.fireflies-paint .fireflies-cell:focus-visible { outline: 3px solid #fff; outline-offset: -3px; }
+.fireflies-fly.still { position: relative; display: block; width: 64%; transform: none; }
+.fireflies-benchbtns { justify-content: center; }
+.fireflies-result { min-width: 100%; text-align: center; color: var(--text-2); }
+.fireflies-saved { width: min(480px, 100%); }
+.fireflies-garden { padding: 4px 0; border-bottom: 1px solid var(--border); }
+
+@keyframes fireflies-pulse { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes fireflies-fade { to { opacity: 0; } }
