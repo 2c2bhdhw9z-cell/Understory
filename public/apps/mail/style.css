@@ -70,3 +70,22 @@
 .mail-pictures { display: flex; flex-wrap: wrap; gap: 8px; }
 .mail-pictures img { display: block; max-width: 220px; max-height: 160px; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--bg); }
 .mail-compose.dropping { outline: 2px dashed var(--accent); outline-offset: -6px; }
+
+/* ---------------------------------------------------------------- touch: list, then one letter with Back */
+html.touch .mail-star { min-width: 40px; min-height: 32px; margin: -4px -8px -4px 0; }
+html.touch .mail-item { min-height: 64px; }
+html.touch .mail .sidebar .side-item { min-height: 44px; flex: none; }
+html.touch .mail-body { user-select: text; -webkit-user-select: text; }
+html.touch .mail-chips .chip button { min-width: 32px; min-height: 32px; }
+html.touch .mail-suggest button { min-height: 44px; }
+html.touch .mail-row .btn, html.touch .mail-back .btn, html.touch .mail-att .btn, html.touch .mail > .toolbar .btn { min-height: 38px; }
+html.touch .mail-row .iconbtn, html.touch .mail-att .iconbtn { width: 40px; height: 40px; display: inline-flex; align-items: center; justify-content: center; }
+html.phone .mail > .toolbar .grow { display: none; }
+html.phone .mail > .toolbar .search { max-width: none !important; }
+html.phone .mail-markall { font-size: 0; gap: 0; min-width: 40px; justify-content: center; }
+/* A letter gets the whole screen; Back returns to the list. */
+@container (max-width: 760px) {
+  html.phone .mail-reading > .toolbar, html.phone .mail-reading .sidebar { display: none; }
+}
+html.phone .mail-att { flex-wrap: wrap; }
+html.phone .mail-att .grow { flex-basis: 60%; }

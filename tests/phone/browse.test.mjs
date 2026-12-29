@@ -55,5 +55,24 @@ await withOS(async (os) => {
   await chat.locator('.sidebar').waitFor();
   assert.equal(await chat.locator('.chat-main').isVisible(), false);
   await close('chat');
+
+  step('mail: list, letter and back; write, send, trash and undo');
+  const mail = await os.open('mail');
+  const letter = (text) => mail.locator('.mail-item', { hasText: text });
+  await letter('Welcome to Understory Mail').tap();
+  assert.equal(await mail.locator('.mail-list').isVisible(), false);
+  await mail.getByRole('button', { name: 'Back' }).tap();
+  await mail.getByRole('button', { name: 'Compose' }).tap();
+  await mail.getByRole('textbox', { name: 'To' }).fill('pia');
+  await mail.getByRole('option').first().tap();
+  await mail.getByLabel('Subject').fill('Stakes');
+  await mail.getByRole('textbox', { name: 'Message' }).fill('Order more stakes.');
+  await mail.getByRole('button', { name: 'Send' }).tap();
+  await hold(letter('Stakes'));
+  await page.getByRole('menuitem', { name: 'Move to Trash' }).tap();
+  await letter('Stakes').waitFor({ state: 'detached' });
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).tap();
+  await letter('Stakes').waitFor();
+  await close('mail');
 }, PHONE);
 console.log('phone browse ok');
