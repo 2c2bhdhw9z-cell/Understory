@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 525 features in 22 sections.
+Every line was tried in a real browser by someone other than its builder. 662 features in 30 sections.
 
 ## Accounts and security
 
@@ -195,7 +195,7 @@ Every line was tried in a real browser by someone other than its builder. 525 fe
 - Month view: open Calendar from the dock and see the month with today circled (click "Month" or press M).
 - Week view: click "Week" (or press W) to see seven days on an hourly grid, with all-day things in a strip on top.
 - Day view: click "Day" (or press D, or click a day number in Month view) to see one day hour by hour.
-- Agenda view: click "Agenda" (or press A) to see coming events and due tasks listed by day, and "Show 8 more weeks" to look further.
+- Agenda view: click "Agenda" (or press A) to see coming events, due tasks and birthdays listed by day, and "Show 8 more weeks" to look further.
 - Mini month navigator: click a day in the small calendar on the left (its arrows change its month) and the main view jumps there.
 - Today, arrows and keys: page with the arrow buttons or the ← and → keys, and come back with "Today" or T.
 - Click a day to create: in Month view click the empty part of a day, type a title and press Enter.
@@ -215,7 +215,8 @@ Every line was tried in a real browser by someone other than its builder. 525 fe
 - Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter.
 - Quick add ranges and repeats: try "Trip 5-8 jan", "Gym every mon and wed 7-8am" or "Dentist tomorrow 9am for 30 min" in the quick add line.
 - Due tasks in the calendar: give a task a due date in Tasks, then tick its box in Month, Week, Day or Agenda, or drag it to another day to change the date.
-- Show or hide due tasks: the "Due tasks" switch on the left hides and shows them.
+- Show or hide: the "Due tasks" and "Birthdays" switches on the left hide and show them.
+- Birthdays: give a contact a "Birthday" in Contacts and it appears in Calendar every year with the age; click it to open the contact.
 - Busy days: when a day holds more than fits, click "+N more" to see everything on it.
 - Next up: the left panel lists the next five events; click one to open it.
 - Search events: type in "Search events" (or press /) to find events by title, place or notes, then click a result to go to it.
@@ -226,6 +227,25 @@ Every line was tried in a real browser by someone other than its builder. 525 fe
 - Calendar options: the … menu sets Monday or Sunday as the first day, shows week numbers and sets the default reminder of new events.
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
 - Keyboard help: press ? to see all calendar keys.
+
+## Board
+- Pen, highlighter and eraser: open Board, press the pencil (P) and drag; the highlighter (M) paints see-through; drag the eraser (E) across strokes to remove them.
+- Shapes: pick Rectangle, Ellipse or Diamond and drag on the canvas (hold Shift for equal sides); choose colour, S/M/L and Outline/Tint/Solid in the bar below the tools.
+- Connectors that stay attached: pick Arrow or Line, drag from one shape to another, then move either shape with Select.
+- Sticky notes and text: pick Sticky note or Text, click and type; Escape keeps what you typed; double-click any shape, arrow or empty space to write.
+- Select, move, resize: with Select (V) click or drag a box around things, drag to move, drag the square handles to resize, Shift-click to add.
+- Duplicate, copy, order, delete: with something selected press Ctrl+D, Ctrl+C then Ctrl+V, or Del; right-click for Bring to front and Send to back.
+- Pan and zoom an endless canvas: scroll to pan, Ctrl+scroll to zoom, hold Space or use the Hand tool to drag; the bottom-right buttons zoom and fit.
+- Undo and redo: use the arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
+- Several named boards, saved automatically: the left panel's New button adds boards; double-click a name to rename; the "…" button duplicates or deletes (with Undo).
+- Templates: New, then Kanban, Mind map, Retrospective or Flowchart (also offered on an empty board).
+- Pictures from Files: press the picture tool and choose an image, drag one over from the Files window, or drop or paste a picture from your computer onto the board.
+- Export: press Export, then PNG to Pictures or SVG to Pictures; the message's Open button shows the file.
+- Item cards: press the link button (K) or right-click > Put an item card here, search for a note, task, event or file and pick it; double-click the card to open the item (the card also appears in Mycelium).
+- Sticky to task: right-click a sticky note and choose Make this a task, then press Open on the message to see it in Tasks, linked to the board.
+- Smart alignment: drag a shape near another and it snaps edge-to-edge or centre-to-centre with guide lines (hold Alt to move freely).
+- Linked boards: under the board list use "+ Link" to tie the board to any item, and See in Mycelium to view it in the web.
+- Find a board by its words: press Ctrl+K, type something written on a board and open the result.
 
 ## Calculator
 - Type a sum: open Calculator, type 2+3*4 on the keyboard (the answer previews as you type) and press Enter to get 14.
@@ -251,6 +271,27 @@ Every line was tried in a real browser by someone other than its builder. 525 fe
 - Zoom and pan the graph: scroll to zoom, drag to pan, use the zoom buttons or "Reset view".
 - Trace values: move the pointer over the graph to read x and every y at that point.
 - Zeros, peaks and crossings: switch on "Zeros, peaks and crossings" to mark and list them; click one to centre the graph on it.
+
+## Cards
+
+- Starter decks: open Cards the first time to get "Forest trees" (Latin names) and "Spanish in the woods" (both directions).
+- Study: click "Study" on a deck, then "Show answer" (or Space) and rate with Again, Hard, Good or Easy (keys 1–4).
+- Visible intervals: each answer button shows when the card will come back (for a new card 1m, 6m, 10m, 4d).
+- Spaced repetition: a new card rated Good twice moves to tomorrow (see "Next" under the deck's "Cards"), later reviews spread further apart, and a forgotten card returns in 10 minutes.
+- Undo answer: click "Undo" (or press Ctrl+Z) while studying to take back the last rating.
+- Due counts: every deck shows new, learning and due cards; new cards are limited per day.
+- Daily new-card limit: open a deck and choose "Deck" → "New cards per day…".
+- New deck: click "New deck", name it, then type Front and Back and press Ctrl+Enter for each card.
+- Reversed cards: tick "Also study reversed" and the card is also asked back to front, scheduled separately.
+- Edit and delete cards: use the pencil and bin on a card row (or right-click it); "Undo" restores a deleted card.
+- Search in a deck: type in "Search this deck".
+- Import CSV: "Import CSV" (new deck) or "Deck" → "Import CSV into this deck…", from this computer or from Files; columns are front, back, reversed.
+- Export CSV: "Deck" → "Download CSV" or "Save CSV to Files…".
+- Reset or delete a deck: "Deck" → "Reset progress" or "Delete deck" (deletion can be undone from the message).
+- Statistics: click "Statistics" for today's answers, recall, study streak, a 14-day chart, the coming week and card stages.
+- Daily study reminder: click the bell, type a time such as 18:30 and save; save it empty to turn it off.
+- Type the answer: tick "Type answers" while studying, type and press Enter; it says correct, check the accents, or not quite.
+- Practise mode: open a deck and click "Practise" to run through every card in random order without changing the schedule.
 
 ## Chat
 
@@ -325,6 +366,29 @@ Every line was tried in a real browser by someone other than its builder. 525 fe
 - SVG and pictures: open an .svg file and click "Preview" to see it; clicking a picture in the tree opens it in its own app.
 - Safe preview: a page with an endless loop (`while (true) {}` in a script) is stopped after 1.5 s with a message, and the desktop stays usable.
 
+## Contacts
+- Add and edit people: press "New contact", type a name, email, phone, company, address or notes; everything saves by itself and survives a reload.
+- Delete with Undo: open a contact, press "Delete", then "Undo" in the message.
+- Favourites: press the star beside a contact and open "Favourites" in the sidebar.
+- Tags and groups: type in "Add a tag" and press Enter; the tag appears in the sidebar as a group.
+- Search and sort: type in "Search contacts" (also finds notes and tags) or use "Sort by" (first name, last name, company, recently added).
+- Initials avatars: each contact gets a coloured circle with their initials; pick another under "Avatar colour".
+- Birthdays list: enter a "Birthday" and open "Birthdays" in the sidebar to see who is next, in how many days and what age.
+- Yearly birthday reminder: with a birthday set, "Remind me every year at 09:00" adds a server reminder that follows edits and deletion.
+- Import vCard: press "Import", choose "vCard from this computer…" and pick a .vcf; cards already there are skipped and Undo removes the new ones.
+- Open .vcf from Files: open any .vcf file in Files and confirm "Import".
+- Export vCard: press "Export" (the shown list) and choose "Download .vcf".
+- Find and merge duplicates: press "Find duplicates", then "Merge all"; details are combined and "Undo" splits them again.
+- Write mail: put a username in "Account here (for Mail)" (or name a contact with no email like the account) and press "Write mail"; Mail opens with them in "To". Outside addresses offer your computer's mail program.
+- Birthday without a year: tick "Year unknown" under the birthday.
+- Export one contact or save to Files: press "Export vCard" on a contact, or "Export", then "Save to Files…".
+- Import from Files: press "Import", choose "vCard from Files…".
+- Keyboard and right-click: arrow keys move through the list, Delete removes (with Undo), right-click a row for Open, Favourite, Write mail and Delete.
+- Roots links: press "+ Link" at the bottom of a contact to connect a note, task, event or file.
+- Search from anywhere: press Ctrl+K, type a contact's name and press Enter.
+- Act on several: press "Select" (or Ctrl+click rows), then "Tag", "Favourite", "Export selected" or "Delete selected" (with Undo).
+- Copy details: press the copy button beside Email or Phone.
+
 ## Gallery
 - Sample pictures: open Gallery and press "Add sample pictures" (in the middle of an empty Gallery, otherwise at the bottom of the left sidebar); five original forest scenes appear under Pictures.
 - Grid by folder: every PNG, JPEG, WebP and GIF in your files shows as a thumbnail, grouped by folder; click a folder on the left to see only that one.
@@ -345,6 +409,82 @@ Every line was tried in a real browser by someone other than its builder. 525 fe
 - Thumbnail size: press S, M or L at the top to change how large the thumbnails are.
 - Viewer menu: right-click an open picture for favourite, slideshow, Edit in Sketch, Rename, Move to folder and Move to Trash.
 - Link a picture (Roots): open Info, press "+ Link", search for a note, task or file and pick it; its chip opens it, and the x removes the link.
+
+## Field Guide
+- Illustrated chapters: open Field Guide and click through The Garden, Forage, Clearings and Canopy, Roots and Mycelium, Rings, Make it yours, The apps and Shortcuts, or use the Next button at the foot of each page.
+- Self-ticking discoveries: nearly thirty things tick off on their own as you do them, even with the guide closed (try Alt+E or Ctrl+/); once you have opened the guide, a message says which one, and the progress ring counts them.
+- Your grove: the first page is a picture that grows a plant or animal for every discovery; click a shadow to see how to find it, then Try it.
+- Progress is kept: ranks run from Bare soil to Keeper of the forest and stay after a reload or on another browser.
+- Garden buttons: Plant a note and Set a task make real items (Forage, Notes and Tasks show them), and Show me the desktop tucks all windows away.
+- Forage buttons: Open Forage, or try a sum, a unit conversion or a command with the text already typed for you.
+- Clearings buttons: carry the guide to another clearing, open the Canopy view, snap it left, maximize and restore it.
+- Tie a root: in Roots and Mycelium pick two of your own things in the lists and press Tie them.
+- Grow a ring: in the Rings chapter save a line to the postcard twice, then press Ring 1 to read the older version.
+- Make it yours: switch Dusk or Mist, accent colour and desktop weather, or lock the screen, from inside the guide.
+- App directory and shortcut list: The apps opens any app; Shortcuts shows the keys and can replay the welcome tour.
+- Surprise me: on Your grove, press Surprise me to be shown something you have not tried, with a Try it button.
+- Try it everywhere: on All discoveries every unfound line has a Try it button that opens the right app or does the action.
+
+## Habits
+- Add a habit: type a name in "New habit" and press Enter or "Add".
+- One-click ticks: press a day square in the week grid for today or any past day; press again to untick.
+- Earlier weeks: use "Previous week" and "Next week" to fill in past days; "Back to this week" returns.
+- Streaks: the "Streak" and "Best" columns count days in a row (or weeks on target for habits below 7 days a week).
+- Weekly target and completion: click a habit name and choose "Weekly target"; the grid shows this week (e.g. 1/3) and a 30-day percentage.
+- Year heatmap: click a habit name to see a year of squares, change the year, and click a square to tick it.
+- Colour and rename: in the details, type in the name field or press a colour circle.
+- Reorder: drag a habit row onto another, or use "Move up" / "Move down" (also in the right-click menu).
+- Archive and restore: press "Archive" (or right-click a habit), then find it under the "Archived" tab.
+- Delete with Undo: press "Delete" in the details or right-click menu, then "Undo".
+- Daily reminder: set "Reminder time" in the details; a server reminder follows the habit and skips a day already ticked.
+- Search from anywhere: press Ctrl+K, type a habit's name and press Enter to open its details.
+- All-habits overview: with no habit open, a 26-week grid under the week shows how much got done each day; click a square to jump to that week.
+- Export history: press "Export CSV" to download every ticked day.
+- Keyboard: focus a habit's name and press Delete to remove it (with Undo).
+
+## Journal
+
+- Daily entry: open Journal and type in the large box; it saves by itself and is still there after a reload.
+- Mood: click Stormy, Grey, Calm, Bright or Radiant above the text; click the same one again to clear it.
+- Tags: type in "Add tag, press Enter" under the text and press Enter; click the × on a tag to remove it.
+- Writing prompts: click "Use" to put the prompt in the entry, the round arrows for another one, or × to hide prompts.
+- Month heatmap: the sidebar calendar colours written days by mood; click a day to open it, use the arrows to change month.
+- Streak: the card above the calendar shows the current run of days, the longest run and the number of entries.
+- Mood chart: click "Moods" for a 30-day, 90-day or year chart with a count per mood and per tag.
+- Search entries: type words or #tag into "Search entries or #tag".
+- On this day: under the text, open the entry from a week ago, a month ago or the same date in earlier years.
+- Export: click the download button and choose "Download Markdown", "Download JSON" or "Save Markdown to Files…".
+- Passphrase encryption: click "Encrypt…", type a passphrase of 8+ characters twice, tick the box and click "Encrypt journal"; text, mood and tags are then stored only as ciphertext and Ctrl+K cannot find them (dates stay visible).
+- Lock and unlock: click "Lock" (reloading, closing the window, locking the screen or 10 quiet minutes also lock it); type the passphrase to read again.
+- Change passphrase: click the key button, type the current passphrase and the new one twice.
+- Turn encryption off: click the open-padlock button next to the key and confirm.
+- Delete entry: click the bin above the entry, then "Undo" in the message to bring it back.
+- Year of leaves: click "Moods" and scroll to "The last year" for 53 weeks of leaves; hover one for its word count, click it to open that day.
+- Daily writing reminder: click the bell, type a time such as 20:30 and save; save it empty to turn it off.
+
+## Ledger
+- Add a transaction: open "Transactions", fill in Amount and Payee, choose category and account, press Enter or "Add"; switch "Income" for money in.
+- Edit: click a transaction row, change it and press "Save".
+- Delete with Undo: press the bin on a row (or right-click, "Delete"), then "Undo".
+- Accounts: on the "Accounts" tab add an account with an opening balance, rename it or delete it (its entries move to another); balances update.
+- Categories: on "Accounts" add, rename, recolour or delete spending and income categories.
+- Monthly budgets: on "Budgets" type a limit beside a category and press Enter; the bar turns amber near the limit and red over it.
+- Month navigation: use the arrows beside the month name; "This month" returns.
+- Summaries: "Overview" shows income, spending, net and today's balance for the chosen month.
+- Spending chart: the ring on "Overview" splits the month by category; click a legend line to see those transactions.
+- Twelve-month chart: the bars on "Overview" compare income and spending; click a month to open it.
+- Search and filter: on "Transactions" type in "Search transactions", pick a category or account, or tick "All months".
+- Recurring entries: "Recurring" then "New recurring entry" (or "Repeats" when adding); due dates are entered automatically, including missed ones.
+- Export CSV: press "Export" and choose a download.
+- Import CSV: press "Import", choose "CSV from this computer…", confirm; rows already there are skipped, missing categories are created, and Undo removes them.
+- Currency: pick the "Currency symbol" at the bottom of "Accounts".
+- Payee memory: type a payee you used before and its category is filled in.
+- Duplicate and keyboard delete: right-click a transaction for "Duplicate"; focus a row and press Delete (with Undo).
+- CSV in Files: "Export" then "Save all to Files…", and "Import" then "CSV from Files…".
+- Roots links: click a transaction and press "+ Link" to attach a note, file or other item.
+- Search from anywhere: press Ctrl+K, type a payee and press Enter to open that transaction.
+- Transfers: on "Transactions" choose "Transfer", pick "From account" and "To account"; balances move and spending totals stay the same; editing or deleting changes both sides.
+- Year summary: on "Overview" switch to "Year" for a month-by-month table, totals and the year's categories; arrows change year, click a month to open it.
 
 ## Mail
 
@@ -378,6 +518,22 @@ Every line was tried in a real browser by someone other than its builder. 525 fe
 - Sort the library: choose "A–Z" or "Newest" above the list.
 - Open audio from Files: double-click an audio file in Files and it plays, with the rest of its folder queued.
 - Remembers your place: reload the page and the same queue and song are ready to resume.
+
+## Reader
+
+- Sample text: open Reader and click Read "Field notes", a short original piece with chapters.
+- Open a text file: click "Open a file" and pick a .md, .txt or .html file from your Files (use "Upload" in Files first if you have none).
+- Reading themes: open a text, click the "T" button and choose Paper, Sepia or Dusk.
+- Text settings: in the same bar use A−/A+, Serif/Sans, Narrow/Medium/Wide and Tight/Normal/Airy.
+- Contents: click the list button and pick a heading; in .txt files, lines such as "CHAPTER TWO" count as headings.
+- Bookmarks: click the bookmark button (or press Ctrl+D) to keep a place; jump back from the list button's "Marks" tab.
+- Highlights: drag across some text and click a colour; click a highlight to change its colour or remove it (with Undo).
+- Notes on highlights: drag across text, click "Add note", type and save; notes are listed under "Marks".
+- Save notes: "Marks" tab → "Save notes to Files…" writes your highlights and notes as Markdown.
+- Remembers your place: close or reload and the text opens where you left it, with the percentage read on the shelf.
+- Search in text: click the magnifier (or press Ctrl+F), type, then press Enter or the arrows to step through matches.
+- Bookshelf: "Library" lists what you opened with progress; × removes it from the shelf (with Undo) and the file stays.
+- Time left: the status bar shows the percentage read, the minutes left and the current heading.
 
 ## Settings
 

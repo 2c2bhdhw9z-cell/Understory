@@ -1,7 +1,7 @@
 ## Reader
 
 - Sample text: open Reader and click Read "Field notes", a short original piece with chapters.
-- Open a text file: click "Open a file" and pick a .md, .txt or .html file from your Files (upload one there first, or make one with "New text file").
+- Open a text file: click "Open a file" and pick a .md, .txt or .html file from your Files (use "Upload" in Files first if you have none).
 - Reading themes: open a text, click the "T" button and choose Paper, Sepia or Dusk.
 - Text settings: in the same bar use A−/A+, Serif/Sans, Narrow/Medium/Wide and Tight/Normal/Airy.
 - Contents: click the list button and pick a heading; in .txt files, lines such as "CHAPTER TWO" count as headings.
