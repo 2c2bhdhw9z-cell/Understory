@@ -174,3 +174,8 @@ html.phone .notes-tags { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: n
 html.phone .notes-tagbtn { flex: none; }
 html.phone .notes-roots button { min-height: 36px; }
 html.phone .notes-preview table { display: block; max-width: 100%; overflow-x: auto; overflow-wrap: normal; }
+/* A phone on its side is too short for a fixed header above the list: the whole column scrolls. */
+@media (orientation: landscape) {
+  html.phone .notes-narrow .notes-side { overflow-y: auto; }
+  html.phone .notes-list { flex: none; overflow: visible; }
+}

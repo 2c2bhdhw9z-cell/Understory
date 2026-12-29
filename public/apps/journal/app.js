@@ -208,7 +208,7 @@ function Journal({ ctx }) {
   const [promptsOff, setPromptsOff] = usePref(ctx, 'promptsOff', false);
   const root = useRef();
   const text = useRef();
-  const narrow = useWidth(root) < 700;
+  const narrow = useWidth(root) < 700 || isPhone(); // on a phone, even on its side, the calendar is a drawer
   const latest = useRef(new Map()); // date -> number of the newest edit
   const stored = useRef(new Map()); // date -> number of the newest saved edit
   const chain = useRef(Promise.resolve()); // encryptions in order

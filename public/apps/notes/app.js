@@ -48,7 +48,7 @@ function useWidth(ref) {
 function Notes({ ctx }) {
   const root = useRef();
   const width = useWidth(root);
-  const narrow = width < 720; // the list becomes a drawer (also a half-screen window)
+  const narrow = width < 720 || isPhone(); // the list becomes a drawer (also a half-screen window, and a phone on its side)
   const medium = width < 900; // the side panel floats over the text
   const stacked = width < 560; // Split puts the preview below the text
 
