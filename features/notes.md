@@ -26,7 +26,7 @@
 - Daily note: click "Daily note" to open today's note with a to-do box ready; clicking again returns to the same note.
 - Templates: click the four-squares button ("Start from a template") and choose Meeting notes, Journal entry, Checklist or Project plan.
 - Duplicate: click the "⋯" button > "Duplicate" (or right-click a note > "Duplicate").
-- List menu and keys: right-click a note in the list for Rename, Pin, Duplicate, Download and Move to Trash; with a note focused use ↑/↓, F2 to rename and Delete to trash it.
+- Note list menu and keys: right-click a note in the list for Rename, Pin, Duplicate, Download and Move to Trash, or click a note and use ↑/↓, F2 to rename and Delete to trash it.
 - Version history: click the clock button, pick a version to preview it and click "Restore this version"; "Save a version now" keeps one at once (while typing, one is kept at most every 2 minutes).
 - Compare versions: in Version history click "Changes" to see the lines added and removed since the chosen version.
 - Trash with Undo: click the bin button by the title and then "Undo" in the message to bring the note straight back.
