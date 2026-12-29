@@ -28,8 +28,9 @@ export function draftStore(ctx) {
 
   return {
     async load() {
-      let meta;
-      try { meta = await metaCol.get('meta'); } catch (e) { if (e.status === 404) return null; throw e; }
+      // list(), not get(): a get() of a draft that does not exist yet logs a 404 in the console.
+      const meta = (await metaCol.list()).find((d) => d.id === 'meta');
+      if (!meta) return null;
       const pieces = new Map((await pxCol.list()).map((d) => [d.id, d.data]));
       for (const id of pieces.keys()) stored.add(id);
       const layers = [];

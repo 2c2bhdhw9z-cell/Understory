@@ -44,7 +44,14 @@ export const fs = {
   all: () => api.get('/api/fs/all'),
   stat: (path) => api.get(`/api/fs/stat?path=${enc(path)}`),
   statId: (id) => api.get(`/api/fs/stat?id=${enc(id)}`),
-  exists: async (path) => { try { await fs.stat(path); return true; } catch (e) { if (e.status === 404) return false; throw e; } },
+  // Lists the folder instead of stat-ing the path: asking for a missing file logs a 404 in the browser console.
+  exists: async (path) => {
+    const clean = path.replace(/\/+$/, '');
+    if (!clean) return true;
+    const cut = clean.lastIndexOf('/');
+    try { return (await fs.list(clean.slice(0, cut) || '/')).some((e) => e.name === clean.slice(cut + 1)); }
+    catch (e) { if (e.status === 404 || e.status === 400) return false; throw e; }
+  },
   url: rawUrl,
   readText: async (path) => (await request('GET', rawUrl(path))).text(),
   readBlob: async (path) => (await request('GET', rawUrl(path))).blob(),
