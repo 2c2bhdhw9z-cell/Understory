@@ -566,27 +566,35 @@ function Files({ ctx }) {
     }
   }
 
-  // The listing itself takes drops from the desktop, and from other folders or windows.
-  const areaDrop = {
+  // Files from the computer can be dropped anywhere in the window; dragged items only on the listing.
+  const fromComputer = (e) => e.dataTransfer.types.includes('Files') && !e.dataTransfer.types.includes(DRAG_TYPE);
+  const windowDrop = {
     onDragOver: (e) => {
-      const fromDesktop = e.dataTransfer.types.includes('Files') && !e.dataTransfer.types.includes(DRAG_TYPE);
-      if (fromDesktop) {
+      const folder = currentFolder();
+      if (fromComputer(e)) {
+        if (e.target.closest('.files-places .side-item')) return; // Starred, Recent and Trash take no files
         e.preventDefault();
-        e.dataTransfer.dropEffect = currentFolder() ? 'copy' : 'none';
+        e.dataTransfer.dropEffect = folder ? 'copy' : 'none';
         setExternal(true);
         setDropKey(null);
-      } else if (currentFolder() && accepts(e, { folder: currentFolder() })) {
+      } else if (folder && e.target.closest('.files-main') && accepts(e, { folder })) {
         e.preventDefault();
         e.dataTransfer.dropEffect = e.ctrlKey ? 'copy' : 'move';
       }
     },
     onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setExternal(false); setDropKey(null); } },
     onDrop: (e) => {
-      e.preventDefault();
       const folder = currentFolder();
-      const fromDesktop = !e.dataTransfer.types.includes(DRAG_TYPE);
-      if (!folder) { setExternal(false); if (fromDesktop) ctx.toast('Open a folder first, then drop files into it.'); return; }
-      if (accepts(e, { folder })) dropped(e, { folder });
+      if (fromComputer(e)) {
+        e.preventDefault();
+        setExternal(false);
+        if (e.target.closest('.files-places .side-item')) return;
+        if (!folder) { ctx.toast('Open a folder first, then drop files into it.'); return; }
+        dropped(e, { folder });
+      } else if (folder && e.target.closest('.files-main') && accepts(e, { folder })) {
+        e.preventDefault();
+        dropped(e, { folder });
+      }
     },
   };
 
@@ -827,7 +835,7 @@ function Files({ ctx }) {
       else if (trashed) properties([item]);
       else if (item.type === 'file') quickView(item);
       else selectOnly(item);
-    } else if (k === 'Delete') {
+    } else if (k === 'Delete' || (mod && k === 'Backspace')) {
       if (trashed) purge(list);
       else trash(list);
     } else if (k === 'Backspace' && !mod) {
@@ -944,7 +952,7 @@ function Files({ ctx }) {
   const tool = (icon, label, onClick, disabled, title = label) => html`<button type="button" class="btn btn-ghost btn-small files-tool" title=${title} aria-label=${label} disabled=${disabled} onClick=${onClick}>
     <${Icon} name=${icon} size=${15} /><span class="files-tool-label">${label}</span></button>`;
 
-  return html`<div ref=${appRef} class=${cls('app files-app', medium && 'medium', narrow && 'narrow')}
+  return html`<div ref=${appRef} class=${cls('app files-app', medium && 'medium', narrow && 'narrow')} ...${windowDrop}
     onPointerDown=${(e) => { if (!e.target.closest('input, textarea, button, a, select, audio, video, [role="option"], .files-preview')) setTimeout(focusView); }}>
     <${Toolbar} class="files-nav">
       <${IconButton} icon="arrow-left" title="Back" disabled=${!history.back.length} onClick=${back} />
@@ -986,7 +994,7 @@ function Files({ ctx }) {
     <//>
     <div class="app-row">
       <${Places} loc=${loc} trashCount=${trashCount} usage=${usage} onGo=${(next) => go(next)} onMenu=${placeMenu} drop=${drop} dropKey=${dropKey} />
-      <div class="app-main files-main" ...${areaDrop}>
+      <div class="app-main files-main">
         ${filtering && items && html`<div class="files-filterbar small"><span class="grow ellipsis">${shown.length === 1 ? '1 match' : `${shown.length} matches`} for “${query.trim()}” in ${here.name}</span>
           <button type="button" class="btn btn-small" onClick=${searchEverywhere}>Search everywhere</button></div>`}
         <div ref=${viewRef} class="files-view" tabindex="0" role="listbox" aria-multiselectable="true" aria-label=${`${here.name} contents`}

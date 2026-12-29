@@ -260,6 +260,9 @@ await withOS(async (os) => {
   await filterBox.fill('');
   await page.unroute('**/api/fs/write?path=%2FDownloads%2Flate*');
 
+  await dropFiles(win.locator('.files-actions'), [['on-the-toolbar.txt', 'anywhere in the window']]);
+  await item('on-the-toolbar.txt').waitFor();
+
   step('a big upload shows progress and can be cancelled');
   await page.route('**/api/fs/write?path=%2FDownloads%2Fslow*', async (route) => { await sleep(1500); await route.continue().catch(() => {}); });
   await chooseFiles(tool('Upload'), [{ name: 'slow-a.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(3_000_000, 1) }, { name: 'slow-b.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(3_000_000, 2) }]);
