@@ -25,7 +25,7 @@ Apps: Files, Notes, Tasks, Calendar, Contacts, Habits, Ledger, Clock, Cards, Wri
 
 - Browser tests with real clicks and typing: `npm test`. All 39 files passed on the final run at 08:59 UTC.
 - A second agent, not the builder, tried feature lines before they were listed. Later passes followed FEATURES.md word for word and rewrote unclear lines. A few lines have minor sub-options that were seen but not clicked.
-- Random audit of the finished list: 90 lines sampled, 85 tried as written, none failed, 5 got no verdict ([docs/AUDIT.md](docs/AUDIT.md)).
+- Random audit of the finished list: 90 lines sampled and tried as written; 85 passed, 5 were only partly tried (those parts passed), none failed ([docs/AUDIT.md](docs/AUDIT.md)).
 - Two security passes: access to other users' data, stored script injection, the lock screen, the demo account.
 - Fresh clone, Node 18 and 20, killing the server during writes, and a load of 1,000 files, 2,000 tasks and 500 notes.
 
