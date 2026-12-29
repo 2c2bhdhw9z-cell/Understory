@@ -29,6 +29,8 @@ export function createPlayer({ urlOf, onChange, onError }) {
   }
 
   function connect() {
+    // Before the first click (a restored queue) Chrome refuses an AudioContext and warns in the console.
+    if (!actx && navigator.userActivation && !navigator.userActivation.hasBeenActive) return;
     if (!actx) {
       actx = new AudioContext();
       analyser = actx.createAnalyser();
