@@ -15,7 +15,7 @@
 - Cut, copy and paste: select items, press Ctrl+X or Ctrl+C, open another folder and press Ctrl+V (or use the toolbar buttons or right-click menu); clashing names ask to keep both, replace or skip.
 - Duplicate: right-click an item and choose Duplicate (Ctrl+D).
 - Move to and Copy to: right-click an item, choose "Move to…" or "Copy to…" and pick a folder.
-- Drag to move: drag items onto a folder, a name in the path bar or a sidebar place (hold Ctrl to copy), and click Undo on the message to put them back.
+- Drag to move: drag items onto a folder, a name in the path bar or a sidebar place (hold Ctrl, or Option on a Mac, to copy), and click Undo on the message to put them back.
 - Drag between windows: right-click a folder, choose "Open in new window" and drag files from one window into the other.
 - Upload: click "Upload" and pick files (large ones show a progress bar and can be cancelled, up to 64 MB each), or right-click the empty space and choose "Upload a folder".
 - Drop from your computer: drag files or whole folders from your desktop onto the listing, a folder or a sidebar place.

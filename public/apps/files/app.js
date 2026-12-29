@@ -10,6 +10,8 @@ import { clipboard, setClipboard, onClipboard, dragging, DRAG_TYPE } from './lib
 import { describe, folderName, kindOf, nameProblem, parentOf, plainSnippet, plural, sortItems, uniqueName } from './lib/util.js';
 
 const NONE = { ids: new Set(), anchor: null, cursor: null };
+/** Dragging with Ctrl, or Option on a Mac, copies instead of moving. */
+const copying = (e) => e.ctrlKey || e.altKey;
 const HOME = { kind: 'folder', path: '/' };
 
 const keyOf = (loc) => `${loc.kind}:${loc.path ?? loc.q ?? ''}`;
@@ -531,7 +533,7 @@ function Files({ ctx }) {
     const list = dragging.items;
     if (!list || !target.folder) return true;
     if (list.some((f) => target.folder === f.path || target.folder.startsWith(f.path + '/'))) return false;
-    return e.ctrlKey || list.some((f) => parentOf(f.path) !== target.folder);
+    return copying(e) || list.some((f) => parentOf(f.path) !== target.folder);
   }
 
   /** Handlers that make an element a drop target: {folder} moves or uploads there, {trash}, {star}. */
@@ -542,7 +544,7 @@ function Files({ ctx }) {
         e.preventDefault();
         e.stopPropagation();
         const fromDesktop = !e.dataTransfer.types.includes(DRAG_TYPE);
-        e.dataTransfer.dropEffect = fromDesktop || (e.ctrlKey && target.folder) ? 'copy' : 'move';
+        e.dataTransfer.dropEffect = fromDesktop || (copying(e) && target.folder) ? 'copy' : 'move';
         setExternal(false);
         setDropKey(id);
       },
@@ -568,7 +570,7 @@ function Files({ ctx }) {
     if (target.trash) trash(list);
     else if (target.star) star(list, true);
     else {
-      const mode = e.ctrlKey ? 'copy' : 'move';
+      const mode = copying(e) ? 'copy' : 'move';
       after(ops.transfer(ctx, list, target.folder, mode));
     }
   }
@@ -586,7 +588,7 @@ function Files({ ctx }) {
         setDropKey(null);
       } else if (folder && e.target.closest('.files-main') && accepts(e, { folder })) {
         e.preventDefault();
-        e.dataTransfer.dropEffect = e.ctrlKey ? 'copy' : 'move';
+        e.dataTransfer.dropEffect = copying(e) ? 'copy' : 'move';
       }
     },
     onDragLeave: (e) => { if (!e.currentTarget.contains(e.relatedTarget)) { setExternal(false); setDropKey(null); } },
