@@ -79,9 +79,10 @@ export function Dock({ wm, manifests, openLauncher }) {
     let to = from;
     dragged.current = false;
     const move = (ev) => {
-      const dx = ev.clientX - startX;
-      if (!dragged.current && Math.abs(dx) < 6) return;
+      if (!dragged.current && Math.abs(ev.clientX - startX) < 6) return;
       dragged.current = true;
+      // The icon stays within the row of apps, with a little slack to get past the first and last one.
+      const dx = Math.max(rects[0].left - rects[from].left - 12, Math.min(ev.clientX - startX, rects.at(-1).left - rects[from].left + 12));
       const centre = rects[from].left + rects[from].width / 2 + dx;
       to = rects.filter((r, i) => i !== from && r.left + r.width / 2 < centre).length;
       setDrag({ id, dx, from, to, step });

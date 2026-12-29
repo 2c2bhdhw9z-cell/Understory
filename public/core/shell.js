@@ -5,7 +5,7 @@ import { bus } from './bus.js';
 import { apps } from './apps.js';
 import { createWindowManager, CLEARINGS } from './wm.js';
 import { contextMenu, toast } from './dialogs.js';
-import { settings, session } from './state.js';
+import { settings, session, applyTheme } from './state.js';
 import { mountWallpaper } from './wallpaper.js';
 import { showLock } from './auth-ui.js';
 import { Palette } from './palette.js';
@@ -61,6 +61,12 @@ export async function startShell(root) {
     await api.post('/api/auth/logout').catch(() => {});
     location.reload();
   };
+  // "Auto" theme follows the system while the page is open.
+  matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => {
+    if (settings.get('theme') !== 'auto') return;
+    applyTheme(settings.get());
+    bus.emit('settings:changed', settings.get());
+  });
   bus.on('auth:locked', lock);
   bus.on('session-locked', lock);
   bus.on('session-ended', () => location.reload());

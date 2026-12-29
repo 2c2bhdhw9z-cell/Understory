@@ -150,6 +150,15 @@ await withOS(async (os) => {
   assert.notEqual(await launcher.locator('.launcher-app.active').innerText(), first);
   await page.keyboard.press('ArrowLeft');
   assert.equal(await launcher.locator('.launcher-app.active').innerText(), first);
+  // Right-click keeps an app in the dock (or takes it out).
+  await launcher.locator('.launcher-app', { hasText: 'Planter' }).click({ button: 'right' });
+  await menuItem('Keep in dock').click();
+  await page.keyboard.press('Escape');
+  await launcher.waitFor({ state: 'detached' });
+  await page.locator('.dock [aria-label="Planter"]').waitFor();
+  await page.keyboard.press('Alt+a');
+  await launcher.locator('.launcher-app', { hasText: 'Planter' }).click({ button: 'right' });
+  await menuItem('Remove from dock').click();
   await page.keyboard.press('Escape');
   await launcher.waitFor({ state: 'detached' });
 

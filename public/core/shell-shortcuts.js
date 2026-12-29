@@ -9,6 +9,7 @@ const SHEET = [
     ['Alt+A', 'All apps'],
     ['Alt+E', 'Canopy view: all windows of all clearings'],
     ['Alt+L', 'Lock the screen'],
+    ['↑ ↓', 'Move through an open menu'],
     ['Esc', 'Close a menu, panel or dialog'],
   ]],
   ['Windows', [
