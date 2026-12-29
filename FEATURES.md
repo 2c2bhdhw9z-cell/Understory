@@ -1,68 +1,54 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 675 features in 31 sections.
+Every line was tried in a real browser by someone other than its builder. 639 features in 31 sections.
 
 ## Accounts and security
 
 - Create an account: on the first screen click "Create an account", enter a username and password, and click "Create account".
-- Sign in: enter your username and password and click "Sign in"; your windows, files and settings are as you left them.
-- Wrong password: sign in with a wrong password and you are told "Wrong username or password."
-- Lock screen: press Alt+L (or click your avatar > "Lock screen"), then enter your password and click "Unlock" to return.
-- Lock survives reload: lock the screen and reload the page; it is still locked.
-- Wrong password on the lock screen: it says "Wrong password. Try again." and stays locked.
-- Sign out: click your avatar at the top right and choose "Sign out".
-- Private data per account: add a note, sign out and create a second account; its Notes and Settings > Storage show nothing of the first account's.
-- Change password: in Account fill "Current password", "New password" and "Repeat new password" and click "Change password"; a wrong current password is refused, and other browsers are signed out while this one stays in (not available in the shared demo account).
-- Sessions list: sign in from a second browser; Account > "Where you are signed in" lists both with device name and last seen.
-- Sign out other sessions: click "Sign out" on a session row, or "Sign out all other sessions" and confirm with "Sign out others"; that browser returns to the sign-in screen.
-- Delete account: Account > "Delete account…", enter your password, type your username and click "Delete my account"; you land on the sign-in screen and that login no longer works.
-- Shared browser safety: open Understory in two tabs before signing in, sign in on the first, then create a second account on the other; the first tab drops your desktop at once.
+- Sign out and back in: click your avatar at the top right and choose "Sign out", then enter your username and password and click "Sign in"; your windows, files and settings are as you left them, and a wrong password says "Wrong username or password."
+- Lock screen: press Alt+L (or click your avatar > "Lock screen") to see the clock over the forest, then type your password and click "Unlock"; a wrong password keeps it locked, and so does reloading the page.
+- Private data per account: add a note, sign out and create a second account; its Notes, and Storage in Settings (avatar > Settings), show nothing of the first account's.
+- Change password: click your avatar > Settings > Account, fill "Current password", "New password" and "Repeat new password" and click "Change password"; a wrong current password is refused, and other browsers are signed out while this one stays in (not available in the shared demo account).
+- Where you are signed in: sign in from a second browser or a private window, then open Settings > Account; both are listed, and "Sign out" on a row (or "Sign out all other sessions", then "Sign out others") sends that browser back to the sign-in screen.
+- Delete account: in Settings > Account click "Delete account…", enter your password, type your username and click "Delete my account"; you land on the sign-in screen and that login no longer works.
+- Shared browser safety: open Understory in two tabs before signing in, sign in on the first, then create a second account in the other; the first tab switches to the new account at once, so your desktop does not stay on screen.
 
 ## Desktop
 
 - Four clearings (workspaces): click 1, 2, 3 or 4 beside "Understory" in the top bar, or press Alt+1 to Alt+4; each clearing keeps its own windows.
-- Move a window to another clearing: right-click its title bar and choose "Move to Clearing 2" (or press Alt+Shift+2 while it is focused), then click 2 in the top bar to find it.
-- Clearings survive a reload: move a window to clearing 2, go there, reload the page, and you are back in clearing 2 with the window where you left it.
-- Canopy view: open a few apps, then press Alt+E (or click the layers button beside the clearing numbers) to see every window as a preview card in its clearing's column; click a card to go to that window.
-- Drag windows between clearings: in the Canopy view drag a card onto another clearing's column (or right-click the card and choose "Move to Clearing 3").
-- Close from the Canopy: click the × on a card, or choose a card with the arrow keys and press Delete.
-- Window menu: right-click a title bar for Minimize, Maximize, Snap left, Snap right, the four quarter tiles, Move to Clearing and Close.
+- Canopy view: open a few apps, then press Alt+E (or click the layers button beside the clearing numbers) to see every window as a card in its clearing's column; click a card to go to it, drag it to another column to move it (or right-click > "Move to Clearing 3"), and close it with its × or with the arrow keys and Delete.
+- Window menu: right-click a title bar for Minimize, Maximize, Snap left, Snap right, the four quarter tiles, "Move to Clearing 2" (or press Alt+Shift+2 while the window is focused) and Close.
 - Snap by dragging: drag a title bar to the left or right screen edge for a half, into a screen corner for a quarter, or to the top to maximize; drag it away again to get the old size back.
 - Window keys: Alt+Left or Alt+Right snaps the focused window, Alt+Up maximizes, Alt+Down restores, Alt+M minimizes, Alt+W closes and Alt+` switches to the next window (Option on a Mac, where Option+arrows stays with text fields).
 - Show desktop: press Alt+D to hide every window of the clearing, and Alt+D again to bring them back.
-- Windows come back: reload the page and your open windows return with their size, tile and minimized state.
+- Windows come back: reload the page and you are in the same clearing, with your windows at their size, tile and minimized state.
 - Reorder the dock: drag a dock icon left or right; the new order is still there after a reload.
 - Dock indicators: a dot under an icon means the app is open (two dots for several windows), a bar replaces it on the app in front, and a ring means its windows are all in another clearing.
 - Dock menu: right-click a dock icon to keep it in or remove it from the dock or to close its window; when Files is already open the menu also offers "New window".
-- Quick settings: click the sliders button in the top bar to change Theme (Dusk, Mist, Auto), Accent, Wallpaper (Forest, Rain, Snow, Plain), Garden and Sounds; each applies at once and stays after a reload.
+- Quick settings: click the sliders button in the top bar to change Theme (Dusk, Mist, Auto), Accent, Wallpaper (Forest, animated Rain or Snow, Plain), the living Garden on the desktop and Sounds; each applies at once, stays after a reload and is also under Settings > Appearance.
 - Interface sounds: opening, closing, minimizing and snapping windows and switching clearings play soft tones; turn Sounds off in Quick settings for silence.
-- Keyboard shortcut sheet: press Ctrl+/ (or click Understory → Keyboard shortcuts) to see the desktop's shortcuts and mouse gestures.
+- Keyboard shortcut sheet: press Ctrl+/ (or click "Understory" at the top left > Keyboard shortcuts) to see the desktop's shortcuts and mouse gestures.
 - All apps by category: press Alt+A or click the grid button at the end of the dock; apps are grouped by category, typing filters them and Enter opens one.
 - Add to the dock from All apps: right-click an app there and choose "Keep in dock" (or "Remove from dock").
-- Welcome tour: create a new account and a five-step spotlight tour shows Forage, the dock, clearings, the garden and notifications with Skip, Back and Next; it appears once and can be replayed from Understory → Welcome tour.
+- Welcome tour: create a new account and a five-step spotlight tour shows search, the dock, clearings, the garden and notifications with Skip, Back and Next; it appears once and can be replayed from "Understory" at the top left > Welcome tour.
 
 ## Search (Forage)
 
-- Open anything: press Ctrl+K (or click Search), type part of an app, note, task or file, and press Enter or click the result.
-- Calculator: in Forage type 12*7+3 to see "= 87" and press Enter to copy it; ^, sqrt(), parentheses, 200+15% and 15% of 80 work too.
-- Unit conversions: type 10 km, 5 kg, 100 C or 30 cm (or "12 in to cm") and press Enter to copy the converted number.
-- Quick note: type new note (optionally followed by a title) and press Enter; the note is created and opened in Notes.
-- Quick task: type new task buy milk and press Enter; the "Task added" message has an Open button that shows it in Tasks.
-- Commands: type switch theme, lock, sign out or settings (also canopy, shortcuts or tour) and press Enter.
+- Open anything: press Ctrl+K (or click Search at the top right), type part of the name of an app, note, task or file, and press Enter or click the result.
+- Calculator: press Ctrl+K and type 12*7+3 to see "= 87", then press Enter to copy it; ^, sqrt(), parentheses, 200+15% and 15% of 80 work too.
+- Unit conversions: press Ctrl+K and type 10 km, 5 kg, 100 C or 30 cm (or "12 in to cm"), then press Enter to copy the converted number.
+- Quick note: press Ctrl+K, type new note (optionally followed by a title) and press Enter; the note is created and opened in Notes.
+- Quick task: press Ctrl+K, type new task buy milk and press Enter; the "Task added" message has an Open button that shows it in Tasks.
+- Commands: press Ctrl+K, type switch theme, lock, sign out or settings (also canopy, shortcuts or tour) and press Enter.
 - Recent searches and items: press Ctrl+K with the box empty to see what you recently searched and opened, saved for your account; "Clear recent" forgets them.
 
 ## Living desktop (Garden)
 
-- Notes grow as ferns: open Notes, click New note, type a title and close the window; a fern carrying that title now stands on the forest floor.
-- Files grow as flowers: open Files, click Upload and pick any file; a flower appears on the desktop.
-- Open from the garden: rest the pointer on a plant to read its title, then click it (or Tab to it and press Enter) to open that note or file.
-- Plant menu: right-click a fern for Open and Open Notes, or a flower for Open and Show in Files.
-- The garden tidies itself: open a fern, click Move to Trash, and that fern disappears.
-- Weather: open Settings → Appearance and click Rain, Snow, Plain or Forest under Wallpaper; the desktop behind the window changes at once.
-- Living garden switch: in Settings → Appearance turn Living garden off to clear the plants and on to bring them back.
+- Your work grows as plants: create a note, upload a file in Files or press Ctrl+K and type new task water moss, then close the windows; a fern, a flower and a mushroom carrying those names stand on the forest floor.
+- Open from the garden: rest the pointer on a plant to read its title, then click it (or Tab to it and press Enter) to open it; right-click a fern for Open and Open Notes, or a flower for Open and Show in Files.
+- The garden tidies itself: click a fern to open its note, click the bin button beside the title, and that fern disappears.
 - The forest follows your clock: open the desktop by day for shafts of light, or after 20:30 (your computer's time) for the moon, stars and drifting fireflies.
-- Forest lock screen: click your avatar → Lock screen to see the clock over the forest, then type your password and click Unlock.
 
 ## Files
 
@@ -71,58 +57,46 @@ Every line was tried in a real browser by someone other than its builder. 675 fe
 - Breadcrumbs, back, forward and up: double-click into folders, then use the arrow buttons at the top left or click any folder name in the path bar.
 - Grid and list views: click the grid or list button at the top right; pictures show thumbnails in both.
 - Sortable columns: in list view click a Name, Modified, Type or Size header (click again to reverse), or use the sort button in grid view.
-- Filter the folder: type in "Filter or search" at the top right and only matching names stay.
-- Search everywhere: type a word and press Enter (or click "Search everywhere") to find file names and text inside documents in all folders; right-click a result and choose "Show in folder".
-- New folder: click "New folder", type the name and press Enter.
-- New text file: click "New text file", type the name and press Enter.
+- Filter and search: type in "Filter or search" at the top right and only matching names stay; press Enter (or click "Search everywhere") to find names and text inside documents in all folders, then right-click a result and choose "Show in folder".
+- New folder or text file: click "New folder" or "New text file", type the name and press Enter.
 - Rename: select an item and press F2 (or the pencil button), type, press Enter; Escape keeps the old name.
 - Select several: Ctrl-click, Shift-click, drag a box over empty space, use arrow keys with Shift, or press Ctrl+A.
 - Keyboard: in a folder the arrow keys move, Enter opens, Space previews, Backspace goes back, Delete trashes and typing letters jumps to a name.
 - Cut, copy and paste: select items, press Ctrl+X or Ctrl+C, open another folder and press Ctrl+V (or use the toolbar buttons or right-click menu); clashing names ask to keep both, replace or skip.
-- Duplicate: right-click an item and choose Duplicate (Ctrl+D).
-- Move to and Copy to: right-click an item, choose "Move to…" or "Copy to…" and pick a folder.
-- Drag to move: drag items onto a folder, a name in the path bar or a sidebar place (hold Ctrl, or Option on a Mac, to copy), and click Undo on the message to put them back.
-- Drag between windows: right-click a folder, choose "Open in new window" and drag files from one window into the other.
-- Upload: click "Upload" and pick files (large ones show a progress bar and can be cancelled, up to 64 MB each), or right-click the empty space and choose "Upload a folder".
-- Drop from your computer: drag files or whole folders from your desktop onto the listing, a folder or a sidebar place.
+- Move, copy and duplicate: right-click an item and choose "Move to…" or "Copy to…", click the destination folder and then "Choose"; "Duplicate" (Ctrl+D) makes a copy beside it.
+- Drag to move: drag items onto a folder, a name in the path bar or a sidebar place (hold Ctrl, or Option on a Mac, to copy) and click Undo on the message to put them back; to drag between two windows, right-click a folder and choose "Open in new window".
+- Upload: click "Upload" and pick files (large ones show a progress bar and can be cancelled, up to 64 MB each), right-click empty space and choose "Upload a folder", or drag files from your computer onto the listing, a folder or a sidebar place.
 - Download: select a file and click the download button; several items or a folder arrive as one .zip.
 - Star: select items and click the star button (or right-click, Star), then open Starred in the sidebar.
 - Recent: click Recent to see the files you changed last.
 - Properties: right-click an item and choose Properties (Alt+Enter) to see size, contents of folders, dates, picture dimensions and version count.
-- Right-click menus: right-click an item, or the empty space of a folder, to get its actions.
-- Open and Open with: double-click a file to open it in its app, or right-click and pick "Open with …".
+- Right-click menus: right-click an item or a folder's empty space for its actions; double-click a file to open it in its app, or right-click and pick "Open with …".
 - Preview pane: select a picture, text, Markdown, CSV, audio or video file and see or play it on the right.
-- Large preview and text editing: select a file and press Space (or right-click, Preview), click Edit on a text file and type; it saves by itself.
-- Browse in the large preview: press the Left and Right arrow keys (or the arrow buttons) to step through the files of the folder.
-- Version history: right-click a file that was edited or replaced, choose "Version history", click a version to preview it and "Restore this version".
-- Compress to ZIP: select files or folders, right-click and choose "Compress to ZIP".
-- Extract ZIP: right-click a .zip and choose "Extract here" or "Extract to…"; selecting it lists its contents.
+- Large preview and text editing: select a file and press Space (or right-click, Preview); Left and Right step through the folder's files, and on a text file click Edit and type, which saves by itself.
+- Version history: right-click a file that was edited or replaced, choose "Version history", click an older version to preview it and then "Restore this version".
+- ZIP: select files or folders, right-click and choose "Compress to ZIP"; selecting a .zip lists its contents, and right-clicking it offers "Extract here" or "Extract to…".
 - Roots links: select a file, click "+ Link" under Roots in the preview pane and search for a note or another file to link it.
-- Trash with undo: select items, press Delete, confirm, and click Undo on the message to bring them back.
-- Trash view: open Trash in the sidebar to Restore, "Delete forever" or "Empty Trash".
+- Trash: select items, press Delete, confirm, and click Undo on the message to bring them back; or open Trash in the sidebar to Restore, "Delete forever" or "Empty Trash".
 - Live updates: files added or changed by other apps or another browser tab appear without reloading.
 - Remembers your place: reload the page and the Files window reopens in the same folder with the same view.
 
 ## Notes
 
 - Notes that save themselves: open Notes from the dock, click "New note", type a title, press Enter, type some text and reload the page at once; everything is still there.
-- Edit, Split and Preview views: click "Edit", "Split" or "Preview" at the top right to see the Markdown, both side by side, or the finished page.
-- Bold, italic and code buttons: select a word and click the B, I or code button above the text; click again to remove it (Ctrl+Z undoes).
-- Heading menu: put the caret on a line, click the "H2" button and choose Heading 1, 2, 3 or Normal text.
+- Edit, Split and Preview views: click "Edit", "Split" or "Preview" at the top right to see the text as you typed it, both side by side, or the finished page.
+- Formatting buttons: select a word and click the B, I, code, quote or web link button above the text (or select several lines and click code for a code block); a second click removes bold, italic or code, and Ctrl+Z undoes.
+- Heading menu: click in a line, then the "H2" button, and choose Heading 1, 2, 3 or Normal text.
 - List, numbered list and checklist buttons: select some lines and click one of the three list buttons; click it again to remove the markers.
-- Quote, code block and web link buttons: select text and click the quote or link button, or select several lines and click the code button.
 - Formatting shortcuts: in the text use Ctrl+B, Ctrl+I, Ctrl+E (code), Ctrl+K with words selected (link), Ctrl+Shift+7/8/9 (lists), Ctrl+Shift+. (quote) and Ctrl+Alt+1/2/3 (headings).
 - Lists continue by themselves: type "- milk" and press Enter for the next item (numbers count up); Enter on an empty item ends the list.
 - Tab to indent: on a list line press Tab to nest it under the item above and Shift+Tab to move it back (press Esc first if you want Tab to leave the text).
 - Paste a link over words: select words and paste a web address to turn them into a link.
 - Clickable checkboxes: type "- [ ] water plants" and click the box in the preview; the text changes to [x] and the item is struck through.
-- Wiki links with suggestions: type "[[" and part of another note's title, then choose with the arrow keys and Enter or with a click.
-- Open or create from a link: click a [[link]] in the preview to open that note; a dashed link creates the missing note.
+- Links between notes: type "[[" and part of another note's title and pick it with the arrow keys and Enter or a click; in the preview click a link to open that note, and a dashed link creates the missing note.
 - Renaming keeps links: change the title of a note that others link to and click into the text; their [[links]] follow, with Undo in the message.
 - Backlinks: the right panel lists the notes that link to the open one, with the linking line; click one to open it.
 - Mentions without a link: name another note's title in plain words; open that note and the right panel lists the mention, where "Link" turns it into a [[link]].
-- Tag suggestions: type "#" and the first letters of a tag you already use, then press Enter or click to complete it.
-- Tags: write #travel in a note; it appears under "Tags" on the left with a count, and clicking it (or the tag in the preview) shows only those notes.
+- Tags: write #travel in a note; it appears under "Tags" on the left with a count, clicking it (or the tag in the preview) shows only those notes, and typing "#tra" later suggests it for Enter to complete.
 - Pin: click the pin button by the title (or right-click a note > "Pin to top") and the note stays above the others under "Pinned".
 - Search with highlighting: type in "Search notes"; matching words are marked in the list and preview, "#tag" searches tags, and Enter opens the first result scrolled to the word.
 - Sorting: use the menu above the list to sort by "Last edited", "Date created" or "Title A–Z".
@@ -130,16 +104,11 @@ Every line was tried in a real browser by someone other than its builder. 675 fe
 - Word count and reading time: the line under the text shows words, characters, reading time and tasks done.
 - Daily note: click "Daily note" to open today's note with a to-do box ready; clicking again returns to the same note.
 - Templates: click the four-squares button ("Start from a template") and choose Meeting notes, Journal entry, Checklist or Project plan.
-- Duplicate: click the "⋯" button > "Duplicate" (or right-click a note > "Duplicate").
-- Note list menu and keys: right-click a note in the list for Rename, Pin, Duplicate, Download and Move to Trash, or click a note and use ↑/↓, F2 to rename and Delete to trash it.
-- Version history: click the clock button, pick a version to preview it and click "Restore this version"; "Save a version now" keeps one at once (while typing, one is kept at most every 2 minutes).
-- Compare versions: in Version history click "Changes" to see the lines added and removed since the chosen version.
-- Trash with Undo: click the bin button by the title and then "Undo" in the message to bring the note straight back.
-- Trash view: click "Trash" on the left, open a note and "Restore" it, "Delete forever", or use "Empty trash".
-- Export to Files: "⋯" > "Export .md to Files…" > Save; the file appears in Documents.
-- Download: "⋯" > "Download .md" saves the note to your computer.
-- Copy as HTML: "⋯" > "Copy as HTML", then paste into a mail or document editor.
-- Import from Files: click the upload arrow ("Import a .md or .txt from Files"), pick a file and click Open; it becomes a new note.
+- Note list menu and keys: right-click a note in the list for Rename, Pin, Duplicate, Download and Move to Trash (Duplicate is also under "⋯"), or click a note and use ↑/↓, F2 to rename and Delete to trash it.
+- Version history: click the clock button, pick a version to preview it ("Changes" shows the lines added and removed since then) and click "Restore this version"; "Save a version now" keeps one at once (while typing, one is kept at most every 2 minutes).
+- Trash: click the bin button beside the title, then "Undo" in the message to bring the note straight back; or click "Trash" on the left, open a note and "Restore" it, "Delete forever", or use "Empty trash".
+- Export: the "⋯" button offers "Export .md to Files…" (Save puts it in Documents), "Download .md" (saves to your computer) and "Copy as HTML" (paste into a mail or document editor).
+- Import from Files: click the upload arrow ("Import a .md or .txt from Files"), pick a file (the up arrow leaves Documents) and click Open; it becomes a new note.
 - Edit files in place: double-click a .md or .txt file in Files (or use the folder button in Notes); what you type is saved back into that file, and the clock button lists older versions.
 - Focus mode: click the two-arrows button to hide everything but your writing; press Esc or "Exit focus" to return.
 - Linked items (Roots): in the right panel click "+ Link", search for a file, task or event and pick it; click the chip to open it.
@@ -206,14 +175,11 @@ Every line was tried in a real browser by someone other than its builder. 675 fe
 - Nothing typed is lost: press Escape in a half-written event and it asks before discarding, or reload the page or close the window and the draft comes back.
 - Delete with Undo: open an event and click the bin icon at the top (or click an event, press Escape, then Delete), then click "Undo" in the message (Ctrl+Z works too).
 - Right-click menus: right-click an event to recolour, duplicate (change the copy's date and click "Save"), download or delete it, or right-click an empty day or time slot for "New event" right there.
-- Drag to move: drag an event to another day in Month view, or to another day and time in Week view ("Undo" in the message puts it back).
-- Drag to resize: in Week or Day view drag the bottom or top edge of an event.
-- Overlapping events side by side: make two events at the same time and look at Week or Day view.
-- Now line: in Week or Day view of today a red line marks the current time.
+- Drag to move or resize: drag an event to another day in Month view, or to another day and time in Week view ("Undo" in the message puts it back); in Week or Day view drag its top or bottom edge to change the length.
+- Overlaps and now: in Week or Day view, events at the same time sit side by side and a red line marks the current time on today.
 - Repeating events: in "Repeat" choose Daily, Weekly, Monthly or Yearly, set "Every" 2 or more, pick weekdays for weekly ones, or choose "Until" and a date.
 - This one, later ones or all: open a later date of a repeating event, change or delete it (or drag it), and choose "Only this one", "This and all later ones" or "Every one".
-- Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter.
-- Quick add ranges and repeats: try "Trip 5-8 jan", "Gym every mon and wed 7-8am" or "Dentist tomorrow 9am for 30 min" in the quick add line.
+- Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter; "Trip 5-8 jan", "Gym every mon and wed 7-8am" and "Dentist tomorrow 9am for 30 min" work too.
 - Due tasks in the calendar: give a task a due date in Tasks, then tick its box in Month, Week, Day or Agenda, or drag it to another day to change the date.
 - Show or hide: the "Due tasks" and "Birthdays" switches on the left hide and show them.
 - Birthdays: give a contact a "Birthday" in Contacts and it appears in Calendar every year with the age; click it to open the contact.
@@ -222,7 +188,7 @@ Every line was tried in a real browser by someone other than its builder. 675 fe
 - Search events: type in "Search events" (or press /) to find events by title, place or notes, then click a result to go to it.
 - Reminders: make an event that starts two minutes from now with reminder "At the start time", close Calendar, wait for the notification and click "Open" to see the event.
 - Export to .ics: choose "Calendar options" (…) and "Export to Files…" to save calendar.ics in Documents, or "Download .ics" to save it on your computer.
-- Import .ics: open an .ics file in Files, choose "Import from this computer…" in the Calendar … menu, or drop the file on the Calendar window, then click "Import"; events you already have are skipped.
+- Import .ics: open an .ics file in Files, drop one on the Calendar window, or choose "Import from Files…" or "Import from this computer…" in the … menu, then click "Import"; events you already have are skipped.
 - Roots links: open a saved event and click "+ Link" to connect it to a note, task or file.
 - Calendar options: the … menu sets Monday or Sunday as the first day, shows week numbers and sets the default reminder of new events.
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
@@ -684,7 +650,7 @@ Every line was tried in a real browser by someone other than its builder. 675 fe
 
 ## Terminal
 
-- A shell on your own files: open Terminal from the dock and start typing; the prompt shows your name and folder, and the input line keeps the keyboard.
+- A shell on your own files: open Terminal from the dock and just type; the prompt shows your name and the folder you are in.
 - Move around: type `cd Documents`, `pwd`, `cd ..`, `cd -`, and `cd` alone to go home.
 - List files: type `ls`, `ls -l` (size and date), `ls -a` (dot files), `ls -lh`, or `ls -R`.
 - Clickable names: type `ls`, click a folder to enter it or a file to open it; right-click a file name for Open, Print, Copy path, Download and Move to Trash.
@@ -704,7 +670,7 @@ Every line was tried in a real browser by someone other than its builder. 675 fe
 - Variables and aliases: type `export PLACE=/Projects`, `cd $PLACE`, `alias hi='echo hello'`, `hi`; reload the page and both still work (`ll` and `la` are ready made).
 - Wildcards: type `touch {spring,summer}.md`, then `echo *.md` or `ls s*`.
 - Loops and conditions: type `for f in moss fern; do echo "$f"; done`, `if [ -d /Documents ]; then echo found; fi`, or `i=0; while [ $i -lt 3 ]; do i=$((i+1)); echo $i; done`.
-- History on the server: press Up and Down, type `history`, `!!` or `!echo`, or press Ctrl+R and type part of an old line; it is still there after signing in again.
+- Command history: press Up and Down, type `history`, `!!` or `!echo`, or press Ctrl+R and type part of an old line; the history is still there after signing out and back in.
 - Tab completion: type `cd /Doc` and press Tab; type `t` and press Tab to see every command starting with t.
 - Stop and clear: type `sleep 30` and press Ctrl+C; press Ctrl+L to clear the screen.
 - Open things: type `open /Documents`, `open settings`, `edit ideas.md`, `open ideas.md`, or `apps` and click an app name.
@@ -713,15 +679,13 @@ Every line was tried in a real browser by someone other than its builder. 675 fe
 - Date and system facts: type `date`, `cal`, `cal 2027`, `whoami`, `uptime`.
 - Forest system info: type `moss` for a portrait of your Understory with a mushroom.
 - Manual: type `help` and click any command name, or type `man grep` (click an example to put it on the input line).
-- Tasks from the shell: type `task add Water the ferns tomorrow 9am #garden`, `task list`, `task done 1`; the task shows in the Tasks app.
+- Tasks from the shell: type `task add Water the ferns tomorrow 9am #garden`, then `task list` and `task done 1` (ticks the first one listed); the new task shows in the Tasks app.
 - Notes from the shell: type `note new Seed list -m "basil and mint"`, `note list` (click a title to open it), `note show 1`.
-- Reminders: type `remind "10s" stretch` and wait for the notification; also `remind 10m tea`, `remind list`, `remind cancel 1`.
-- Notifications: type `notify Tea is ready`.
+- Reminders and notifications: type `remind 10s stretch` and wait for the notification; also `remind 10m tea`, `remind list`, `remind cancel 1`, and `notify Tea is ready` for one at once.
 - Themes from the shell: type `theme mist`, `theme dusk`, `accent berry`, or `accent` and click a colour name.
 - Scripts: type `echo 'echo Hello $1' > hi.sh`, then `sh hi.sh moss` or `./hi.sh moss`; script files run line by line.
 - Download: type `download /Documents` to get the folder as a zip, or `download` with a file name to save that file.
-- Upload by dropping: drag a file from your computer onto the terminal to copy it into the current folder.
-- Drag from Files: drag a file from the Files window onto the terminal to type its path.
+- Drag and drop: drag a file from your computer onto the terminal to copy it into the current folder, or drag one from the Files window to type its path.
 - Tabs: click + (or press Alt+T) for another shell with its own folder; click a tab to switch, close it with its x or `exit`.
 - Text size: click A- or A+, or press Ctrl with + or -; the size is remembered.
 - Remembers where you were: reload the page and every tab comes back in its folder.
