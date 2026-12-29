@@ -6,6 +6,9 @@
 .code > .app-row { position: relative; }
 .code.narrow .code-toolbar { gap: 1px; padding-left: 6px; padding-right: 6px; }
 .code.narrow .code-toolbar .sep { display: none; }
+/* Icons only (the tooltips and accessible names stay), so that the toolbar keeps to one row. */
+.code.narrow .code-toolbar .btn { font-size: 0; gap: 0; padding: 0; width: 26px; height: 28px; }
+.code.narrow .code-toolbar .iconbtn { width: 26px; }
 
 /* ---- sidebar ---- */
 .code-side { width: 220px; flex: none; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); background: var(--surface-2); }

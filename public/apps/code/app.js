@@ -413,10 +413,12 @@ function Code({ ctx }) {
       f && { label: 'Delete', icon: 'trash-2', hint: 'Del', danger: true, onClick: () => remove(f) },
     ]);
   };
-  const treeClick = (f) => {
+  // As in other editors, a click leaves the keyboard in the tree (arrows, F2, Del), so that Del cannot eat
+  // text by surprise. Enter and double-click move on to typing, as does a click that closes a narrow sidebar.
+  const treeClick = (f, e) => {
     setSelected(f.path);
     if (f.type === 'dir') toggle(f.path);
-    else openFile(f.path);
+    else openFile(f.path, { focus: narrow || e.detail !== 1 });
   };
   const toggle = (path) => setOpen((old) => {
     const next = new Set(old);
