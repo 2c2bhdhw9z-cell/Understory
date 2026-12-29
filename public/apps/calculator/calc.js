@@ -144,6 +144,7 @@ export function Calc({ ctx, width }) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (fresh && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) setFresh(false); // moving the caret means editing, not starting over
     if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
+    else if (e.key === 'Escape') { e.preventDefault(); ACTIONS.clear(); }
     else if (fresh && e.key.length === 1) { e.preventDefault(); insert(e.key); }
     else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && history.length) {
       // Up and down walk back through earlier sums, like a shell; what was being typed comes back at the bottom.
@@ -160,7 +161,7 @@ export function Calc({ ctx, width }) {
   };
 
   // Typing works even when the keypad or the history has the focus.
-  live.current = { insert, equals, back: ACTIONS.back };
+  live.current = { insert, equals, back: ACTIONS.back, clear: ACTIONS.clear };
   useEffect(() => {
     const el = ctx.window.el;
     const onKey = (e) => {
@@ -169,6 +170,7 @@ export function Calc({ ctx, width }) {
       if (/^[0-9a-z+\-*/^().%!π√]$/i.test(e.key)) live.current.insert(e.key);
       else if (e.key === '=' || (e.key === 'Enter' && !onButton)) live.current.equals();
       else if (e.key === 'Backspace') live.current.back();
+      else if (e.key === 'Escape') live.current.clear();
       else return;
       e.preventDefault();
       input.current.focus({ preventScroll: true });

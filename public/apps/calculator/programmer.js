@@ -69,6 +69,7 @@ export function Programmer({ ctx }) {
     <input ref=${input} class="calc-input calc-input-prog" type="text" spellcheck="false" autocomplete="off" aria-label="Integer expression" placeholder="0"
       value=${expr} onInput=${(e) => set(e.target.value)} onPointerDown=${() => setFresh(false)} onKeyDown=${(e) => {
       if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
+      else if (e.key === 'Escape') { e.preventDefault(); set(''); }
       else if (fresh && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && !Number.isNaN(parseInt(e.key, base))) { e.preventDefault(); set(e.key); }
     }} />
     <output class=${cls('calc-preview', error && 'calc-error')} aria-live="polite">${error || (problem && expr.trim() ? '…' : '')}</output>
