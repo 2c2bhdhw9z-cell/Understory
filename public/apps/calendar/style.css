@@ -101,7 +101,7 @@
 
 /* ---------------------------------------------------------------- week and day */
 .cal-tg { flex: 1; min-height: 0; display: flex; flex-direction: column; }
-.cal-tg-head, .cal-tg-allday { display: flex; border-bottom: 1px solid var(--border); padding-right: 10px; }
+.cal-tg-head, .cal-tg-allday { display: flex; position: relative; border-bottom: 1px solid var(--border); padding-right: 10px; }
 .cal-tg-gutter { width: 56px; flex: none; position: relative; }
 .cal.compact .cal-tg-gutter { width: 44px; }
 .cal-tg-head .cal-tg-gutter { display: flex; align-items: center; justify-content: center; }

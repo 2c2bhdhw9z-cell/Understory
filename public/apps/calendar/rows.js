@@ -105,11 +105,13 @@ export function useDayDrag(rootRef, on) {
       stop.current = null;
       setDrag(null);
     };
-    const up = () => {
+    const up = (ev) => {
+      const inside = dateAt(ev.clientX, ev.clientY);
       finish();
       if (item) {
         if (!state.moved) handlers.current.open(item);
-        else if (state.to !== state.from) handlers.current.moveDays(item, diffDays(state.to, state.from));
+        // Dropped outside the days: the move is off.
+        else if (inside && state.to !== state.from) handlers.current.moveDays(item, diffDays(state.to, state.from));
       } else {
         const [a, b] = [state.from, state.to].sort();
         handlers.current.createDays(a, b);

@@ -690,4 +690,185 @@ await withOS(async (os) => {
   await os.shot('calendar-narrow-editor');
   await editor.getByRole('button', { name: 'Cancel' }).click();
 });
+
+// ---------------------------------------------------------------- the smaller things, on a fresh account
+await withOS(async (os) => {
+  const { page } = os;
+  await os.register('lin');
+  const win = await os.open('calendar');
+  const editor = win.locator('.cal-editor');
+  const events = async () => (await os.api('GET', '/api/db/events')).data;
+  const find = async (title) => (await events()).find((e) => e.title === title);
+  const cell = (date) => win.locator(`.cal-month .cal-cell[data-date="${date}"]`);
+  const chip = (title) => win.locator('.cal-chip', { hasText: title });
+  const field = (name) => editor.getByLabel(name, { exact: true });
+  const press = (k) => page.keyboard.press(k);
+  const center = async (locator) => { const b = await locator.boundingBox(); return { x: b.x + b.width / 2, y: b.y + b.height / 2 }; };
+  const closed = () => editor.waitFor({ state: 'detached' });
+  const save = async () => { await editor.getByRole('button', { name: 'Save', exact: true }).click(); await closed(); };
+  const option = async (name) => { await win.getByRole('button', { name: 'Calendar options' }).click(); await page.getByRole('menuitem', { name }).click(); };
+  await win.locator('.cal-month').waitFor();
+  await press('ArrowRight');
+  await press('ArrowRight');
+
+  // A double click on a day leaves the editor open.
+  const box = await cell(TUE).boundingBox();
+  await page.mouse.dblclick(box.x + 12, box.y + box.height - 6);
+  await sleep(700);
+  assert.equal(await editor.count(), 1);
+  // Times can be typed loosely; the all-day switch works both ways.
+  await field('Title').fill('Errand');
+  await field('Start time').fill('2pm');
+  await field('Start time').press('Tab');
+  assert.deepEqual([await field('Start time').inputValue(), await field('End time').inputValue()], ['14:00', '15:00']);
+  await field('End time').fill('330pm');
+  await field('End time').press('Tab');
+  await save();
+  assert.deepEqual([(await find('Errand')).start, (await find('Errand')).end], ['14:00', '15:30']);
+  await chip('Errand').click();
+  await editor.getByLabel('All day').check();
+  await save();
+  await until(async () => (await find('Errand')).allDay === true, 'all day');
+  await chip('Errand').click();
+  await editor.getByLabel('All day').uncheck();
+  assert.equal(await field('Start time').inputValue(), '09:00');
+  await save();
+
+  // Focus returns to the event, so Delete works right after looking at it.
+  await chip('Errand').click();
+  await press('Escape');
+  await closed();
+  await sleep(100);
+  await press('Delete');
+  await until(async () => !(await find('Errand')), 'deleted after closing');
+  await press('Control+z');
+  await until(() => find('Errand'), 'back');
+
+  // Colour and single-event download from the right-click menu.
+  await chip('Errand').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Violet' }).click();
+  await until(async () => (await find('Errand')).color === '#ab9ae8', 'recoloured');
+  await chip('Errand').click({ button: 'right' });
+  const [one] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Download as .ics' }).click()]);
+  assert.equal(one.suggestedFilename(), 'Errand.ics');
+
+  // Escape cancels a drag; a drop outside the days does nothing.
+  let from = await center(chip('Errand'));
+  let to = await center(cell(THU));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await press('Escape');
+  await page.mouse.up();
+  from = await center(chip('Errand'));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  to = await center(win.locator('.cal-title'));
+  await page.mouse.move(to.x, to.y, { steps: 6 });
+  await page.mouse.up();
+  await sleep(300);
+  assert.equal((await find('Errand')).date, TUE);
+
+  // Daily every 2 days, monthly and yearly, from the editor.
+  await press('n');
+  await field('Title').fill('Meds');
+  await field('Start date').fill(MON);
+  await field('Repeat').selectOption('daily');
+  await field('Repeat every').fill('2');
+  await save();
+  await until(async () => (await chip('Meds').count()) > 5, 'every other day');
+  assert.equal(await cell(addDays(MON, 1)).count(), 1);
+  assert.equal(await win.locator(`.cal-chip[data-key$="@${addDays(MON, 1)}"]`, { hasText: 'Meds' }).count(), 0);
+  await win.locator(`.cal-chip[data-key$="@${addDays(MON, 2)}"]`, { hasText: 'Meds' }).waitFor();
+  await press('n');
+  await field('Title').fill('Rent');
+  await field('Start date').fill(MON);
+  await field('Repeat').selectOption('monthly');
+  await save();
+  await press('n');
+  await field('Title').fill('Anniversary');
+  await field('Start date').fill(WED);
+  await field('Repeat').selectOption('yearly');
+  await save();
+  await press('ArrowRight');
+  await win.locator(`.cal-chip[data-key$="@${addMonths(MON, 1)}"]`, { hasText: 'Rent' }).waitFor();
+  assert.equal(await chip('Anniversary').count(), 0);
+  for (let i = 0; i < 11; i++) await press('ArrowRight');
+  await win.locator(`.cal-chip[data-key$="@${addMonths(WED, 12)}"]`, { hasText: 'Anniversary' }).waitFor();
+  await win.getByRole('button', { name: 'Today', exact: true }).click();
+
+  // Next up opens an event; "?" lists the keys.
+  await win.locator('.cal-next-item').first().click();
+  await editor.waitFor();
+  await press('Escape');
+  await closed();
+  await press('?');
+  await page.getByRole('heading', { name: 'Calendar keys' }).waitFor();
+  await press('Escape');
+
+  // The default reminder applies to new events.
+  await option('New events: remind 30 min before');
+  await press('n');
+  assert.equal(await field('Reminder').inputValue(), '30');
+  await editor.getByRole('button', { name: 'Cancel' }).click();
+  await option('New events: no reminder');
+  await press('n');
+  assert.equal(await field('Reminder').inputValue(), '');
+  await editor.getByRole('button', { name: 'Cancel' }).click();
+
+  // Week view: drag across the all-day strip; open the week from a day's menu.
+  await win.getByRole('button', { name: 'Today', exact: true }).click();
+  await press('ArrowRight');
+  await press('ArrowRight');
+  await cell(TUE).click({ button: 'right', position: { x: 20, y: 60 } });
+  await page.getByRole('menuitem', { name: 'Open week' }).click();
+  const strip = (date) => win.locator(`.cal-tg-strip .cal-cell[data-date="${date}"]`);
+  const a = await strip(TUE).boundingBox();
+  const b = await strip(THU).boundingBox();
+  await page.mouse.move(a.x + a.width / 2, a.y + a.height - 4);
+  await page.mouse.down();
+  await page.mouse.move(b.x + b.width / 2, b.y + b.height - 4, { steps: 8 });
+  await page.mouse.up();
+  await editor.waitFor();
+  assert.deepEqual([await field('Start date').inputValue(), await field('End date').inputValue()], [TUE, THU]);
+  await field('Title').fill('Fair');
+  await save();
+  await win.locator('.cal-tg-strip .cal-chip', { hasText: 'Fair' }).waitFor();
+
+  // An .ics file dropped on the window is offered for import.
+  const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:drop-1', 'SUMMARY:Dropped in', `DTSTART;VALUE=DATE:${MON.replaceAll('-', '')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
+  const data = await page.evaluateHandle((text) => { const dt = new DataTransfer(); dt.items.add(new File([text], 'drop.ics', { type: 'text/calendar' })); return dt; }, ics);
+  await win.locator('.cal').dispatchEvent('drop', { dataTransfer: data });
+  await page.getByRole('button', { name: 'Import 1 event' }).click();
+  await until(() => find('Dropped in'), 'imported by drop');
+  await win.locator('.cal-tg-strip .cal-chip', { hasText: 'Dropped in' }).waitFor();
+
+  // Closing the window keeps a half-written event.
+  await press('n');
+  await os.type(field('Title'), 'Half a thought');
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.window[data-app="calendar"]').waitFor({ state: 'detached' });
+  await os.open('calendar');
+  await editor.waitFor();
+  assert.equal(await field('Title').inputValue(), 'Half a thought');
+  await editor.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Discard' }).click();
+  await closed();
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.window[data-app="calendar"]').waitFor({ state: 'detached' });
+  await os.open('calendar');
+  await win.locator('.cal-tg').waitFor();
+  await sleep(300);
+  assert.equal(await editor.count(), 0, 'a discarded draft stays gone');
+
+  // "Open" on a notification starts Calendar at that event.
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.locator('.window[data-app="calendar"]').waitFor({ state: 'detached' });
+  const fair = await find('Fair');
+  await os.api('POST', '/api/notifications', { title: 'Fair', body: 'Today', app: 'calendar', args: { id: fair.id, date: fair.date } });
+  await page.locator('.toast', { hasText: 'Fair' }).getByRole('button', { name: 'Open' }).click();
+  await editor.getByRole('heading', { name: 'Edit event' }).waitFor();
+  assert.deepEqual([await field('Title').inputValue(), await field('Start date').inputValue()], ['Fair', TUE]);
+});
 console.log('calendar ok');
