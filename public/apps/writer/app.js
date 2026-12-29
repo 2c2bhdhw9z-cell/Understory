@@ -271,7 +271,9 @@ function Writer({ ctx }) {
   }
   const imageMenu = (e) => ctx.contextMenu(e, [
     { label: 'Picture from Files…', icon: 'folder-open', onClick: async () => {
+      const mark = edRef.current.bookmark();
       const path = await ctx.pickFile({ extensions: Object.keys(IMAGE_TYPES), folder: '/Pictures' });
+      edRef.current.goTo(mark);
       if (!path) return;
       const bytes = await ctx.fs.readBytes(path);
       addImage(new Blob([bytes], { type: IMAGE_TYPES[ctx.paths.extname(path)] }), ctx.paths.basename(path));
@@ -282,21 +284,26 @@ function Writer({ ctx }) {
   async function linkDialog() {
     const a = edRef.current.currentLink();
     const start = { text: a ? a.textContent : edRef.current.selectionText(), url: a?.getAttribute('href') || '' };
+    const mark = edRef.current.bookmark();
     const result = await ctx.modal(({ close }) => html`<${LinkForm} start=${start} close=${close} />`);
-    if (!result) { edRef.current.focus(); return; }
+    edRef.current.goTo(mark);
+    if (!result) return;
     const url = safeUrl(result.url);
     if (!url) { ctx.toast('That address cannot be linked. Use a web or email address.'); return; }
     edRef.current.setLink(url, result.text);
     setPicked(null);
   }
   async function tableDialog() {
+    const mark = edRef.current.bookmark();
     const size = await ctx.modal(({ close }) => html`<${TableForm} close=${close} />`);
+    edRef.current.goTo(mark);
     if (size) edRef.current.insertTable(size.rows, size.cols);
-    else edRef.current.focus();
   }
 
   async function setGoal() {
+    const mark = edRef.current.bookmark();
     const value = await ctx.prompt('Words you are aiming for (0 removes the goal)', { title: 'Word goal', value: String(metaRef.current.goal || 500), type: 'number', ok: 'Set goal' });
+    edRef.current.goTo(mark);
     if (value === null) return;
     applyMeta({ ...metaRef.current, goal: Math.max(0, Math.round(Number(value) || 0)) });
     touched();

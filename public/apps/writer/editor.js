@@ -78,6 +78,17 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
     if (keep) { s.removeAllRanges(); s.addRange(keep); saved = keep.cloneRange(); } else caretEnd(el.lastChild || el);
   }
 
+  // Dialogs and pickers move the caret when they hand focus back, so callers note the place first.
+  const bookmark = () => range()?.cloneRange() || null;
+  function goTo(mark) {
+    el.focus({ preventScroll: true });
+    if (!mark || !within(mark.startContainer)) return;
+    const s = sel();
+    s.removeAllRanges();
+    s.addRange(mark);
+    saved = mark.cloneRange();
+  }
+
   // ---------------------------------------------------------------- history
 
   const pathOf = (n) => { const p = []; while (n && n !== el) { p.unshift(Array.prototype.indexOf.call(n.parentNode.childNodes, n)); n = n.parentNode; } return p; };
@@ -737,7 +748,7 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
       setSel(first, 0);
     },
     select(node) { el.focus({ preventScroll: true }); setSel(node.parentNode, [...node.parentNode.childNodes].indexOf(node), node.parentNode, [...node.parentNode.childNodes].indexOf(node) + 1); },
-    record, changed, state, undo, redo, format, setBlock, setAlign, toggleList, setColor, setFont, setSize, clearFormatting,
+    record, changed, state, undo, redo, bookmark, goTo, format, setBlock, setAlign, toggleList, setColor, setFont, setSize, clearFormatting,
     insertHr, insertTable, tableOp, insertImage, setLink, removeLink, replaceRanges,
     selectionText: () => range()?.toString() || '',
     currentLink: () => closest('a'),
