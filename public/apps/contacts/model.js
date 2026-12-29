@@ -36,13 +36,20 @@ export function nextBirthday(value, now = new Date()) {
   const age = b.y >= 1900 && when.getFullYear() > b.y ? when.getFullYear() - b.y : null; // a year typed as "90" is not 1,900 years old
   return { date: isoDate(when), days, age };
 }
-/** When the yearly reminder next rings: 09:00 on the next birthday still ahead of us. */
-export function reminderAt(value, now = new Date()) {
+/**
+ * When the yearly reminder next rings: 09:00 on the next birthday. A birthday that is today with 09:00 already gone
+ * rings at once, unless `held` (the time the server has for it) shows today's ring is still pending or already done.
+ */
+export function reminderAt(value, now = new Date(), held = null) {
   const b = parseBirthday(value);
   if (!b) return null;
-  let when = inYear(b, now.getFullYear());
-  if (when <= now) when = inYear(b, now.getFullYear() + 1);
-  return when.getTime();
+  const when = inYear(b, now.getFullYear());
+  if (when > now) return when.getTime();
+  const next = inYear(b, now.getFullYear() + 1).getTime();
+  if (isoDate(when) !== isoDate(now)) return next;
+  const had = held ? new Date(held) : null;
+  if (!had || had.getMonth() !== now.getMonth() || had.getDate() !== now.getDate()) return now.getTime();
+  return had.getFullYear() === now.getFullYear() ? held : next;
 }
 export function birthdayText(value) {
   const b = parseBirthday(value);

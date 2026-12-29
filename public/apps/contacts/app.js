@@ -17,12 +17,12 @@ function Avatar({ c, size = 34 }) {
 
 /** Makes the server's yearly birthday reminders match the contacts, however they changed. */
 async function syncReminders(ctx, docs) {
+  const have = (await ctx.reminders.list()).filter((r) => r.id.startsWith(BDAY));
   const want = new Map();
   for (const c of docs) {
-    const at = c.birthdayReminder === false ? null : M.reminderAt(c.birthday);
+    const at = c.birthdayReminder === false ? null : M.reminderAt(c.birthday, new Date(), have.find((r) => r.id === BDAY + c.id)?.at);
     if (at) want.set(BDAY + c.id, { at, repeat: 'yearly', title: `${c.name || 'A contact'} has a birthday today`, body: M.birthdayText(c.birthday), args: { id: c.id, collection: 'contacts' } });
   }
-  const have = (await ctx.reminders.list()).filter((r) => r.id.startsWith(BDAY));
   for (const r of have) if (!want.has(r.id)) await ctx.reminders.remove(r.id);
   for (const [id, r] of want) {
     const old = have.find((x) => x.id === id);
@@ -200,6 +200,16 @@ function Contacts({ ctx }) {
   };
   useEffect(() => ctx.onClose(() => { if (openRef.current) dropBlank(openRef.current); }), []);
 
+  // Walking off to a group in the sidebar leaves an untouched new card too.
+  const showView = async (next) => {
+    setView(next);
+    const id = openRef.current;
+    if (!id) return;
+    await saver.flush();
+    const d = await col.get(id).catch(() => null);
+    if (d && abandoned(d) && openRef.current === id) select(null);
+  };
+
   const create = async () => {
     await saver.flush();
     const open = openRef.current && await col.get(openRef.current).catch(() => null);
@@ -348,7 +358,7 @@ function Contacts({ ctx }) {
     if (next) { select(next.id); root.current.querySelector(`[data-id="${next.id}"] .contacts-rowmain`)?.focus(); }
   };
 
-  const sideItem = (id, icon, label, count) => html`<button type="button" class=${cls('side-item', view === id && 'active')} onClick=${() => setView(id)}>
+  const sideItem = (id, icon, label, count) => html`<button type="button" class=${cls('side-item', view === id && 'active')} onClick=${() => showView(id)}>
     <${Icon} name=${icon} size=${15} /><span class="grow ellipsis">${label}</span><span class="count">${count}</span></button>`;
   const soon = birthdays.filter((x) => x.next.days <= 30).length;
   const showList = !narrow || !current;
@@ -366,7 +376,7 @@ function Contacts({ ctx }) {
       <select class="input contacts-sort" aria-label="Sort by" value=${sort} onChange=${(e) => setSort(e.target.value)}>
         ${Object.entries(SORTS).map(([v, l]) => html`<option value=${v} key=${v}>${l}</option>`)}
       </select>
-      ${narrow && html`<select class="input" aria-label="Show" value=${view} onChange=${(e) => setView(e.target.value)}>
+      ${narrow && html`<select class="input" aria-label="Show" value=${view} onChange=${(e) => showView(e.target.value)}>
         <option value="all">All contacts</option><option value="fav">Favourites</option><option value="bdays">Birthdays</option>
         ${tags.map(([t]) => html`<option value=${'tag:' + t} key=${t}>Tag: ${t}</option>`)}
       </select>`}

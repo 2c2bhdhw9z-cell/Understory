@@ -3,7 +3,7 @@ import { writeFileSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { withOS, assert, until, sleep } from '../harness.mjs';
-import { parseVCards, toVCards, findDuplicates, mergeContacts, nextBirthday, initials } from '../../public/apps/contacts/model.js';
+import { parseVCards, toVCards, findDuplicates, mergeContacts, nextBirthday, reminderAt, initials } from '../../public/apps/contacts/model.js';
 
 // ---------------------------------------------------------------- vCard, birthdays and duplicates, without a browser
 {
@@ -14,6 +14,14 @@ import { parseVCards, toVCards, findDuplicates, mergeContacts, nextBirthday, ini
   assert.deepEqual(nextBirthday('1990-02-28', new Date(2026, 11, 29)), { date: '2027-02-28', days: 61, age: 37 });
   assert.equal(nextBirthday('--12-29', new Date(2026, 11, 29)).days, 0);
   assert.equal(initials('ada king lovelace'), 'AL');
+  // A birthday today rings at once when 09:00 has gone, and only once; args: birthday, now, time the server holds.
+  const noon = new Date(2026, 11, 29, 12);
+  const nine = (y) => new Date(y, 11, 29, 9).getTime();
+  assert.equal(reminderAt('1990-12-29', new Date(2026, 11, 29, 8)), nine(2026));
+  assert.equal(reminderAt('1990-12-29', noon), noon.getTime());
+  assert.equal(reminderAt('1990-12-29', noon, new Date(2027, 0, 5, 9).getTime()), noon.getTime()); // moved to today
+  assert.equal(reminderAt('1990-12-29', noon, nine(2026)), nine(2026)); // still pending
+  assert.equal(reminderAt('1990-12-29', noon, nine(2027)), nine(2027)); // already rang
   const groups = findDuplicates([{ id: '1', name: 'Ann', email: 'a@x.io', phone: '', createdAt: 1 }, { id: '2', name: 'ann ', email: '', phone: '555 123 456', createdAt: 2 }, { id: '3', name: 'Annie', email: '', phone: '(555) 123-456', createdAt: 3 }, { id: '4', name: 'Bo', createdAt: 4 }]);
   assert.equal(groups.length, 1);
   const { merged, remove } = mergeContacts(groups[0].items);
@@ -175,6 +183,13 @@ await withOS(async (os) => {
   await page.locator('.dock').waitFor();
   await win.waitFor();
   await until(async () => await doc('Zed Quick'), 'flushed on reload');
+
+  const count = (await all()).length;
+  await win.getByRole('button', { name: 'New contact' }).click();
+  await until(async () => (await all()).length === count + 1, 'blank before leaving by the sidebar');
+  await win.locator('.contacts-side .side-item', { hasText: 'Birthdays' }).click();
+  await until(async () => (await all()).length === count, 'blank dropped by the sidebar');
+  await win.locator('.contacts-side .side-item', { hasText: 'All contacts' }).click();
 
   step('account field, colour, year unknown, mail outside, keys and right-click');
   await win.locator('.contacts-rowmain', { hasText: 'Zed' }).click();
