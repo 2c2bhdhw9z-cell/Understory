@@ -122,6 +122,7 @@ function Gallery({ ctx }) {
     const ext = ctx.paths.extname(f.name);
     let name = (await ctx.prompt('Name', { title: 'Rename picture', value: f.name, ok: 'Rename' }))?.trim();
     if (!name || name === f.name) return;
+    if (name.includes('/')) return ctx.toast('A picture name cannot contain “/”.');
     if (!IMAGES.includes(ctx.paths.extname(name))) name += ext;
     try {
       await ctx.fs.move(f.path, ctx.paths.join(ctx.paths.dirname(f.path), name));
