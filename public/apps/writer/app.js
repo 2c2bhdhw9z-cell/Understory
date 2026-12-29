@@ -41,7 +41,8 @@ function Writer({ ctx }) {
   const [tick, setTick] = useState(0);
   const [counts, setCounts] = useState({ words: 0, chars: 0, charsNoSpaces: 0 });
   const [headings, setHeadings] = useState([]);
-  const [panel, setPanel] = usePref(ctx, 'panel', '');
+  const [outlineOn, setOutline] = usePref(ctx, 'outline', false);
+  const [historyOn, setHistory] = useState(false);
   const [focusMode, setFocusMode] = useState(false);
   const [find, setFind] = useState(0); // 0 closed, otherwise a counter that refocuses the field
   const [picked, setPicked] = useState(null); // the clicked picture or link
@@ -57,6 +58,7 @@ function Writer({ ctx }) {
   const docRef = useRef(null);
   const metaRef = useRef(meta);
   const lastSaved = useRef('');
+  const onDisk = useRef(''); // the file's text as last read or written, to tell outside changes from our own
   const keepNext = useRef(false);
   const handlers = useRef({});
   const opening = useRef(Promise.resolve());
@@ -72,6 +74,7 @@ function Writer({ ctx }) {
     const before = lastSaved.current;
     const snapshot = keepNext.current;
     lastSaved.current = text;
+    onDisk.current = text;
     keepNext.current = false;
     try {
       const info = await ctx.fs.write(d.path, text, { snapshot });
@@ -129,6 +132,7 @@ function Writer({ ctx }) {
     edRef.current.load(nodes);
     applyMeta(m);
     lastSaved.current = wrapDocument(edRef.current.el.innerHTML, m);
+    onDisk.current = text;
     keepNext.current = true; // the first change of this sitting keeps the text as it was opened
     setPreview(null);
     setPicked(null);
@@ -419,14 +423,20 @@ function Writer({ ctx }) {
       if (info.path !== d.path) { d.path = info.path; setDoc({ path: info.path }); setTitle(stem(info.path)); ctx.setTitle(stem(info.path)); ctx.remember({ path: info.path }); remember(info); }
       if (saver.dirty) return;
       const text = await ctx.fs.readText(d.path).catch(() => null);
-      if (text === null || text === lastSaved.current || docRef.current !== d || saver.dirty) return;
+      if (text === null || text === onDisk.current || docRef.current !== d || saver.dirty) return;
+      onDisk.current = text;
       const { meta: m, nodes } = loadDocument(text);
       edRef.current.load(nodes);
       applyMeta(m);
       lastSaved.current = wrapDocument(edRef.current.el.innerHTML, m);
       setTick((t) => t + 1);
     };
-    const off = ctx.fs.subscribe(() => { clearTimeout(timer); timer = setTimeout(check, 300); });
+    const off = ctx.fs.subscribe((ev) => {
+      // Only this file, or a folder that may hold it.
+      if (ev.file && ev.file.type !== 'dir' && ev.file.id !== docRef.current?.id) return;
+      clearTimeout(timer);
+      timer = setTimeout(check, 300);
+    });
     return () => { clearTimeout(timer); off(); };
   }, []);
 
@@ -450,7 +460,15 @@ function Writer({ ctx }) {
     ctx.shortcut('ctrl+f', needDoc(() => { setPreview(null); setFind((n) => n + 1); }));
     ctx.shortcut('ctrl+h', needDoc(() => { setPreview(null); setFind((n) => n + 1); }));
     ctx.shortcut('ctrl+shift+f', needDoc(() => { setFocus(!ctx.window.el.querySelector('.writer-focus')); }));
-    ctx.shortcut('escape', () => (ctx.window.el.querySelector('.writer-focus') ? setFocus(false) : false));
+    ctx.shortcut('escape', () => {
+      if (ctx.window.el.querySelector('.writer-find')) { setFind(0); edRef.current.focus(); return true; }
+      return ctx.window.el.querySelector('.writer-focus') ? setFocus(false) : false;
+    });
+    // Undo also works when the keyboard is on the toolbar or a panel.
+    const history = (fn) => (e) => (docRef.current && !e.target.closest('input, textarea') ? fn() : false);
+    ctx.shortcut('ctrl+z', history(() => { edRef.current.undo(); }));
+    ctx.shortcut('ctrl+shift+z', history(() => { edRef.current.redo(); }));
+    ctx.shortcut('ctrl+y', history(() => { edRef.current.redo(); }));
   }, []);
 
   const moreMenu = (e) => ctx.contextMenu(e, [
@@ -511,8 +529,8 @@ function Writer({ ctx }) {
       <${IconButton} icon="file-plus" title="New document" onClick=${(e) => ctx.contextMenu(e, TEMPLATES.map((t) => ({ label: t.name, icon: t.icon, onClick: () => create(t) })))} />
       <${IconButton} icon="folder-open" title="Open (Ctrl+O)" onClick=${browse} />
       <${IconButton} icon="search" title="Find and replace (Ctrl+F)" active=${!!find} onClick=${() => { setPreview(null); setFind((n) => (n ? 0 : 1)); }} />
-      <${IconButton} icon="panel-left" title="Outline" active=${panel === 'outline'} onClick=${() => setPanel((p) => (p === 'outline' ? '' : 'outline'))} />
-      <${IconButton} icon="history" title="Version history" active=${panel === 'history'} onClick=${() => { setPreview(null); setPanel((p) => (p === 'history' ? '' : 'history')); }} />
+      <${IconButton} icon="panel-left" title="Outline" active=${outlineOn} onClick=${() => setOutline((on) => !on)} />
+      <${IconButton} icon="history" title="Version history" active=${historyOn} onClick=${() => { setPreview(null); setHistory((on) => !on); }} />
       <${IconButton} icon="maximize-2" title="Focus mode (Ctrl+Shift+F)" onClick=${() => setFocus(true)} />
       <${IconButton} icon="printer" title="Print (Ctrl+P)" onClick=${print} />
       <${IconButton} icon="more-horizontal" title="More: export, import, save as" onClick=${moreMenu} />
@@ -525,13 +543,13 @@ function Writer({ ctx }) {
       <${Button} small variant="primary" onClick=${restoreVersion}>Restore this version<//><${Button} small onClick=${() => setPreview(null)}>Back to current<//></div>`}
     ${!doc && html`<${StartScreen} ctx=${ctx} onNew=${create} onOpen=${open} onBrowse=${browse} onImport=${importMenu} />`}
     <div class="app-row writer-row">
-      ${doc && panel === 'outline' && html`<${Outline} headings=${headings} onGo=${go} onClose=${() => setPanel('')} />`}
+      ${doc && outlineOn && html`<${Outline} headings=${headings} onGo=${go} onClose=${() => setOutline(false)} />`}
       <div class="writer-canvas" ref=${canvas} onContextMenu=${onContextMenu}>
         <div ref=${pageHost} style=${preview ? 'display:none' : ''}></div>
         <div class="writer-page writer-preview" aria-label="Version preview" ref=${previewHost} style=${preview ? `--doc-font:${fontStack(preview.meta.font)};font-size:${preview.meta.size}pt` : 'display:none'}
           onClick=${(e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); if (a.getAttribute('href')) window.open(a.href, '_blank', 'noopener'); } }}></div>
       </div>
-      ${doc && panel === 'history' && html`<${History} ctx=${ctx} path=${doc.path} refresh=${versionTick} current=${preview?.v} onPreview=${showVersion} onKeep=${keepVersion} onClose=${() => { setPreview(null); setPanel(''); }} />`}
+      ${doc && historyOn && html`<${History} ctx=${ctx} path=${doc.path} refresh=${versionTick} current=${preview?.v} onPreview=${showVersion} onKeep=${keepVersion} onClose=${() => { setPreview(null); setHistory(false); }} />`}
     </div>
     ${contextBar}
     ${doc && html`<div class="statusbar writer-status">

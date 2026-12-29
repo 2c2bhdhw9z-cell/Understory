@@ -223,14 +223,16 @@ function blockMd(n) {
 export const toMarkdown = (root) => [...root.childNodes].map(blockMd).filter((s) => s.trim()).join('\n\n') + '\n';
 
 export const PRINT_CSS = `
-.w-print { font: var(--pt, 11pt)/1.55 var(--ff, sans-serif); color: #161c18; white-space: pre-wrap; overflow-wrap: anywhere; }
+.w-print { font: var(--pt, 11pt)/1.55 var(--ff, sans-serif); color: #161c18; white-space: pre-wrap; overflow-wrap: anywhere; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.w-print h1, .w-print h2, .w-print h3, .w-print h4 { font-family: inherit }
 .w-print h1 { font-size: 2em; margin: .2em 0 .5em; line-height: 1.2 } .w-print h2 { font-size: 1.45em; margin: 1em 0 .4em } .w-print h3 { font-size: 1.18em; margin: .9em 0 .3em }
 .w-print p { margin: 0 0 .65em } .w-print ul, .w-print ol { margin: 0 0 .65em; padding-left: 1.6em }
 .w-print blockquote { margin: 0 0 .65em; padding: .1em 1em; border-left: 3px solid #8a9a8d; color: #46554a }
 .w-print pre { background: #eef0ea; padding: 10px 12px; border-radius: 4px; font: .9em/1.45 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap }
 .w-print table { border-collapse: collapse; width: 100%; margin: 0 0 .8em } .w-print td, .w-print th { border: 1px solid #9aa89d; padding: 4px 8px; vertical-align: top; text-align: left }
 .w-print img { max-width: 100%; height: auto } .w-print hr { border: 0; border-top: 1px solid #9aa89d; margin: 1em 0 }
-.w-print ul.checklist { list-style: none; padding-left: .2em } .w-print ul.checklist > li::before { content: '\\2610'; margin-right: .5em } .w-print ul.checklist > li[data-checked="true"]::before { content: '\\2611' }
+.w-print ul.checklist { list-style: none; padding-left: .2em } .w-print ul.checklist > li::before { content: ''; display: inline-block; box-sizing: border-box; width: .85em; height: .85em; margin-right: .5em; border: 1px solid #161c18; border-radius: 2px; vertical-align: -.05em; font: 700 .85em/.85em sans-serif; text-align: center }
+.w-print ul.checklist > li[data-checked="true"]::before { content: 'x'; width: 1em; height: 1em } .w-print ul.checklist > li[data-checked="true"] { color: #5d6b60 }
 h1, h2, h3 { break-after: avoid } tr, img, pre { break-inside: avoid }`;
 
 export function toHtmlFile(title, root, meta, fontStack) {
