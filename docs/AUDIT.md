@@ -13,7 +13,7 @@
 No failures were found, so no product code and no feature line changed. The 36 lines not tried are unverified by this audit.
 
 ## Method
-A fresh server and empty data folder per script run, fresh accounts made through the sign-up screen, a second browser context for chat, Playwright clicks and keys, no app source read and no tests reused. Shortcuts: clipboard text was set through the clipboard API, drops from the computer were synthetic DataTransfer events, line L164 was checked in a UTC+6 browser, and Calendar events for drag and search checks were made with Quick add. #17 and #18 were checked up to the pre-filled event editor, without pressing Save.
+A fresh server and empty data folder per script run, fresh accounts made through the sign-up screen, a second browser context for chat, Playwright clicks and keys, no app source read and no tests reused. Shortcuts: clipboard text was set through the clipboard API, drops from the computer were synthetic DataTransfer events, line L164 was checked in a UTC+6 browser, and Calendar events for drag and search checks were made with Quick add. L162 and L163 (drag to create an event) were checked up to the pre-filled event editor, without pressing Save.
 
 ## Passed
 - L10 Accounts and security: Lock screen
