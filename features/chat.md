@@ -11,7 +11,7 @@
 - Reply with a quote: hover a message and click the reply arrow; after sending, click the quote to jump to the original.
 - Emoji picker: click the smiley beside the message box and pick an emoji to insert it.
 - Message search: type in "Search messages" and click a result to jump to it.
-- Notifications: in the second window close Chat or work in another app, send that account a direct message from the first and click "Open" on its notification; writing @username in a room notifies that person too.
+- Notifications: in the second window close Chat or work in another app, send that account a direct message from the first and click "Open" on its notification (or later the entry under the bell); writing @username in a room notifies that person too.
 - Room notifications: click "Notify me" in a room's header to be told about new messages there and "Notifying" to stop; posting in a room turns it on.
 - Unsent text is kept: type something without sending, switch conversations or reload the page, and it is still in that conversation's box.
 - Mention suggestions: type @ and the first letters of a username, then press Enter or click the suggestion.
