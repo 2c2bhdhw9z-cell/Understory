@@ -1,7 +1,8 @@
 // Habits: a week grid for one-click ticks, streaks, completion, a year heatmap and daily reminders.
 import {
-  html, render, useState, useEffect, useRef, useCollection, useAutosave, Button, IconButton, Icon, EmptyState, Segmented, SaveState, cls, downloadBlob,
+  html, render, useState, useEffect, useRef, useLayoutEffect, useCollection, useAutosave, Button, IconButton, Icon, EmptyState, Segmented, SaveState, cls, downloadBlob,
 } from '@os/ui';
+import { isTouch } from '/core/device.js';
 import { Roots, docRef } from '/core/roots.js';
 import * as M from './model.js';
 
@@ -9,6 +10,17 @@ const REMIND = 'habit:';
 const byOrder = (a, b) => (a.order ?? 1e9) - (b.order ?? 1e9) || a.createdAt - b.createdAt;
 const colorOf = (h) => h.color || M.COLORS[0][1];
 const fmtDay = (d, opts) => M.toDate(d).toLocaleDateString([], opts);
+const tapWord = () => (isTouch() ? 'Tap' : 'Click');
+
+/** A finger's squares are big enough to scroll sideways: start where today (or the latest week) is. */
+function useShowToday(ref, key) {
+  useLayoutEffect(() => {
+    const box = ref.current;
+    if (!box || !isTouch()) return;
+    const cell = box.querySelector('.habits-cell.today');
+    box.scrollLeft = cell ? box.scrollLeft + cell.getBoundingClientRect().left - box.getBoundingClientRect().left - box.clientWidth / 2 : 0;
+  }, [key]);
+}
 
 /** Keeps one daily server reminder per habit with a reminder time. */
 async function syncReminders(ctx, habits, daysOf, today) {
@@ -31,14 +43,16 @@ function Heatmap({ habit, days, year, setYear, today, toggle }) {
   const start = M.weekStart(first);
   const weeks = Math.floor(M.diffDays(start, last) / 7) + 1;
   const total = Object.keys(days).filter((d) => d >= first && d <= last).length;
+  const scroll = useRef();
+  useShowToday(scroll, `${habit.id} ${year}`);
   return html`<div class="habits-heat">
     <div class="row">
       <${IconButton} icon="chevron-left" title="Previous year" onClick=${() => setYear(year - 1)} />
       <strong>${year}</strong>
       <${IconButton} icon="chevron-right" title="Next year" disabled=${year >= Number(today.slice(0, 4))} onClick=${() => setYear(year + 1)} />
-      <span class="muted small">${total} ${total === 1 ? 'day' : 'days'} ticked. Click a square to change it.</span>
+      <span class="muted small">${total} ${total === 1 ? 'day' : 'days'} ticked. ${tapWord()} a square to change it.</span>
     </div>
-    <div class="habits-heatscroll"><div class="habits-heatgrid" style=${`grid-template-columns:repeat(${weeks},12px)`}>
+    <div class="habits-heatscroll" ref=${scroll}><div class="habits-heatgrid" style=${`grid-template-columns:repeat(${weeks},var(--cell,12px))`}>
       ${Array.from({ length: weeks }, (_, w) => {
         // A month is named over the first week that ends in it.
         const sunday = M.addDays(start, w * 7 + 6);
@@ -62,9 +76,11 @@ function Overall({ habits, daysOf, today, openWeek }) {
   const days = Array.from({ length: 26 * 7 }, (_, i) => M.addDays(start, i));
   const countOn = (d) => habits.filter((h) => daysOf(h)[d]).length;
   const all = days.filter((d) => d <= today && countOn(d) === habits.length).length;
+  const scroll = useRef();
+  useShowToday(scroll, habits.length);
   return html`<section class="habits-overall card" aria-label="All habits">
-    <div class="row wrap"><h3 class="grow">All habits, last 26 weeks</h3><span class="muted small">${all} ${all === 1 ? 'day' : 'days'} with everything done. Click a square to see that week.</span></div>
-    <div class="habits-heatscroll"><div class="habits-heatgrid plain" style="grid-template-columns:repeat(26,12px)">
+    <div class="row wrap"><h3 class="grow">All habits, last 26 weeks</h3><span class="muted small">${all} ${all === 1 ? 'day' : 'days'} with everything done. ${tapWord()} a square to see that week.</span></div>
+    <div class="habits-heatscroll" ref=${scroll}><div class="habits-heatgrid plain" style="grid-template-columns:repeat(26,var(--cell,12px))">
       ${days.map((d, i) => {
         const n = countOn(d);
         return html`<button type="button" key=${d} class=${cls('habits-cell', d === today && 'today')} disabled=${d > today} aria-label=${`Week of ${d}, ${n} of ${habits.length}`}
@@ -79,6 +95,9 @@ function Detail({ ctx, col, habit, days, today, saver, toggle, actions, index, c
   const [draft, setDraft] = useState(habit);
   const [year, setYear] = useState(Number(today.slice(0, 4)));
   const patch = useRef({});
+  const panel = useRef();
+  // On a phone the details open below the week: bring them into view.
+  useEffect(() => { if (isTouch()) panel.current.scrollIntoView({ block: 'start' }); }, []);
   useEffect(() => { if (!saver.dirty && !Object.keys(patch.current).length) setDraft(habit); }, [habit.updatedAt]);
   const set = (field, value) => {
     setDraft((d) => ({ ...d, [field]: value }));
@@ -91,7 +110,7 @@ function Detail({ ctx, col, habit, days, today, saver, toggle, actions, index, c
   };
   const target = draft.target || 7;
   const stat = (label, value) => html`<div class="habits-stat"><strong>${value}</strong><span class="muted small">${label}</span></div>`;
-  return html`<section class="habits-detail card" aria-label="Habit details">
+  return html`<section class="habits-detail card" ref=${panel} aria-label="Habit details">
     <div class="habits-detailhead">
       <span class="habits-dot" style=${`background:${colorOf(draft)}`}></span>
       <input class="input habits-name" aria-label="Habit name" value=${draft.name || ''} onInput=${(e) => set('name', e.target.value)} />
