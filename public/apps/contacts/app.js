@@ -388,7 +388,7 @@ function Contacts({ ctx }) {
           <${Button} small icon="download" disabled=${!chosen.length} onClick=${(e) => exportMenu(e, chosen.map((c) => c.id), 'selected.vcf')}>Export selected<//>
           <${Button} small icon="trash-2" variant="danger" disabled=${!chosen.length} onClick=${removeChosen}>Delete selected<//>
         </div>`}
-        ${view === 'bdays' && html`<div class="contacts-listhead muted small">Next birthdays first. The number beside the heading counts the next 30 days.</div>`}
+        ${view === 'bdays' && html`<div class="contacts-listhead muted small">Next birthdays first. The sidebar number counts those within 30 days.</div>`}
         ${shown.map((c) => {
           const b = view === 'bdays' ? M.nextBirthday(c.birthday) : null;
           return html`<div role="listitem" key=${c.id} data-id=${c.id} class=${cls('contacts-row', c.id === openId && 'active')} onContextMenu=${(e) => rowMenu(e, c)}>

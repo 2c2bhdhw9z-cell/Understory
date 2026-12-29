@@ -289,6 +289,10 @@ await withOS(async (os) => {
   await win.getByRole('tab', { name: 'Year' }).click();
   await win.getByText('Whole year').waitFor();
   await os.shot('ledger-year');
+  await win.getByRole('button', { name: 'Previous year' }).click();
+  await win.getByText(/Nothing recorded in \d{4}/).waitFor();
+  await win.getByRole('button', { name: 'Next year' }).click();
+  await win.getByText('Whole year').waitFor();
   await win.getByRole('tab', { name: 'Month', exact: true }).click();
 
   step('save CSV to Files and import it back from Files');
@@ -298,7 +302,7 @@ await withOS(async (os) => {
   await until(async () => (await os.api('GET', '/api/fs/stat?path=' + encodeURIComponent('/Documents/ledger.csv'))).status === 200, 'saved file');
   await tab('Transactions');
   const before = (await all()).length;
-  await rows.first().getByRole('button', { name: /^Delete / }).click();
+  await rows.filter({ hasText: 'Streaming' }).first().getByRole('button', { name: /^Delete / }).click();
   await until(async () => (await all()).length === before - 1, 'removed one');
   await win.getByRole('button', { name: 'Import' }).click();
   await menu('CSV from Files…').click();

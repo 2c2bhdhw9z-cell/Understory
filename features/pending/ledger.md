@@ -20,4 +20,4 @@
 - Roots links: click a transaction and press "+ Link" to attach a note, file or other item.
 - Search from anywhere: press Ctrl+K, type a payee and press Enter to open that transaction.
 - Transfers: on "Transactions" choose "Transfer", pick "From account" and "To account"; balances move and spending totals stay the same; editing or deleting changes both sides.
-- Year summary: on "Overview" switch to "Year" for a month-by-month table, totals and the year's categories; click a month to open it.
+- Year summary: on "Overview" switch to "Year" for a month-by-month table, totals and the year's categories; arrows change year, click a month to open it.

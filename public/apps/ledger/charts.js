@@ -13,12 +13,12 @@ export function Donut({ slices, total, currency, onPick }) {
         const length = (s.value / total) * C;
         const offset = -done;
         done += length;
-        return html`<circle key=${s.name} cx="70" cy="70" r=${R} fill="none" stroke=${s.color} stroke-width="22" stroke-dasharray=${`${Math.max(0, length - 1)} ${C - Math.max(0, length - 1)}`} stroke-dashoffset=${offset} transform="rotate(-90 70 70)" class="ledger-slice" onClick=${() => onPick(s.name)}><title>${s.name}: ${money(s.value, currency)}</title></circle>`;
+        return html`<circle key=${s.name} cx="70" cy="70" r=${R} fill="none" stroke=${s.color} stroke-width="22" stroke-dasharray=${`${Math.max(0, length - 1)} ${C - Math.max(0, length - 1)}`} stroke-dashoffset=${offset} transform="rotate(-90 70 70)" class=${onPick ? 'ledger-slice' : ''} onClick=${() => onPick?.(s.name)}><title>${s.name}: ${money(s.value, currency)}</title></circle>`;
       })}
       <text x="70" y="68" text-anchor="middle" class="ledger-donut-total">${money(total, currency)}</text>
       <text x="70" y="84" text-anchor="middle" class="ledger-donut-label">spent</text>
     </svg>
-    <ul class="ledger-legend">${slices.map((s) => html`<li key=${s.name}><button type="button" onClick=${() => onPick(s.name)} title=${`Show ${s.name} transactions`}>
+    <ul class="ledger-legend">${slices.map((s) => html`<li key=${s.name}><button type="button" disabled=${!onPick} onClick=${() => onPick?.(s.name)} title=${onPick ? `Show ${s.name} transactions` : s.name}>
       <span class="ledger-key" style=${`background:${s.color}`}></span><span class="grow ellipsis">${s.name}</span>
       <span class="muted small">${Math.round((s.value / total) * 100)}%</span><strong>${money(s.value, currency)}</strong></button></li>`)}</ul>
   </div>`;

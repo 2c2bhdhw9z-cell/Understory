@@ -86,3 +86,5 @@
 .ledger-year td { font-variant-numeric: tabular-nums; }
 .ledger-year .btn { padding-left: 0; }
 .ledger-total td { font-weight: 700; }
+.ledger-legend button:disabled { cursor: default; color: var(--text); }
+.ledger-legend button:disabled:hover { background: transparent; }

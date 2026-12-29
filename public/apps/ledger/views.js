@@ -26,22 +26,23 @@ function Bar({ spent, limit, cash }) {
   </div>`;
 }
 
-function Year({ txs, year, cash, currency, colorOf, openMonth }) {
+function Year({ txs, year, cash, currency, colorOf, openMonth, step }) {
   const list = txs.filter((t) => !t.transfer && t.date.startsWith(year));
   const all = totals(list);
   const months = Array.from({ length: 12 }, (_, i) => `${year}-${String(i + 1).padStart(2, '0')}`).map((month) => ({ month, ...totals(inMonth(list, month)) }));
   const used = months.filter((m) => m.income || m.spent);
   const net = (m) => (M.cents(m.income) - M.cents(m.spent)) / 100;
-  if (!list.length) return html`<${EmptyState} icon="calendar" title=${`Nothing recorded in ${year}`} hint="Use the month arrows to move to another year." />`;
-  return html`<div class="ledger-panels">
+  const arrows = html`<div class="row ledger-scope"><${IconButton} icon="chevron-left" title="Previous year" onClick=${() => step(-12)} /><strong>${year}</strong><${IconButton} icon="chevron-right" title="Next year" onClick=${() => step(12)} /></div>`;
+  if (!list.length) return html`<div>${arrows}<${EmptyState} icon="calendar" title=${`Nothing recorded in ${year}`} /></div>`;
+  return html`<div>${arrows}<div class="ledger-panels">
     <section class="card"><h3>${year} at a glance</h3>
       <table class="grid ledger-year"><thead><tr><th>Month</th><th>Income</th><th>Spending</th><th>Net</th></tr></thead><tbody>
         ${used.map((m) => html`<tr key=${m.month}><td><button type="button" class="btn btn-small btn-ghost" onClick=${() => openMonth(m.month)}>${M.monthName(m.month, { month: 'long' })}</button></td><td>${cash(m.income)}</td><td>${cash(m.spent)}</td><td>${cash(net(m), true)}</td></tr>`)}
         <tr class="ledger-total"><td>Whole year</td><td>${cash(all.income)}</td><td>${cash(all.spent)}</td><td>${cash(net(all), true)}</td></tr></tbody></table>
       <p class="muted small">Average spending in months with entries: ${cash(all.spent / used.length)}</p></section>
     <section class="card"><h3>Spending by category in ${year}</h3>
-      ${all.spent > 0 ? html`<${Donut} slices=${slicesOf(list, colorOf)} total=${all.spent} currency=${currency} onPick=${() => {}} />` : html`<p class="muted">Nothing spent.</p>`}</section>
-  </div>`;
+      ${all.spent > 0 ? html`<${Donut} slices=${slicesOf(list, colorOf)} total=${all.spent} currency=${currency} />` : html`<p class="muted">Nothing spent.</p>`}</section>
+  </div></div>`;
 }
 
 export function Overview({ txs, budgets, rules, accounts, month, today, cash, currency, colorOf, setMonth, showCategory, setTab }) {
@@ -63,7 +64,7 @@ export function Overview({ txs, budgets, rules, accounts, month, today, cash, cu
   const card = (label, value, extra, tone) => html`<div class=${cls('card ledger-card', tone)}><span class="muted small">${label}</span><strong>${value}</strong>${extra && html`<span class="muted small">${extra}</span>`}</div>`;
   const soon = rules.filter((r) => r.next > today).slice(0, 5);
   const scopes = html`<div class="ledger-scope"><${Segmented} options=${[{ value: 'month', label: 'Month' }, { value: 'year', label: 'Year' }]} value=${scope} onChange=${setScope} /></div>`;
-  if (scope === 'year') return html`<div>${scopes}<${Year} txs=${txs} year=${month.slice(0, 4)} cash=${cash} currency=${currency} colorOf=${colorOf} openMonth=${(m) => { setMonth(m); setScope('month'); }} /></div>`;
+  if (scope === 'year') return html`<div>${scopes}<${Year} txs=${txs} year=${month.slice(0, 4)} cash=${cash} currency=${currency} colorOf=${colorOf} openMonth=${(m) => { setMonth(m); setScope('month'); }} step=${(n) => setMonth(M.addMonths(month, n))} /></div>`;
   return html`<div class="ledger-overview">
     ${scopes}
     <div class="ledger-cards">
