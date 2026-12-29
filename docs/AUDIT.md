@@ -110,3 +110,11 @@ A fresh server and empty data folder per script run, fresh accounts made through
 - L727 Writer: Bold, italic, underline, strikethrough
 - L728 Writer: Headings
 - L748 Writer: Export
+
+## Second pass (os-quality-7b)
+
+The same 36 "Not tried" lines, tried in a real browser with a fresh account.
+
+| Batch | Lines | Passed | Failed | Running tally (of 36) |
+| --- | --- | --- | --- | --- |
+| 1: Sketch L620 L621 L623 L626 L631; Slides L637 L640 L645 L653 L657 | 10 | 10 | 0 | 10 tried, 10 passed |
