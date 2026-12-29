@@ -35,7 +35,8 @@ export function SearchPanel({ ctx, files, textOf, onOpen, onReplace, tick }) {
   const cache = useRef(new Map()).current;
   const seq = useRef(0);
 
-  useEffect(() => { input.current.focus(); input.current.select(); }, [tick]);
+  // Only when the person asked for Search, not when a window is restored with it open.
+  useEffect(() => { if (tick) { input.current.focus(); input.current.select(); } }, [tick]);
 
   const candidates = () => files.filter((f) => f.type === 'file' && f.path.startsWith(ROOT + '/') && TEXT.includes(extOf(f.path)) && f.size < 400_000)
     .sort((a, b) => a.path.localeCompare(b.path));

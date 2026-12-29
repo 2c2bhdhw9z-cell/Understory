@@ -61,6 +61,8 @@ export const LANGUAGES = {
 };
 export const languageName = (ext) => LANGUAGES[ext] || 'Plain text';
 
+// Fenced code blocks in Markdown are coloured too.
+const fenced = (info) => ({ js: C.javascriptLanguage, javascript: C.javascriptLanguage, ts: C.typescriptLanguage, json: C.jsonLanguage, html: C.htmlLanguage, css: C.cssLanguage, py: C.pythonLanguage, python: C.pythonLanguage })[info.trim().toLowerCase()] || null;
 const words = () => C.EditorState.languageData.of(() => [{ autocomplete: C.completeAnyWord }]);
 
 function language(ext) {
@@ -72,7 +74,7 @@ function language(ext) {
     case '.json': return [C.json(), words(), C.linter(jsonLint, { delay: 300 }), C.lintGutter()];
     case '.html': case '.htm': return C.html();
     case '.css': return C.css();
-    case '.md': case '.markdown': return [C.markdown(), words()];
+    case '.md': case '.markdown': return [C.markdown({ base: C.markdownLanguage, codeLanguages: fenced }), words()];
     case '.py': return [C.python(), C.indentUnit.of('    ')];
     case '.xml': case '.svg': return [C.xml(), words()];
     default: return words();

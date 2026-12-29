@@ -100,7 +100,7 @@ function Code({ ctx }) {
   const makeState = (tab, doc) => createState(doc, extOf(tab.path), {
     wrap: wrapRef.current,
     onUpdate: (u) => live.current.onUpdate(tab, u),
-    extraKeys: [{ key: 'Mod-Enter', run: () => { live.current.runOrPreview(); return true; } }],
+    extraKeys: [{ key: 'Mod-Enter', run: () => live.current.runOrPreview() }],
   });
 
   // ---------------------------------------------------------------- tabs
@@ -135,7 +135,7 @@ function Code({ ctx }) {
         const anchor = Math.min(l.from + (from || 0), l.to);
         v.dispatch({ selection: { anchor, head: Math.min(l.from + (to ?? from ?? 0), l.to) }, effects: C.EditorView.scrollIntoView(anchor, { y: 'center' }) });
       }
-      if (focus) requestAnimationFrame(() => view.current?.focus());
+      if (focus) requestAnimationFrame(() => { if (ctx.window.isFocused()) view.current?.focus(); });
     }
     persist();
     redraw();
@@ -246,7 +246,8 @@ function Code({ ctx }) {
   };
 
   const replaceDoc = (tab, text, userEvent) => {
-    const spec = { changes: { from: 0, to: tab.state.doc.length, insert: text }, userEvent };
+    // A reload from disk is not something to undo back over.
+    const spec = { changes: { from: 0, to: tab.state.doc.length, insert: text }, userEvent, annotations: userEvent === RELOAD ? C.Transaction.addToHistory.of(false) : [] };
     if (S.active === tab) {
       const head = Math.min(view.current.state.selection.main.head, text.length);
       view.current.dispatch({ ...spec, selection: { anchor: head } });
@@ -272,6 +273,7 @@ function Code({ ctx }) {
   const askName = async (title, folder, placeholder) => {
     const raw = await ctx.prompt(`In ${folder}`, { title, ok: 'Create', placeholder });
     const name = raw?.trim().replace(/^\/+|\/+$/g, '');
+    if (name?.split('/').some((part) => part === '.' || part === '..' || !part)) { ctx.toast('That is not a valid name.'); return null; }
     return name || null;
   };
   const newFile = async (folder = targetFolder()) => {
@@ -412,7 +414,12 @@ function Code({ ctx }) {
     if (output.mode === 'preview' && (!target || target === output.target)) { output.close(); return; }
     if (target) output.preview(target);
   };
-  const runOrPreview = () => (S.active && isScript(S.active.path) ? run() : previewTarget() && output.preview(previewTarget()));
+  const runOrPreview = () => {
+    if (S.active && isScript(S.active.path)) run();
+    else if (previewTarget()) output.preview(previewTarget());
+    else return false; // nothing to run: Ctrl+Enter stays an editor key
+    return true;
+  };
 
   const history = async () => {
     const tab = S.active;
@@ -548,7 +555,7 @@ function Code({ ctx }) {
     </div>
     <div class="app-row">
       ${showSide && html`<aside class="code-side">
-        <div class="code-sidetop"><${Segmented} value=${side} onChange=${setSide} options=${[{ value: 'files', label: 'Files', icon: 'folder' }, { value: 'search', label: 'Search', icon: 'search', title: 'Search in all files (Ctrl+Shift+F)' }]} /></div>
+        <div class="code-sidetop"><${Segmented} value=${side} onChange=${(v) => (v === 'search' ? searchFiles() : setSide(v))} options=${[{ value: 'files', label: 'Files', icon: 'folder' }, { value: 'search', label: 'Search', icon: 'search', title: 'Search in all files (Ctrl+Shift+F)' }]} /></div>
         ${side === 'files' ? html`<div class="code-files" onContextMenu=${(e) => !e.target.closest('[data-path]') && treeMenu(e, null)}
             onClick=${(e) => e.target === e.currentTarget && setSelected(null)}>
           <div class="code-rootname"><${Icon} name="folder" size=${13} /> Projects</div>
