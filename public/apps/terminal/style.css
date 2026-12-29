@@ -64,3 +64,10 @@ html.touch .terminal-tab [role='tab'] { min-height: 36px; }
 html.touch .terminal-tab .iconbtn { width: 30px; height: 30px; margin-right: 0; }
 html.touch .terminal-choices { gap: 6px; padding-top: 6px; }
 html.touch .terminal-choices span { padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+/* Landscape with the keyboard up: keep the output and the keys. */
+@media (max-height: 300px) {
+  html.phone .terminal-bar { display: none; }
+  html.phone .terminal-keys { padding-block: 2px; }
+  html.phone .terminal-keys .btn { min-height: 34px; }
+  html.phone .terminal-scroll { padding-block: 2px 4px; }
+}
