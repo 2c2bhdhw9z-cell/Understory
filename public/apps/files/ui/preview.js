@@ -103,6 +103,8 @@ export function FileContent({ ctx, file, onDimensions }) {
     return html`<div class="files-audio"><${Icon} name="music" size=${40} /><audio key=${url} controls preload="metadata" src=${url} aria-label=${`Play ${file.name}`}></audio></div>`;
   }
   if (kind === 'video') return html`<video key=${url} class="files-video" controls preload="metadata" src=${url} aria-label=${`Play ${file.name}`}></video>`;
+  // A .sheet is stored as data only Sheets can lay out; its raw text would mean nothing to a reader.
+  if (/\.sheet$/i.test(file.name)) return html`<div class="files-noprev"><${Icon} name=${iconFor(file)} size=${56} /><p class="muted">Open this spreadsheet to see it in Sheets.</p></div>`;
   if (isTextual(file)) return html`<${TextContent} key=${file.id} ctx=${ctx} file=${file} />`;
   if (kind === 'archive') return html`<${ArchiveContent} key=${file.id} ctx=${ctx} file=${file} />`;
   return html`<div class="files-noprev"><${Icon} name=${iconFor(file)} size=${56} /><p class="muted">No preview for ${kindLabel(file).toLowerCase()}s.</p></div>`;
