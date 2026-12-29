@@ -172,7 +172,8 @@ function Editor({ ctx, initialPath, onClose }) {
   const pathRef = useRef(initialPath);
   const fileId = useRef(null);
   const goneRef = useRef(false);
-  const saved = useRef('');
+  const saved = useRef([]); // the last few texts this window wrote or read: never "changes from elsewhere"
+  const writing = useRef(0);
   const past = useRef([]);
   const future = useRef([]);
   const lastTag = useRef(null);
@@ -186,9 +187,11 @@ function Editor({ ctx, initialPath, onClose }) {
   const saver = useAutosave(ctx, async (d) => {
     if (goneRef.current) return;
     const text = serialize(d);
-    saved.current = text;
-    await ctx.fs.write(pathRef.current, text);
+    remember(text);
+    writing.current++;
+    try { await ctx.fs.write(pathRef.current, text); } finally { writing.current--; }
   }, 500);
+  const remember = (text) => { saved.current = [...saved.current.slice(-7), text]; };
 
   // Buttons that disable themselves, menus and toasts drop the keyboard on the page body; shortcuts must keep working.
   const refocus = () => setTimeout(() => {
@@ -207,7 +210,7 @@ function Editor({ ctx, initialPath, onClose }) {
     try {
       const [info, text] = await Promise.all([ctx.fs.stat(pathRef.current), ctx.fs.readText(pathRef.current)]);
       fileId.current = info.id;
-      saved.current = text;
+      remember(text);
       show(parseDeck(text), curRef.current);
     } catch (e) {
       setError(e.status === 404 ? 'This deck is no longer there.' : e instanceof SyntaxError ? 'This file is not a slide deck.' : e.message);
@@ -222,10 +225,11 @@ function Editor({ ctx, initialPath, onClose }) {
       setGone(false);
       if (file.path && file.path !== pathRef.current) { pathRef.current = file.path; setPath(file.path); ctx.remember({ path: file.path }); }
       // Changed elsewhere (another tab, Terminal…): take the new content unless something here is unsaved.
-      if ((action === 'update' || action === 'restore') && !saver.dirty) {
+      const busy = () => saver.dirty || writing.current > 0;
+      if ((action === 'update' || action === 'restore') && !busy()) {
         const text = await ctx.fs.readText(pathRef.current).catch(() => null);
-        if (text !== null && text !== saved.current && !saver.dirty) {
-          try { const d = parseDeck(text); saved.current = text; past.current = []; future.current = []; show(d, curRef.current); } catch {}
+        if (text !== null && !saved.current.includes(text) && !busy()) {
+          try { const d = parseDeck(text); remember(text); past.current = []; future.current = []; show(d, curRef.current); } catch {}
         }
       }
     });

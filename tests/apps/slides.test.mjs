@@ -291,6 +291,9 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Back to your decks' }).click();
   await win.getByRole('button', { name: 'Open Edge', exact: true }).click();
   await win.locator('.slides-thumb').first().waitFor();
+  // changed elsewhere: the editor takes it, unless something here is unsaved
+  await page.evaluate(async () => { const { fs } = await import('/core/data.js'); const d = JSON.parse(await fs.readText('/Documents/Edge.deck')); d.slides[0].title = 'Changed outside'; await fs.write('/Documents/Edge.deck', JSON.stringify(d)); });
+  await expectText(win.locator('.slides-thumb').first(), 'Changed outside');
   await page.evaluate(async () => { const { fs } = await import('/core/data.js'); await fs.move('/Documents/Edge.deck', '/Documents/Moved.deck'); });
   await until(async () => (await win.getByLabel('Deck name').inputValue()) === 'Moved', 'follows rename');
   await page.evaluate(async () => { const { fs } = await import('/core/data.js'); await fs.trash('/Documents/Moved.deck'); });
