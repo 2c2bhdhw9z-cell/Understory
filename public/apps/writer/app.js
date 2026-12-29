@@ -143,6 +143,20 @@ function Writer({ ctx }) {
   // One document change at a time, so two quick clicks cannot mix files up.
   const open = (path) => (opening.current = opening.current.then(() => load(path)).catch((e) => ctx.toast(e.message)));
 
+  async function bringBack() {
+    const d = docRef.current;
+    try {
+      await ctx.fs.restore(d.id);
+    } catch {
+      // Deleted for good: write what is on screen back to the same place.
+      try { d.id = (await ctx.fs.write(d.path, wrapDocument(edRef.current.el.innerHTML, metaRef.current))).id; } catch (e) { ctx.toast('Could not save: ' + e.message); return; }
+    }
+    d.gone = false;
+    setGone(false);
+    lastSaved.current = '';
+    touched();
+  }
+
   async function home() {
     await saver.flush();
     docRef.current = null;
@@ -352,6 +366,7 @@ function Writer({ ctx }) {
   // ---------------------------------------------------------------- view
 
   function setFocus(on) {
+    if (on) edRef.current.focus(); // before the toolbar hides, so the keyboard stays in the window
     setFocusMode((was) => {
       if (was === on) return was;
       const maximized = ctx.window.el.classList.contains('maximized');
@@ -359,7 +374,6 @@ function Writer({ ctx }) {
       if (!on && handlers.current.restoreSize && maximized) { ctx.window.maximize(); handlers.current.restoreSize = false; }
       return on;
     });
-    if (on) setTimeout(() => edRef.current.focus(), 30);
   }
 
   const go = (node) => {
@@ -538,7 +552,7 @@ function Writer({ ctx }) {
     ${doc && ed && !preview && html`<${FormatBar} ctx=${ctx} ed=${ed} ui=${ui} meta=${meta} onLink=${linkDialog} onImage=${imageMenu} onTable=${tableDialog} />`}
     ${doc && !preview && find > 0 && html`<${FindBar} key=${doc.path} ctx=${ctx} ed=${ed} tick=${tick} focusKey=${find} onClose=${() => { setFind(0); edRef.current.focus(); }} />`}
     ${doc && gone && html`<div class="writer-banner" role="alert"><${Icon} name="alert-triangle" size=${16} /><span class="grow">This document was moved to the Trash. Changes are not being saved.</span>
-      <${Button} small onClick=${async () => { await ctx.fs.restore(docRef.current.id); docRef.current.gone = false; setGone(false); touched(); }}>Restore it<//></div>`}
+      <${Button} small onClick=${bringBack}>Restore it<//></div>`}
     ${preview && html`<div class="writer-banner"><${Icon} name="history" size=${16} /><span class="grow">Version from ${fmt.dateTime(preview.at)} (read only)</span>
       <${Button} small variant="primary" onClick=${restoreVersion}>Restore this version<//><${Button} small onClick=${() => setPreview(null)}>Back to current<//></div>`}
     ${!doc && html`<${StartScreen} ctx=${ctx} onNew=${create} onOpen=${open} onBrowse=${browse} onImport=${importMenu} />`}

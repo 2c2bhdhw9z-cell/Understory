@@ -342,6 +342,33 @@ await withOS(async (os) => {
   await menu('Larger document text');
   await saved(three, /data-font="Fraunces" data-size="13"/, 'whole document font and size');
 
+  // ---- keyboard: keep a version, focus mode, new document; a purged file can be written back
+  await body.locator('p').last().click();
+  await btn('Version history').click();
+  const versions = win.locator('.writer-version');
+  await sleep(300);
+  const before = await versions.count();
+  await body.locator('p').last().click();
+  await press('Control+s');
+  await until(async () => (await versions.count()) === before + 1, 'Ctrl+S keeps a version');
+  await btn('Version history').click();
+  await press('Control+Shift+F'); await btn('Exit focus (Esc)').waitFor(); await press('Control+Shift+F'); await win.locator('.writer-format').waitFor();
+  await press('Control+Alt+n');
+  await until(async () => (await win.getByLabel('Document name').inputValue()) === 'Untitled 4', 'Ctrl+Alt+N');
+  await sleep(200); await type('phoenix');
+  await saved('/Documents/Untitled 4.page', /phoenix/);
+  const gone = await os.api('POST', '/api/fs/trash', { path: '/Documents/Untitled 4.page' });
+  await os.api('POST', '/api/fs/purge', { id: gone.data.id });
+  await expectText(win.getByRole('alert'), 'moved to the Trash');
+  await btn('Restore it').click();
+  await saved('/Documents/Untitled 4.page', /phoenix/, 'purged file written back');
+  await btn('All documents').click();
+  await win.locator('.list-item', { hasText: 'Untitled 4' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Move to Trash' }).click();
+  await until(async () => (await win.locator('.list-item', { hasText: 'Untitled 4' }).count()) === 0, 'gone from the list');
+  await page.getByRole('button', { name: 'Undo', exact: true }).last().click();
+  await win.locator('.list-item', { hasText: 'Untitled 4' }).waitFor();
+
   // ---- a .page file opens in Writer from Files
   const files = await os.open('files', { path: '/Documents' });
   await files.getByText('Report.page', { exact: true }).first().dblclick();
