@@ -1,0 +1,55 @@
+.terminal { background: var(--bg); color: var(--text); }
+
+/* tab bar */
+.terminal-bar { display: flex; align-items: center; gap: 2px; padding: 4px 6px; flex: none; background: var(--surface-2); border-bottom: 1px solid var(--border); }
+.terminal-tabs { display: flex; align-items: center; gap: 3px; min-width: 0; overflow-x: auto; scrollbar-width: none; }
+.terminal-tab { display: flex; align-items: center; flex: 0 1 auto; min-width: 54px; max-width: 180px; border: 1px solid transparent; border-radius: var(--radius-s); }
+.terminal-tab.active { background: var(--bg); border-color: var(--border); }
+.terminal-tab [role='tab'] { flex: 1; min-width: 0; border: 0; background: transparent; color: var(--text-2); font: 500 12px var(--font-ui); padding: 5px 10px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.terminal-tab.active [role='tab'] { color: var(--text); font-weight: 700; }
+.terminal-tab .iconbtn { width: 20px; height: 20px; margin-right: 3px; }
+.terminal-bar .terminal-size { font: 700 12px var(--font-ui); }
+
+/* screens: one per tab, stacked, so each keeps its scroll position */
+.terminal-body { flex: 1; min-height: 0; position: relative; }
+.terminal-scroll { position: absolute; inset: 0; overflow: hidden auto; padding: 10px 12px 14px; font: var(--terminal-size, 14px)/1.45 var(--font-mono); font-variant-ligatures: none; cursor: text; outline: none; visibility: hidden; }
+.terminal-scroll.active { visibility: visible; }
+.terminal-scroll:focus-visible { outline: none; }
+.terminal-cmd, .terminal-out, .terminal-err, .terminal-note { white-space: pre-wrap; overflow-wrap: anywhere; tab-size: 8; }
+.terminal-err { color: var(--danger); }
+.terminal-note { color: var(--warning); }
+
+/* prompt and input */
+.terminal-prompt { white-space: pre; }
+.terminal-user { color: var(--accent-ink); font-weight: 700; }
+.terminal-path { color: var(--info); font-weight: 700; }
+.terminal-inputline { display: flex; align-items: baseline; gap: 1ch; flex-wrap: wrap; }
+.terminal-inputline .terminal-prompt { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.terminal-input { flex: 1; min-width: 12ch; border: 0; outline: 0; background: transparent; color: var(--text); font: inherit; padding: 0; caret-color: var(--accent-ink); }
+.terminal-input:focus-visible { outline: none; }
+.terminal-inputline.busy .terminal-prompt { display: none; }
+.terminal-inputline.busy::before { content: '…'; color: var(--muted); animation: terminal-wait 1s ease-in-out infinite alternate; }
+@keyframes terminal-wait { from { opacity: 0.3; } }
+.terminal-choices { display: flex; flex-wrap: wrap; column-gap: 2ch; color: var(--text-2); }
+
+/* clickable output */
+.terminal-link { display: inline; font: inherit; color: inherit; background: none; border: 0; padding: 0; margin: 0; cursor: pointer; text-align: left; white-space: pre-wrap; overflow-wrap: anywhere; user-select: text; border-radius: 3px; }
+.terminal-link:hover { text-decoration: underline; text-underline-offset: 3px; }
+.terminal-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, var(--cell)), 1fr)); column-gap: 1ch; }
+.terminal-grid > div { min-width: 0; }
+.terminal-dir { color: var(--info); font-weight: 700; }
+.terminal-exec { color: var(--success); font-weight: 700; }
+.terminal-image { color: var(--accent-ink); }
+.terminal-hidden, .terminal-muted { color: var(--muted); }
+.terminal-head, .terminal-key { color: var(--accent-ink); font-weight: 700; }
+.terminal-command { color: var(--accent-ink); }
+.terminal-item { text-decoration: underline dotted; text-underline-offset: 3px; }
+.terminal-example, .terminal-file { color: var(--info); }
+.terminal-match { color: var(--warning); font-weight: 700; }
+.terminal-lineno { color: var(--success); }
+.terminal-late { color: var(--danger); }
+.terminal-today { background: var(--accent); color: var(--on-accent); font-weight: 700; border-radius: 2px; }
+.terminal-swatch { background: currentColor; border-radius: 50%; }
+.terminal-cap { color: var(--accent-ink); font-weight: 700; }
+.terminal-stem { color: var(--text-2); }
+.terminal-ground { color: var(--success); }

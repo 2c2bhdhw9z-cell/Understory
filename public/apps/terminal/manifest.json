@@ -1,0 +1,11 @@
+{
+  "name": "Terminal",
+  "description": "A shell for your files, with pipes, scripts and tabs",
+  "category": "System",
+  "order": 6,
+  "icon": "icon.svg",
+  "window": { "width": 860, "height": 540, "minWidth": 420, "minHeight": 260 },
+  "single": true,
+  "opens": [".sh"],
+  "openPriority": 40
+}
