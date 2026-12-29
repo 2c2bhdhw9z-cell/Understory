@@ -95,3 +95,8 @@
 .sheets-card .icon { color: var(--accent-ink); }
 .sheets-files { display: flex; flex-direction: column; gap: 2px; }
 .sheets-files .list-item { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; }
+/* Narrow: a deliberate second row starting at the number format, never a stray button. */
+@container (max-width: 720px) {
+  .sheets-toolbar::after { content: ''; flex-basis: 100%; order: 1; }
+  .sheets-toolbar .sheets-format, .sheets-toolbar .sheets-format ~ * { order: 2; }
+}
