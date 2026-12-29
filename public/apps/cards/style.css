@@ -73,5 +73,7 @@
   .cards-table th:nth-child(3) { width: 90px; }
   .cards-page { padding: 12px; }
   .cards-study { padding: 10px; }
+  .cards-studyhead strong { flex-basis: 100%; }
+  .cards-studyhead { gap: 6px; }
   .cards .cards-rate { min-width: 70px; flex: 1; }
 }
