@@ -30,6 +30,18 @@ await withOS(async (os) => {
   const notes = page.locator('.window[data-app="notes"]');
   await notes.waitFor();
   await until(async () => (await contents(notes)).includes('Green all winter.'), 'the note to open');
+
+  // Plants grow under windows, never over them.
+  await notes.getByRole('button', { name: 'Maximize', exact: true }).click();
+  await until(() => page.evaluate(() => {
+    const win = document.querySelector('.window[data-app="notes"]').getBoundingClientRect();
+    const covered = [...document.querySelectorAll('.garden-plant')]
+      .map((p) => p.getBoundingClientRect())
+      .map((r) => [r.x + r.width / 2, r.y + r.height / 2])
+      .filter(([x, y]) => x < win.right && y < win.bottom);
+    return covered.length > 0 && covered.every(([x, y]) => document.elementFromPoint(x, y).closest('.window'));
+  }), 'the window to cover the plants', 2000);
+
   await notes.getByRole('button', { name: 'Close', exact: true }).click();
   await notes.waitFor({ state: 'detached' });
 

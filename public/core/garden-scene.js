@@ -548,8 +548,19 @@ export function paintScene(c, W, H, { seed, phase, theme, weather }) {
     s.fillStyle = alpha(p.haze, 0.85);
     for (let x = -40; x < W + 40; x += rh.between(26, 54)) {
       const tall = H * rh.between(0.04, 0.15);
+      const wide = rh.between(30, 62);
+      const y = H * 0.63 - tall * 0.35;
       s.beginPath();
-      s.ellipse(x, H * 0.63 - tall * 0.35, rh.between(30, 62), tall, 0, 0, TAU);
+      s.ellipse(x, y, wide * 0.8, tall * 0.8, 0, 0, TAU);
+      // Leaf clumps around the top, so the far trees have ragged crowns rather than domes.
+      for (let i = 0; i <= 8; i++) {
+        const a = Math.PI * (1 + i / 8);
+        const radius = wide * rh.between(0.2, 0.42);
+        const cx = x + Math.cos(a) * wide * 0.68;
+        const cy = y + Math.sin(a) * tall * rh.between(0.62, 0.9);
+        s.moveTo(cx + radius, cy);
+        s.arc(cx, cy, radius, 0, TAU);
+      }
       s.fill();
     }
   });
@@ -600,6 +611,8 @@ export function paintScene(c, W, H, { seed, phase, theme, weather }) {
   const great = [[W * 0.052, 60 * bigness, 1], [W * 0.962, 70 * bigness, -1]];
 
   // Ground: three rolling bands, far to near.
+  // Shadowed hollows are faint on light ground and cool on snow, where black would look like soot.
+  const hollow = snow ? 'rgba(110,140,170,.14)' : `rgba(0,0,0,${theme === 'dark' ? 0.14 : 0.06})`;
   const back = ridge(c, r('ridge-back'), W, H, H * 0.655, H * 0.02, p.ridges[0]);
   if (snow) drift(c, r('drift-back'), W, H, back, 7, theme);
   const rd = r('detail-back');
@@ -608,6 +621,17 @@ export function paintScene(c, W, H, { seed, phase, theme, weather }) {
     const x = rd() * W;
     clump(c, rd, x, back(x) + 10, rd.between(28, 62), p.fern.map((f) => mix(f, p.haze, 0.4)), { fronds: 5 });
   }
+  // Dapples and small tufts, so the far bank is not a bare slope on tall screens.
+  const rb = r('bank');
+  soft(c, W, H, { res: 0.25, blur: 8 }, (s) => {
+    for (let i = 0; i < W / 90; i++) {
+      const x = rb() * W;
+      s.fillStyle = i % 2 ? alpha(mix(p.moss[1], p.haze, 0.3), 0.3) : hollow;
+      blob(s, rb, x, back(x) + rb.between(22, H * 0.09), rb.between(40, 130), rb.between(5, 13), 9, 0.4);
+      s.fill();
+    }
+  });
+  for (let x = rb.between(0, 80); x < W; x += rb.between(50, 150)) grass(c, rb, x, back(x) + rb.between(22, H * 0.085), rb.between(6, 12), alpha(mix(rb.pick(p.moss), p.haze, 0.3), 0.75));
 
   const mid = ridge(c, r('ridge-mid'), W, H, H * 0.755, H * 0.026, p.ridges[1]);
   if (snow) drift(c, r('drift-mid'), W, H, mid, 12, theme);
@@ -650,7 +674,7 @@ export function paintScene(c, W, H, { seed, phase, theme, weather }) {
     for (let i = 0; i < W / 85; i++) {
       const x = rs() * W;
       const y = mid(x) + rs.between(10, H * 0.22);
-      s.fillStyle = i % 3 ? alpha(soil, rs.between(0.25, 0.6)) : 'rgba(0,0,0,.18)';
+      s.fillStyle = i % 3 ? alpha(soil, rs.between(0.25, 0.6)) : hollow;
       blob(s, rs, x, y, rs.between(30, 110), rs.between(7, 20), 9, 0.4);
       s.fill();
     }

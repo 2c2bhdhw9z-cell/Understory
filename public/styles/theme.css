@@ -6,7 +6,8 @@
 .forest-moving { pointer-events: none; }
 
 /* ------------------------------------------------------------ the Garden */
-.garden { position: absolute; inset: 0; pointer-events: none; }
+/* isolate: the plants' own z-order must never lift them above windows. */
+.garden { position: absolute; inset: 0; pointer-events: none; isolation: isolate; }
 .garden-plant { position: absolute; margin: 0; padding: 0; border: 0; background: transparent; color: var(--text); font: inherit; cursor: pointer; pointer-events: auto; border-radius: 40% 40% 18px 18px; transition: transform 0.18s; }
 .garden-plant[hidden] { display: none; }
 .garden-plant:hover, .garden-plant:focus-visible { z-index: 6000 !important; transform: translateY(-4px); }
