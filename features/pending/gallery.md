@@ -16,3 +16,4 @@
 - Download: press the download arrow in the viewer to save the picture to your computer.
 - Move to folder: right-click a thumbnail (or open Info) and pick "Move to folder", choose a folder and press Choose.
 - Thumbnail size: press S, M or L at the top to change how large the thumbnails are.
+- Viewer menu: right-click an open picture for favourite, slideshow, Edit in Sketch, Rename, Move to folder and Move to Trash.

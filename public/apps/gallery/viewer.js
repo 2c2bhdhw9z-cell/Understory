@@ -289,7 +289,20 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
       <${Button} small variant="primary" icon="save" disabled=${busy} onClick=${saveCopy}>Save a copy<//>
     </div>`}
     <div class="gallery-body">
-      <div class="gallery-stage" ref=${stageRef} tabindex="0" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
+      <div class="gallery-stage" ref=${stageRef} tabindex="0" onContextMenu=${(e) => {
+        e.preventDefault();
+        if (cropping) return;
+        ctx.contextMenu(e, [
+          { label: item.starred ? 'Remove from favourites' : 'Add to favourites', icon: 'star', onClick: () => onFavourite(item) },
+          { label: 'Start slideshow', icon: 'play', onClick: startShow },
+          { label: 'Fit to window', icon: 'maximize-2', onClick: () => setZoom(null) },
+          { label: 'Edit in Sketch', icon: 'brush', onClick: () => leave((target = item) => ctx.openApp('sketch', { path: target.path })) },
+          { label: 'Rename', icon: 'pencil', onClick: () => onRename(item) },
+          { label: 'Move to folder…', icon: 'folder', onClick: () => onMove(item) },
+          'separator',
+          { label: 'Move to Trash', icon: 'trash-2', danger: true, onClick: () => onTrash(item) },
+        ]);
+      }} onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
         onDblClick=${(e) => { if (cropping || show || e.target.closest('button')) return; if (zoom) setZoom(null); else { const r = stageRef.current.getBoundingClientRect(); zoomBy(Math.max(2, 1 / z), e.clientX - r.left, e.clientY - r.top); } }}>
         ${!img && html`<div class="gallery-loading muted">Loading…</div>`}
         ${img && (useCanvas
