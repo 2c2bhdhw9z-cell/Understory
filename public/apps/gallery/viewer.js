@@ -176,7 +176,7 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
     const rect = stageRef.current.getBoundingClientRect();
     return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2 - rect.left, y: (a.y + b.y) / 2 - rect.top };
   };
-  const touchDown = (e) => {
+  const touchDown = (e, onControl) => {
     if (e.isPrimary) fingers.current.clear();
     fingers.current.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (fingers.current.size === 2) {
@@ -186,6 +186,7 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
       pinch.current = { ...between(), z, ox: stage.w / 2 + (zoom?.x || 0), oy: stage.h / 2 + (zoom?.y || 0), last: z };
       return true;
     }
+    if (onControl) return true; // one finger on a button is just a press
     if (show || !zoom || zoom.z <= fitZ * 1.02) {
       swipe.current = { id: e.pointerId, x: e.clientX, y: e.clientY };
       return true;
@@ -194,11 +195,13 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
   };
 
   const down = (e) => {
-    if (e.button !== 0 || e.target.closest('button, .gallery-slidebar')) return;
+    const onControl = !!e.target.closest('button, .gallery-slidebar');
+    // A pinch may start with a finger on an arrow, so fingers are counted before buttons are left alone.
+    const handled = e.pointerType === 'touch' && !cropping && touchDown(e, onControl);
+    if (e.button !== 0 || onControl) return;
     e.preventDefault();
     stageRef.current.focus({ preventScroll: true });
-    if (e.pointerType === 'touch' && !cropping && touchDown(e)) return;
-    if (show) return;
+    if (handled || show) return;
     const rect = stageRef.current.getBoundingClientRect();
     const p = { x: (e.clientX - rect.left - left) / z, y: (e.clientY - rect.top - top) / z };
     if (cropping) {
