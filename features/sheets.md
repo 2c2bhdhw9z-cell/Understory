@@ -1,0 +1,33 @@
+## Sheets
+
+- Workbooks are files: open Sheets and press "Blank workbook"; "Untitled.sheet" appears in your Documents folder and saves itself as you work.
+- Type into cells: click a cell and type; Enter goes down, Tab goes right and the arrow keys move.
+- Edit in place: press F2 or double-click a cell; Escape cancels only that edit.
+- Formula bar: click a cell to see its formula in the bar at the top, change it there and press Enter.
+- Live formulas: type =SUM(B2:B3) into another cell and press Enter; change B2 and the total follows.
+- Point while writing a formula: type =SUM( then drag across cells, or pick them with the arrow keys (Shift stretches), and press Enter.
+- Functions with name suggestions: start typing =av in a cell and click AVERAGE; SUM, IF, ROUND, MEDIAN, SUMIF, COUNTIF, VLOOKUP, TODAY and more work.
+- Clear error codes: type =1/0, =nope(2) or a formula that uses its own cell to get #DIV/0!, #NAME? or #CIRC!.
+- Copy and paste formulas: press Ctrl+C on a formula, click another cell and press Ctrl+V; relative references move with it.
+- Cut and move: select cells, press Ctrl+X, click elsewhere and press Ctrl+V; formulas that used them follow to the new place.
+- Fill a whole range: select cells with Shift+arrows, type =B1*2 and press Ctrl+Enter.
+- Fill series: select 1 and 2 and drag the small corner square down to get 3, 4, 5; "Item 1", Jan, weekdays and dates continue too, and double-clicking the square fills beside a filled column.
+- Select ranges: drag, Shift+click or use Shift+arrows; click a column letter, a row number or the top-left corner to select all of it.
+- Selection totals: drag across numbers and read Sum, Average and Count at the bottom right.
+- Undo and redo: press Ctrl+Z and Ctrl+Y or the two curved arrows in the toolbar.
+- Sheet tabs: press + at the bottom to add a sheet, double-click a tab to rename it and right-click it to duplicate or delete.
+- Formulas across sheets: rename a tab to Budget, then on another tab =Budget!B2 reads its cell B2.
+- Insert and delete rows or columns: right-click a row number or column letter (or press "Rows & columns"); formulas adjust.
+- Column width: drag the right edge of a column letter, or double-click that edge to fit the contents.
+- Cell styling: select cells and use B, I, the three align buttons, "Text colour" and "Fill colour".
+- Number formats: pick Dollar, Euro, Percent, Date and so on in the format list, then use .0− and .0+ for decimal places.
+- Dates, percentages and money: type 2026-12-30, 25% or $5 and calculate with them; =SUM of $5 and $10 shows $15.00 and =TODAY() shows today.
+- Sort a table: click a cell in it and press the "Sort A to Z" or "Sort Z to A" toolbar button; headings and totals stay put.
+- Charts: select labels and numbers, press "Chart" and pick Bar, Line or Pie; it redraws as cells change and can be dragged, resized and renamed (double-click its title), and it is saved in the file.
+- Find and replace: press Ctrl+F, type a word and step through matches with Enter, or fill "Replace with" and press "Replace all".
+- Budget and gradebook templates: press "Budget" or "Gradebook" on the Sheets start screen (or "New budget"/"New gradebook" under File) for a working table with formulas and a chart.
+- CSV files: double-click a .csv in Files to edit it in place; under File you can import a CSV from this computer, download as CSV or export to your files.
+- Paste from other programs: copy a table elsewhere, click a cell and press Ctrl+V to get one cell per value.
+- Save as and Open: File → "Save as…" makes a copy under a new name; File → "Open…" picks any .sheet or .csv.
+- Nothing lost on reload: type into a cell and reload the page without pressing Enter; the text is still there.
+- Follows Files: rename the open workbook in Files and Sheets keeps saving under the new name; move it to the Trash and a banner offers "Restore".

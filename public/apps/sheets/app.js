@@ -147,8 +147,8 @@ function FindBar({ ctl }) {
     <div class="row">
       <input class="input grow" aria-label="Replace with" placeholder="Replace with" value=${S.find.with} onInput=${(e) => { S.find.with = e.target.value; ctl.redraw(); }}
         onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); ctl.replace(false); } }} />
-      <${Button} small disabled=${at < 0} onClick=${() => ctl.replace(false)}>Replace<//>
-      <${Button} small disabled=${!list.length} onClick=${() => ctl.replace(true)}>Replace all<//>
+      <${Button} small disabled=${at < 0} onClick=${() => { ctl.replace(false); if (!ctl.matches().length) ctl.focusGrid(); }}>Replace<//>
+      <${Button} small disabled=${!list.length} onClick=${() => { ctl.replace(true); ctl.focusGrid(); }}>Replace all<//>
     </div>
   </div>`;
 }
