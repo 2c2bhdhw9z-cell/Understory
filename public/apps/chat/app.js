@@ -41,7 +41,7 @@ function Chat({ ctx }) {
   live.current = { rid, chat, query };
 
   const fail = (e) => ctx.toast(e.message);
-  const looking = () => ctx.window.isFocused() && document.visibilityState === 'visible' && !live.current.query;
+  const looking = () => ctx.window.isFocused() && document.visibilityState === 'visible' && !document.body.classList.contains('locked') && !live.current.query;
 
   const refresh = () => ctx.api.get('/api/chat').then(setData).catch(() => {});
   const soonTimer = useRef();
@@ -135,7 +135,7 @@ function Chat({ ctx }) {
       }
       if (on) markRead();
       setTyping((t) => (Object.values(t).some((until) => until < now) ? Object.fromEntries(Object.entries(t).filter(([, until]) => until >= now)) : t));
-      if (now - polledAt > 6000) { polledAt = now; refresh(); load(); } // presence, and anything missed while offline
+      if (now - polledAt > 6000 && !document.body.classList.contains('locked')) { polledAt = now; refresh(); load(); } // presence, and anything missed while offline
     }, 1000);
     const args = (a) => {
       if (a?.room) go(a.room);
@@ -203,8 +203,7 @@ function Chat({ ctx }) {
     try {
       const url = `/api/chat/rooms/${room}/messages`;
       const m = editId ? await ctx.api.patch(`${url}/${editId}`, { text }) : await ctx.api.post(url, { text, replyTo: reply?.id });
-      if (editId) setEditing(null);
-      else { setReply(null); stick.current = true; }
+      if (!editId) { setReply((now) => (now === reply ? null : now)); stick.current = true; }
       setChat((c) => (c && c.room === room ? { ...c, messages: upsert(c.messages, m) } : c));
       soon();
       return true;

@@ -24,8 +24,8 @@ const EMPTY = {
 function safeBody(text) {
   const box = document.createElement('template');
   box.innerHTML = DOMPurify.sanitize(marked.parse(String(text || ''), { gfm: true, breaks: true }), {
-    FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'option', 'video', 'audio', 'source', 'svg', 'math', 'dialog', 'map', 'area'],
-    FORBID_ATTR: ['style', 'class', 'id', 'name', 'background', 'srcset', 'poster'],
+    FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'option', 'video', 'audio', 'source', 'iframe', 'svg', 'math', 'dialog', 'map', 'area'],
+    FORBID_ATTR: ['style', 'class', 'id', 'name', 'background', 'srcset', 'poster', 'autofocus', 'popover', 'popovertarget'],
   });
   for (const a of box.content.querySelectorAll('a')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
   for (const img of box.content.querySelectorAll('img')) {

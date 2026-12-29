@@ -107,9 +107,13 @@ export function Composer({ ctx, rid, label, editing, people, reply, replyName, o
     const value = text;
     if (!value.trim()) return;
     const edit = editing?.id;
-    if (!edit) { setText(''); keep(''); toldAt.current = 0; }
+    // The box is free again at once, so nothing typed while this is on its way gets overwritten.
+    if (edit) onCancelEdit();
+    else { setText(''); keep(''); toldAt.current = 0; }
     queue.current = queue.current.then(() => onSend(value, edit)).then((ok) => {
-      if (!ok && !edit) { setText((now) => now || value); keep(value); }
+      if (ok) return;
+      setText((now) => now || value);
+      if (!edit) keep(value);
     });
   };
   const insert = (emoji) => {

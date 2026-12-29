@@ -82,10 +82,12 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
       const messages = log(r.id);
       const since = s.read[r.id] ?? c.user.createdAt;
       const last = messages.findLast((m) => !m.deleted);
+      // A conversation with a deleted account has no row to open, so it must not count as unread.
+      const orphan = r.type === 'dm' && !r.members.every(userOf);
       return {
         ...r,
         following: r.members.includes(uid),
-        unread: messages.filter((m) => m.createdAt > since && m.from !== uid && !m.deleted).length,
+        unread: orphan ? 0 : messages.filter((m) => m.createdAt > since && m.from !== uid && !m.deleted).length,
         lastAt: last?.createdAt || 0,
         last: last ? last.text.slice(0, 80) : '',
       };
