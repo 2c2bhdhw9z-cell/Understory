@@ -25,7 +25,7 @@ On a small touch screen, one app fills the screen at a time. **‹** goes to the
 
    ```sh
    pkg update -y && pkg install -y git nodejs
-   git clone -b mobile https://github.com/2c2bhdhw9z-cell/Understory
+   git clone -b mobile https://github.com/2c2bhdhw9z-cell/Understory.git
    cd Understory && sh start.sh
    ```
 3. Leave Termux running and open http://127.0.0.1:8080 in your browser. Next time: `cd Understory && sh start.sh`.
