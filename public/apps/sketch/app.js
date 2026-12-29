@@ -768,7 +768,8 @@ function Sketch({ ctx }) {
   }, []);
 
   useEffect(() => { ctx.setTitle(S.doc ? `${S.dirty ? '• ' : ''}${S.path ? stem(S.path) : 'Untitled'}` : ''); }, [S.path, S.dirty, !!S.doc]);
-  useLayoutEffect(() => { if (text && textBox.current) sizeBox(textBox.current); }, [text?.x, text?.y, view.z, font.size, font.family]);
+  // A new style (pan, zoom, colour) wipes the measured height, so measure again after every draw.
+  useLayoutEffect(() => { if (S.text && textBox.current) sizeBox(textBox.current); });
   useEffect(repaint);
 
   // ---------------------------------------------------------------- view tree
