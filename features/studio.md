@@ -1,23 +1,24 @@
 ## Studio
+
 - Drum sequencer with 8 synthesised voices: open Studio, on the Drums tab click squares (or hold and drag across them) and press Play.
-- Starter groove: in an empty song press "Load a starter groove", then Play.
-- 16 or 32 steps: press "32 steps", then "Copy bar 1 into it" in the message that appears.
-- Fill, shift or clear a drum row: right-click a drum row and choose for example "on every beat" or "Shift one step later".
+- Starter groove: on the Drums tab of an empty song (press "New" for one) press "Load a starter groove", then Play.
+- 16 or 32 steps: with some hits in the pattern press "32 steps", then "Copy bar 1 into it" in the message that appears.
+- Fill, shift or clear a drum row: right-click a drum row and choose for example "Kick: on every beat" or "Shift one step later".
 - Accented and soft hits: right-click a lit drum square and choose "Accent this hit" or "Soften this hit".
-- Move a melody by an octave: right-click a pattern letter and choose "Melody of A up an octave".
 - Melody grid: open the Melody tab and click a square to place a note, drag right to make it longer, click a note to delete it.
 - Note menu: right-click a note for Longer, Shorter, Up, Down and Delete note.
+- Move a melody by an octave: right-click the letter of a pattern that has notes, for example A, and choose "Melody of A up an octave".
 - Scale lock: on the Melody tab choose a Key and scale, then switch "Scale lock" off to see every semitone and on to see only the scale.
-- Playing with the computer keyboard: press A S D F G H J K L (Q to P an octave up), Z and X change octave, 1 to 8 play the drums, Space plays or stops.
-- On-screen keys and drum pads: click or slide across the keys at the bottom of the window.
-- Record what you play: press "Record", play keys or number keys, and they appear in the pattern.
+- Playing with the computer keyboard: press A S D F G H J K L (Q to P an octave up while "Scale lock" is on), Z and X change octave, 1 to 8 play the drums, Space plays or stops.
+- On-screen keys and drum pads: click or slide across the keys at the bottom of the window, or click the drum pads above them.
+- Record what you play: press "Record", play keys or number keys, and they appear in the pattern you are looking at.
 - Metronome: press the stopwatch button next to Record, then Play.
 - Synth presets and sound design: on the Sound tab pick a preset, change the wave, envelope, filter cutoff or resonance, and press "Test sound".
-- Delay and reverb: on the Sound tab move "Delay mix", "Feedback", the delay Time, "Reverb mix" and "Room size".
+- Delay and reverb: on the Sound tab move "Delay mix", "Feedback", the delay Time, "Reverb mix" and "Room size", then press "Test sound".
 - Tempo, tap tempo and swing: type in Tempo, press "Tap" in time, or move the Swing slider.
 - Per-track volume, mute and solo: use M, S and the slider beside each drum, and the same beside the sound name on the Melody tab.
-- Patterns A to D: switch with the A to D buttons, copy and paste with the two buttons beside them, or right-click a letter to copy it into another.
-- Song arrangement: on the Arrange tab add patterns, move or remove them, then choose "Play song".
+- Patterns A to D: switch with the A to D buttons, use the "Copy pattern" and "Paste over this pattern" buttons, or right-click a letter to copy it into another.
+- Song arrangement: on the Arrange tab add patterns, move or remove them, then press "Play the whole song".
 - Undo and redo: press Ctrl+Z and Ctrl+Shift+Z, or the arrows in the toolbar.
 - Forest ambience: on the Forest tab switch "Forest ambience" on and set Rain, Birds and Wind.
 - Save and open songs: press "Save", name the song, keep editing (it saves itself), and reopen it with "Open" or by double-clicking the .song file in Files.
