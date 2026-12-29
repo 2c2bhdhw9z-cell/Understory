@@ -165,7 +165,12 @@ export function createWindowManager(layer) {
     const win = {
       id: `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       appId, el, body: el.querySelector('.window-body'), title,
-      rect: clamp(rect ? { ...rect } : { x: Math.max(12, Math.round((a.w - w) / 2) - 80 + offset), y: Math.max(8, Math.round((a.h - h) / 2) - 50 + offset), w, h }),
+      // A new window opens fully above the dock: the cascade never pushes it underneath.
+      rect: clamp(rect ? { ...rect } : {
+        x: Math.max(12, Math.min(Math.round((a.w - w) / 2) - 80 + offset, a.w - w - 12)),
+        y: Math.max(8, Math.min(Math.round((a.h - h) / 2) - 50 + offset, a.h - h - 6)),
+        w, h,
+      }),
       minWidth, minHeight, maximized, snapped, minimized, clearing: CLEARINGS.includes(clearing) ? clearing : current, z: 0,
       closeGuards: new Set(), cleanups: new Set(),
     };
