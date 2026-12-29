@@ -81,7 +81,7 @@ function Sketch({ ctx }) {
   const saver = useAutosave(ctx, async () => {
     if (!S.doc) return;
     await draft.current.save({ doc: snapshot(S.doc), path: S.path, dirty: S.dirty, floating: floatingFlat(), text: S.text });
-  }, 350);
+  }, 200);
 
   // ---------------------------------------------------------------- painting the screen
 
@@ -742,12 +742,13 @@ function Sketch({ ctx }) {
     }
   };
   useEffect(() => {
-    const el = ctx.window.el;
-    const onKey = (e) => keys.current(e);
+    // A button that turns disabled drops the focus to the page; shortcuts must keep working then.
+    const mine = (e) => ctx.window.el.contains(e.target) || (e.target === document.body && ctx.window.isFocused() && !document.querySelector('.modal-back, .menu'));
+    const onKey = (e) => { if (mine(e)) keys.current(e); };
     const onUp = (e) => { if (e.key === ' ') S.space = false; };
-    el.addEventListener('keydown', onKey);
-    el.addEventListener('keyup', onUp);
-    return () => { el.removeEventListener('keydown', onKey); el.removeEventListener('keyup', onUp); };
+    document.addEventListener('keydown', onKey);
+    document.addEventListener('keyup', onUp);
+    return () => { document.removeEventListener('keydown', onKey); document.removeEventListener('keyup', onUp); };
   }, []);
 
   const pasted = useRef();
