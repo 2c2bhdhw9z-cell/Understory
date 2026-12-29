@@ -168,7 +168,7 @@ export function filePicker({ mode = 'open', title, extensions, defaultName = '',
       <h3>${title || (mode === 'save' ? 'Save as' : mode === 'folder' ? 'Choose a folder' : 'Open a file')}</h3>
       <div class="row">
         <${IconButton} icon="arrow-up" title="Up one folder" disabled=${dir === '/'} onClick=${() => setDir(paths.dirname(dir))} />
-        <span class="grow ellipsis muted">${dir}</span>
+        <span class="grow ellipsis muted">${dir === '/' ? 'Home' : 'Home' + dir.split('/').join(' / ')}</span>
         <button class="btn btn-small" onClick=${async () => {
           const n = await prompt('Folder name', { title: 'New folder', ok: 'Create' });
           if (n) { await fs.mkdir(paths.join(dir, n), { exclusive: true }).catch((e) => toast(e.message)); load(); }
