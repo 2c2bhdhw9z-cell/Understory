@@ -318,9 +318,10 @@ export function createController(ctx, redraw) {
     let v = e.draft;
     if (v.length > 1 && v[0] === '=') v = tidyFormula(v);
     else if (!v.trim()) v = '';
-    const old = M.sheetById(S.book, e.sheet).cells[cellName(e.r, e.c)]?.v || '';
-    if (v !== old) apply(M.setCells(S.book, e.sheet, [{ r: e.r, c: e.c, v }]));
-    else redraw();
+    const old = M.sheetById(S.book, e.sheet).cells[cellName(e.r, e.c)];
+    if (v === (old?.v || '')) return redraw();
+    const fmt = v[0] === '=' && !old?.s?.fmt ? M.inheritedFormat(S.book, e.sheet, v) : null;
+    return apply(M.setCells(S.book, e.sheet, [{ r: e.r, c: e.c, v, s: fmt ? { fmt } : undefined }]));
   }
   function cancel() {
     S.edit = null;

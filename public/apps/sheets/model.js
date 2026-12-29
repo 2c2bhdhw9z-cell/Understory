@@ -230,6 +230,28 @@ export function decimalsFor(value, style, raw, step) {
   return { dec, fmt };
 }
 
+/** Like other spreadsheets, a total of money (or of percentages) starts out shown the same way. */
+export function inheritedFormat(book, sheetId, raw) {
+  const tk = tokenize(raw.slice(1));
+  let ref = null;
+  for (let i = 0; i < tk.length; i++) {
+    const t = tk[i];
+    if (t.t === 'name' && !/^(SUM|AVERAGE|MIN|MAX|MEDIAN|ROUND)$/i.test(t.v)) return null;
+    // Scaling by a plain number keeps the unit; anything else (a ratio, a comparison, text) does not.
+    const scaled = (t.v === '*' && (tk[i - 1]?.t === 'num' || tk[i + 1]?.t === 'num')) || (t.v === '/' && tk[i + 1]?.t === 'num');
+    if (t.t === 'op' && t.v !== '+' && t.v !== '-' && !scaled) return null;
+    if (t.t === 'ref' && !ref) ref = t;
+  }
+  if (!ref) return null;
+  const sheet = ref.sheet === null ? sheetById(book, sheetId) : book.sheets.find((s) => sameName(s.name, ref.sheet));
+  const cell = sheet?.cells[cellName(ref.a.r, ref.a.c)];
+  if (!cell) return null;
+  if (SYMBOL[cell.s?.fmt] || cell.s?.fmt === 'percent') return cell.s.fmt;
+  const typed = cell.v[0] !== '=' && parseNumber(cell.v);
+  if (!typed) return null;
+  return Object.keys(SYMBOL).find((k) => SYMBOL[k] === typed.symbol) || (typed.percent ? 'percent' : null);
+}
+
 // ---------------------------------------------------------------- copy, paste, move
 
 /** A snapshot of a rectangle for the clipboard. `text` is what other programs receive. */
