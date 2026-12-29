@@ -174,7 +174,7 @@ function Ledger({ ctx }) {
     const fresh = entries.filter((e) => !have.some((t) => M.sameEntry(t, e)));
     const known = entries.length - fresh.length;
     if (!fresh.length) return ctx.toast(entries.length ? `All ${entries.length} rows of ${from} are already here.` : `${from} has no rows with a date and an amount.`);
-    const ok = await ctx.confirm(`Add ${fresh.length} ${fresh.length === 1 ? 'transaction' : 'transactions'} from ${from}?${known ? ` ${known} already here will be left out.` : ''}${read.skipped ? ` ${read.skipped} rows have no readable date or amount.` : ''}`, { title: 'Import CSV', ok: 'Import' });
+    const ok = await ctx.confirm(`Add ${fresh.length} ${fresh.length === 1 ? 'transaction' : 'transactions'} from ${from}?${known ? ` ${known} already here will be left out.` : ''}${read.skipped ? ` ${read.skipped} ${read.skipped === 1 ? 'row has' : 'rows have'} no readable date or amount.` : ''}`, { title: 'Import CSV', ok: 'Import' });
     if (!ok) return;
     for (const name of new Set(fresh.map((e) => e.category))) {
       if (name !== 'Transfer' && !categories.some((c) => c.name === name)) await categoryCol.create({ name, kind: fresh.find((e) => e.category === name).amount > 0 ? 'income' : 'expense', color: M.COLORS[(categories.length + name.length) % M.COLORS.length] });

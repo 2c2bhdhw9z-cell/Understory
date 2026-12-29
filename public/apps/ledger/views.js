@@ -92,7 +92,13 @@ function Field({ value, onCommit, label, ...rest }) {
   const [text, setText] = useState(value);
   const active = useRef(false);
   useEffect(() => { if (!active.current) setText(value); }, [value]);
-  const commit = async () => { if (text !== value && (await onCommit(text)) === false) setText(value); };
+  // onCommit answers false to refuse the text, or a string saying how it was stored.
+  const commit = async () => {
+    if (text === value) return;
+    const stored = await onCommit(text);
+    if (stored === false) setText(value);
+    else if (typeof stored === 'string') setText(stored);
+  };
   return html`<input class="input" aria-label=${label} value=${text} onInput=${(e) => setText(e.target.value)} onFocus=${() => { active.current = true; }}
     onBlur=${() => { active.current = false; commit(); }} onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); commit(); } }} ...${rest} />`;
 }
@@ -113,7 +119,7 @@ export function Budgets({ ctx, txs, budgets, categories, month, cash, budgetCol 
       } else if (old) await budgetCol.update(old.id, { limit });
       else await budgetCol.create({ category, limit });
     }).catch((e) => ctx.toast(e.message));
-    return true;
+    return text.trim() && limit ? String(limit) : '';
   };
   return html`<div>
     <h3>Monthly budgets: ${M.monthName(month)}</h3>

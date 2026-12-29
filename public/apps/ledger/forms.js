@@ -34,11 +34,19 @@ export function TxForm({ id, draft, onChange, onSubmit, categories, accounts, pa
   const from = draft.account || accounts[0]?.name || '';
   const set = (patch) => onChange({ ...draft, ...patch });
   const names = withCurrent(categories.filter((c) => c.kind === draft.kind).map((c) => c.name), draft.category);
-  // Picking a payee used before fills in its category and account.
+  // A payee used before fills in its category and account. A choice made by hand is never replaced, and a guess
+  // made on the way ("Uber" while typing "Uber Eats") is taken back when the name goes on to differ.
   const setPayee = (payee) => {
-    const last = !draft.category && history.find((t) => (t.payee || '').toLowerCase() === payee.trim().toLowerCase() && (t.amount > 0) === (draft.kind === 'income'));
-    set(last ? { payee, category: last.category, account: draft.account || last.account } : { payee });
+    const last = history.find((t) => (t.payee || '').toLowerCase() === payee.trim().toLowerCase() && (t.amount > 0) === (draft.kind === 'income'));
+    const patch = { payee, guessed: { ...draft.guessed } };
+    for (const key of ['category', 'account']) {
+      if (draft[key] && !draft.guessed?.[key]) continue;
+      patch[key] = last?.[key] || '';
+      patch.guessed[key] = !!last;
+    }
+    set(patch);
   };
+  const choose = (key, value) => set({ [key]: value, guessed: { ...draft.guessed, [key]: false } });
   const field = (label, control, extra) => html`<label class=${cls('ledger-field', extra)}><span>${label}</span>${control}</label>`;
   return html`<form class="ledger-form" aria-label=${submitLabel} onSubmit=${(e) => { e.preventDefault(); onSubmit(); }}>
     <div class="ledger-field"><span>Type</span><${Segmented} options=${[{ value: 'expense', label: 'Expense' }, { value: 'income', label: 'Income' }, ...(transfers && accounts.length > 1 ? [{ value: 'transfer', label: 'Transfer' }] : [])]} value=${draft.kind} onChange=${(kind) => kind !== draft.kind && set({ kind, category: '' })} /></div>
@@ -46,8 +54,8 @@ export function TxForm({ id, draft, onChange, onSubmit, categories, accounts, pa
     ${field(recurring ? 'Next date' : 'Date', html`<input class="input" type="date" aria-label=${recurring ? 'Next date' : 'Date'} value=${draft.date} onInput=${(e) => set({ date: e.target.value })} />`)}
     ${!moving && field('Payee', html`<input class="input" aria-label="Payee" maxlength="120" list=${id + '-payees'} autocomplete="off" placeholder=${draft.kind === 'income' ? 'Who paid you' : 'Where it went'} value=${draft.payee} onInput=${(e) => setPayee(e.target.value)} />`, 'ledger-grow')}
     <datalist id=${id + '-payees'}>${payees.map((p) => html`<option key=${p} value=${p}></option>`)}</datalist>
-    ${!moving && field('Category', html`<select class="input" aria-label="Category" value=${draft.category || names[0] || ''} onChange=${(e) => set({ category: e.target.value })}>${names.map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select>`)}
-    ${field(moving ? 'From account' : 'Account', html`<select class="input" aria-label=${moving ? 'From account' : 'Account'} value=${from} onChange=${(e) => set({ account: e.target.value })}>${withCurrent(accounts.map((a) => a.name), draft.account).map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select>`)}
+    ${!moving && field('Category', html`<select class="input" aria-label="Category" value=${draft.category || names[0] || ''} onChange=${(e) => choose('category', e.target.value)}>${names.map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select>`)}
+    ${field(moving ? 'From account' : 'Account', html`<select class="input" aria-label=${moving ? 'From account' : 'Account'} value=${from} onChange=${(e) => choose('account', e.target.value)}>${withCurrent(accounts.map((a) => a.name), draft.account).map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select>`)}
     ${moving && field('To account', html`<select class="input" aria-label="To account" value=${draft.to || accounts.find((a) => a.name !== from)?.name || ''} onChange=${(e) => set({ to: e.target.value })}>${accounts.map((a) => html`<option key=${a.name} value=${a.name}>${a.name}</option>`)}</select>`)}
     ${field('Note', html`<input class="input" aria-label="Note" maxlength="300" value=${draft.note} onInput=${(e) => set({ note: e.target.value })} />`, 'ledger-grow')}
     ${recurring !== false && !moving && field('Repeats', html`<select class="input" aria-label="Repeats" value=${draft.every} onChange=${(e) => set({ every: e.target.value })}>
