@@ -3,6 +3,8 @@
 - Starter groove: in an empty song press "Load a starter groove", then Play.
 - 16 or 32 steps: press "32 steps", then "Copy bar 1 into it" in the message that appears.
 - Fill, shift or clear a drum row: right-click a drum row and choose for example "on every beat" or "Shift one step later".
+- Accented and soft hits: right-click a lit drum square and choose "Accent this hit" or "Soften this hit".
+- Move a melody by an octave: right-click a pattern letter and choose "Melody of A up an octave".
 - Melody grid: open the Melody tab and click a square to place a note, drag right to make it longer, click a note to delete it.
 - Note menu: right-click a note for Longer, Shorter, Up, Down and Delete note.
 - Scale lock: on the Melody tab choose a Key and scale, then switch "Scale lock" off to see every semitone and on to see only the scale.

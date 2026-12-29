@@ -191,7 +191,7 @@ function Studio({ ctx }) {
   // ---------------------------------------------------------------- playing and recording
 
   const transport = () => ({ songMode: live.current.songMode, pattern: live.current.patternId });
-  const play = () => engine.play(transport());
+  const play = () => { engine.play(transport()); engine.ambience(docRef.current.song.ambience); };
   const toggle = () => {
     if (engine.playing) { engine.stop(); setRecording(false); } else play();
   };
@@ -280,19 +280,21 @@ function Studio({ ctx }) {
       live.current.release(e.code);
     };
     const away = () => live.current.releaseAll();
+    // A key let go after focus moved elsewhere still ends its note; other windows keep their keys.
+    const letGo = (e) => live.current.release(e.code);
     // A click anywhere wakes the audio, so a saved forest layer starts with the first touch.
     const wake = () => { if (docRef.current?.song.ambience.on) engine.ambience(docRef.current.song.ambience); };
     el.addEventListener('keydown', down);
     el.addEventListener('keyup', up);
     el.addEventListener('pointerdown', wake);
     addEventListener('blur', away);
-    addEventListener('keyup', up);
+    addEventListener('keyup', letGo);
     return () => {
       el.removeEventListener('keydown', down);
       el.removeEventListener('keyup', up);
       el.removeEventListener('pointerdown', wake);
       removeEventListener('blur', away);
-      removeEventListener('keyup', up);
+      removeEventListener('keyup', letGo);
     };
   }, []);
 
@@ -352,6 +354,7 @@ function Studio({ ctx }) {
         onAction: () => change((s) => {
           const q = s.patterns[patternId];
           for (const hits of Object.values(q.drums)) hits.push(...hits.filter((i) => i < 16).map((i) => i + 16));
+          for (const [k, level] of Object.entries(q.levels)) { const [id, i] = k.split(':'); if (i < 16) q.levels[`${id}:${Number(i) + 16}`] = level; }
           q.notes.push(...q.notes.filter((n) => n.step < 16).map((n) => ({ ...n, step: n.step + 16 })));
         }),
       });
@@ -363,6 +366,7 @@ function Studio({ ctx }) {
     change((s) => {
       const hits = s.patterns[patternId].drums[id].filter((x) => x !== i);
       if (on) hits.push(i);
+      else delete s.patterns[patternId].levels[`${id}:${i}`];
       s.patterns[patternId].drums[id] = hits.sort((a, b) => a - b);
     }, key);
     if (on && !engine.playing) engine.hit(id);
@@ -384,23 +388,43 @@ function Studio({ ctx }) {
     p.notes = p.notes.filter((n) => !(n.midi === note.midi && n.step === note.step));
   });
 
-  const drumMenu = (e, drum) => {
+  const drumMenu = (e, drum, cellStep) => {
     const steps = pattern.steps;
-    const put = (make) => () => change((s) => {
+    const put = (make, moved) => () => change((s) => {
       const p = s.patterns[patternId];
       // Steps past the current length are kept as they were.
       const later = p.drums[drum.id].filter((i) => i >= steps);
       p.drums[drum.id] = [...make(p.drums[drum.id].filter((i) => i < steps)), ...later].sort((a, b) => a - b);
+      // Accents travel with their hits when the row is shifted, and go when it is cleared or refilled.
+      const kept = Object.entries(p.levels).filter(([k]) => k.startsWith(`${drum.id}:`) && Number(k.split(':')[1]) < steps);
+      for (const [k] of kept) delete p.levels[k];
+      if (moved) for (const [k, level] of kept) p.levels[`${drum.id}:${moved(Number(k.split(':')[1]))}`] = level;
     });
     const every = (from, gap) => () => Array.from({ length: Math.ceil((steps - from) / gap) }, (_, i) => from + i * gap);
+    const i = cellStep === undefined ? null : Number(cellStep);
+    const hit = i !== null && pattern.drums[drum.id].includes(i);
+    const level = hit ? pattern.levels?.[`${drum.id}:${i}`] : undefined;
+    const setLevel = (to) => () => change((s) => {
+      const p = s.patterns[patternId];
+      if (to) p.levels = { ...p.levels, [`${drum.id}:${i}`]: to };
+      else delete p.levels[`${drum.id}:${i}`];
+    });
+    const later = (x) => (x + 1) % steps;
+    const sooner = (x) => (x + steps - 1) % steps;
     ctx.contextMenu(e, [
+      ...(hit ? [
+        { label: 'Accent this hit', icon: 'chevron-up', disabled: level === 'accent', onClick: setLevel('accent') },
+        { label: 'Soften this hit', icon: 'chevron-down', disabled: level === 'soft', onClick: setLevel('soft') },
+        { label: 'Normal hit', icon: 'circle', disabled: !level, onClick: setLevel(null) },
+        'separator',
+      ] : []),
       { label: `${drum.name}: on every beat`, onClick: put(every(0, 4)) },
       { label: 'Between the beats', onClick: put(every(2, 4)) },
       { label: 'Every other step', onClick: put(every(0, 2)) },
       { label: 'Every step', onClick: put(every(0, 1)) },
       'separator',
-      { label: 'Shift one step later', icon: 'arrow-right', onClick: put((hits) => hits.map((i) => (i + 1) % steps)) },
-      { label: 'Shift one step earlier', icon: 'arrow-left', onClick: put((hits) => hits.map((i) => (i + steps - 1) % steps)) },
+      { label: 'Shift one step later', icon: 'arrow-right', onClick: put((hits) => hits.map(later), later) },
+      { label: 'Shift one step earlier', icon: 'arrow-left', onClick: put((hits) => hits.map(sooner), sooner) },
       { label: `Clear ${drum.name}`, icon: 'eraser', danger: true, onClick: put(() => []) },
     ]);
   };
@@ -425,6 +449,10 @@ function Studio({ ctx }) {
     const empty = isEmptyPattern(song.patterns[id]);
     ctx.contextMenu(e, [
       ...PATTERNS.filter((x) => x !== id).map((to) => ({ label: `Copy ${id} into ${to}`, icon: 'copy', disabled: empty, onClick: () => { change((s) => { s.patterns[to] = structuredClone(s.patterns[id]); }); setPatternId(to); } })),
+      ...[[12, 'up', 'arrow-up'], [-12, 'down', 'arrow-down']].map(([d, word, icon]) => ({
+        label: `Melody of ${id} ${word} an octave`, icon, disabled: !song.patterns[id].notes.length || song.patterns[id].notes.some((n) => n.midi + d < 24 || n.midi + d > 108),
+        onClick: () => { change((s) => { for (const n of s.patterns[id].notes) n.midi += d; }); setPatternId(id); setGridOctave((o) => Math.min(5, Math.max(2, o + d / 12))); },
+      })),
       { label: 'Add to the song', icon: 'plus', disabled: song.arrangement.length >= MAX_SLOTS, onClick: () => { change((s) => { s.arrangement.push(id); }); ctx.toast(`Pattern ${id} added to the end of the song`); } },
       { label: `Clear ${id}`, icon: 'eraser', danger: true, disabled: empty, onClick: () => change((s) => { s.patterns[id] = emptyPattern(s.patterns[id].steps); }) },
     ]);

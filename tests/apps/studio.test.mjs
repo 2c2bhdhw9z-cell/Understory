@@ -144,6 +144,14 @@ await withOS(async (os) => {
   await cell('Tom step 1').click({ button: 'right' });
   await menuItem('Shift one step later').click();
   await songWhere((s) => s.patterns.D.drums.tom.join() === '1,5,9,13', 'shifted');
+  await cell('Tom step 2').click({ button: 'right' });
+  await menuItem('Accent this hit').click();
+  await cell('Tom step 6').click({ button: 'right' });
+  await menuItem('Soften this hit').click();
+  await songWhere((s) => s.patterns.D.levels['tom:1'] === 'accent' && s.patterns.D.levels['tom:5'] === 'soft', 'accent and soft');
+  await cell('Tom step 2').click({ button: 'right' });
+  await menuItem('Shift one step later').click();
+  await songWhere((s) => s.patterns.D.levels['tom:2'] === 'accent' && !s.patterns.D.levels['tom:1'], 'accent moves with its hit');
   await tab('Melody');
   await cell('A4 step 1').click();
   await cell('A4 step 1').click({ button: 'right' });
@@ -152,6 +160,9 @@ await withOS(async (os) => {
   await menuItem('Up to B4').click();
   await songWhere((s) => JSON.stringify(s.patterns.D.notes) === JSON.stringify([{ step: 0, midi: 71, len: 2 }]), 'note edited from its menu');
   await tab('Drums');
+  await btn('Pattern D').click({ button: 'right' });
+  await menuItem('Melody of D up an octave').click();
+  await songWhere((s) => s.patterns.D.notes[0].midi === 83, 'octave up');
   await btn('Pattern D').click({ button: 'right' });
   await menuItem('Clear D').click();
   await songWhere((s) => !s.patterns.D.notes.length && !s.patterns.D.drums.tom.length, 'cleared from the menu');

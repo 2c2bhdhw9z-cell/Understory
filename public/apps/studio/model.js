@@ -35,7 +35,8 @@ export function gridRows(song, octave, notes = []) {
   return [...rows].sort((a, b) => b - a);
 }
 
-export const emptyPattern = (steps = 16) => ({ steps, drums: Object.fromEntries(DRUMS.map((d) => [d.id, []])), notes: [] });
+/** levels holds the hits that differ from normal: {'kick:4': 'accent' | 'soft'}. */
+export const emptyPattern = (steps = 16) => ({ steps, drums: Object.fromEntries(DRUMS.map((d) => [d.id, []])), notes: [], levels: {} });
 export const isEmptyPattern = (p) => !p.notes.some((n) => n.step < p.steps) && !Object.values(p.drums).some((hits) => hits.some((s) => s < p.steps));
 
 const track = (volume) => ({ volume, mute: false, solo: false });
@@ -127,6 +128,7 @@ export function normalizeSong(raw) {
     const r = raw.patterns?.[id] || {};
     const p = emptyPattern(r.steps === 32 ? 32 : 16);
     for (const d of DRUMS) p.drums[d.id] = [...new Set((r.drums?.[d.id] || []).filter((x) => Number.isInteger(x) && x >= 0 && x < 32))];
+    for (const [hit, level] of Object.entries(r.levels || {})) if (level === 'accent' || level === 'soft') p.levels[hit] = level;
     p.notes = (Array.isArray(r.notes) ? r.notes : [])
       .filter((n) => n && Number.isInteger(n.step) && n.step >= 0 && n.step < 32 && Number.isInteger(n.midi) && n.midi >= 12 && n.midi <= 120)
       .map((n) => ({ step: n.step, midi: n.midi, len: Math.round(num(n.len, 1, 32, 1)) }));

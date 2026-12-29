@@ -37,15 +37,16 @@ export function DrumGrid({ song, pattern, playStep, onStep, onTrack, onAudition,
     ${DRUMS.map((d, i) => {
       const t = song.tracks[d.id];
       const quiet = t.mute || (anySolo && !t.solo);
-      return html`<div class=${cls('studio-row', quiet && 'quiet')} key=${d.id} data-track=${d.id} onContextMenu=${(e) => onMenu(e, d)}>
+      return html`<div class=${cls('studio-row', quiet && 'quiet')} key=${d.id} data-track=${d.id} onContextMenu=${(e) => onMenu(e, d, e.target.dataset.step)}>
         <div class="studio-head">
           <button type="button" class="studio-name" title=${`Hear ${d.name} (key ${i + 1})`} onClick=${() => onAudition(d.id)}><kbd>${i + 1}</kbd><span class="ellipsis">${d.name}</span></button>
           <${Mixer} id=${d.id} name=${d.name} track=${t} onTrack=${onTrack} />
         </div>
         ${Array.from({ length: pattern.steps }, (_, s) => {
           const on = pattern.drums[d.id].includes(s);
-          return html`<button type="button" key=${s} class=${cls('studio-cell', Math.floor(s / 4) % 2 && 'alt', on && 'on', s === playStep && 'play')}
-            aria-label=${`${d.name} step ${s + 1}`} aria-pressed=${on}
+          const level = on && pattern.levels?.[`${d.id}:${s}`];
+          return html`<button type="button" key=${s} class=${cls('studio-cell', Math.floor(s / 4) % 2 && 'alt', on && 'on', level, s === playStep && 'play')} data-step=${s}
+            aria-label=${`${d.name} step ${s + 1}`} aria-pressed=${on} title=${level ? (level === 'accent' ? 'Accent' : 'Soft') : undefined}
             onPointerDown=${(e) => {
               if (e.button !== 0) return;
               paint.current = { on: !on, key: 'paint-' + Date.now() };
