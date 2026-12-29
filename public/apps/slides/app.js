@@ -73,7 +73,7 @@ function Shelf({ ctx, onOpen }) {
     const note = await ctx.modal(({ close }) => html`<h3>Make a deck from a note</h3>
       <p class="muted small">Headings become slides, list items become bullets, and “> quotes” get a slide of their own.</p>
       <div class="file-picker">
-        ${!notes.length && html`<p class="muted pad">You have no notes yet.</p>`}
+        ${!notes.length && html`<p class="muted pad">You have no notes yet. Write one in the Notes app first.</p>`}
         ${notes.map((n) => html`<button type="button" class="list-item" key=${n.id} onClick=${() => close(n)}><${Icon} name="file-text" size=${15} /><span class="grow ellipsis">${n.title || 'Untitled note'}</span></button>`)}
       </div>
       <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button></div>`);
