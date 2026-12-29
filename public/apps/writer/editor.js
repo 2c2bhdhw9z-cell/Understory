@@ -713,6 +713,23 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
     const only = holder.children.length === 1 && holder.firstElementChild.tagName === 'P';
     document.execCommand('insertHTML', false, only ? holder.firstElementChild.innerHTML : holder.innerHTML);
   }
+  // insertText takes seconds for thousands of lines; one insertHTML of paragraphs is instant.
+  function insertPlain(text) {
+    const lines = text.split(/\r?\n/);
+    if (lines.length < 40 || closest('pre, li, td, th')) { document.execCommand('insertText', false, text); return; }
+    const holder = document.createElement('div');
+    for (const line of lines) {
+      const p = document.createElement('p');
+      if (line) p.textContent = line.replace(/\t/g, '    ').replace(/^ | (?= )/g, '\u00a0');
+      else p.append(document.createElement('br'));
+      holder.append(p);
+    }
+    const unstyled = !closest('span, font');
+    const had = new Set(el.querySelectorAll('span'));
+    document.execCommand('insertHTML', false, holder.innerHTML);
+    // Chrome wraps the first line in a font-size span, which would pin it to one size.
+    if (unstyled) for (const s of el.querySelectorAll('span')) if (!had.has(s) && s.style.length === 1 && s.style.fontSize) s.replaceWith(...s.childNodes);
+  }
   el.addEventListener('paste', (e) => {
     const data = e.clipboardData;
     e.preventDefault();
@@ -721,7 +738,7 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
     record();
     const rich = data.getData('text/html');
     if (rich && !closest('pre')) insertClean(rich);
-    else document.execCommand('insertText', false, data.getData('text/plain'));
+    else insertPlain(data.getData('text/plain'));
     fixRoot();
     dropArtifacts(el);
     changed();
