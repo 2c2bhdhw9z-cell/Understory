@@ -121,6 +121,17 @@ function App({ ctx }) {
     const resized = () => setTick((t) => t + 1);
     addEventListener('resize', resized);
 
+    // The window list follows the desktop at once: watch each window's state and the windows coming and going.
+    const layer = ctx.window.el.parentElement;
+    const states = new MutationObserver(() => setTick((t) => t + 1));
+    const watch = () => {
+      states.disconnect();
+      for (const el of layer.querySelectorAll(':scope > .window')) states.observe(el, { attributes: true, attributeFilter: ['class', 'aria-label'] });
+    };
+    const arrivals = new MutationObserver(() => { watch(); setTick((t) => t + 1); });
+    arrivals.observe(layer, { childList: true });
+    watch();
+
     refresh();
     ping();
     const timers = [setInterval(() => setTick((t) => t + 1), 1000), setInterval(ping, 2000), setInterval(refresh, 5000)];
@@ -128,6 +139,8 @@ function App({ ctx }) {
       alive = false;
       clearTimeout(soon);
       timers.forEach(clearInterval);
+      states.disconnect();
+      arrivals.disconnect();
       offs.forEach((off) => off());
       removeEventListener('online', network);
       removeEventListener('offline', network);
@@ -145,8 +158,9 @@ function App({ ctx }) {
     };
   }).sort((a, b) => a.key - b.key);
 
-  const focus = (w) => { w.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true })); setTick((t) => t + 1); };
-  const close = (w) => { w.el.querySelector('[data-act="close"]')?.click(); setTimeout(() => setTick((t) => t + 1), 60); };
+  // The window manager offers no handle to apps, so these press the same buttons a person would.
+  const focus = (w) => w.el.dispatchEvent(new PointerEvent('pointerdown', { bubbles: true }));
+  const close = (w) => w.el.querySelector('[data-act="close"]')?.click();
 
   const openRecent = async (e) => {
     const [kind, first, ...rest] = e.ref.split(':');
@@ -169,7 +183,7 @@ function App({ ctx }) {
   const driftText = Math.abs(drift) < 2 ? 'your clock agrees' : `your clock is ${Math.abs(drift)} s ${drift > 0 ? 'behind' : 'ahead'}`;
   const average = good.length ? Math.round(good.reduce((a, b) => a + b, 0) / good.length) : null;
   const facts = [...browserFacts(), ['Monitor open for', duration(Date.now() - opened.current)]];
-  const minimize = (w) => { w.el.querySelector('[data-act="min"]')?.click(); setTick((t) => t + 1); };
+  const minimize = (w) => w.el.querySelector('[data-act="min"]')?.click();
 
   const itemRows = stats ? [
     ...apps.filter((a) => a.collections?.length).map((a) => ({
