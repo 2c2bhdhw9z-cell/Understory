@@ -127,7 +127,7 @@ function Music({ ctx }) {
   const restored = useRef(false);
   const upload = useRef();
   const wanted = useRef(ctx.args.path || null);
-  const lastSaved = useRef(0);
+  const lastSaved = useRef({ what: '', at: 0 });
 
   const playerRef = useRef(null);
   if (!playerRef.current) {
@@ -155,16 +155,23 @@ function Music({ ctx }) {
     player.setShuffle(ctx.prefs.get('shuffle', false));
     player.setRepeat(ctx.prefs.get('repeat', 'off'));
     const save = () => remember();
-    addEventListener('pagehide', save);
+    // The shell has already sent changed preferences when this runs on the way out, so send them ourselves.
+    const leave = () => {
+      remember();
+      const all = ['volume', 'muted', 'shuffle', 'repeat', 'view', 'sort', 'viz', 'durations', 'session'].map((k) => [k, ctx.prefs.get(k)]);
+      ctx.api.put('/api/prefs/music', Object.fromEntries(all)).catch(() => {});
+    };
+    addEventListener('pagehide', leave);
     player.audio.addEventListener('pause', save);
-    return () => { removeEventListener('pagehide', save); save(); player.dispose(); };
+    return () => { removeEventListener('pagehide', leave); save(); player.audio.removeEventListener('pause', save); player.dispose(); };
   }, []);
 
-  // Keep the place across reloads: the queue, the song and roughly the second.
+  // Keep the place across reloads: a new queue or song is saved at once, the second every few seconds.
   useEffect(() => {
     if (!restored.current) return;
-    if (player.playing && Date.now() - lastSaved.current < 3000) return;
-    lastSaved.current = Date.now();
+    const what = `${st.index}:${st.queue.join()}`;
+    if (player.playing && what === lastSaved.current.what && Date.now() - lastSaved.current.at < 3000) return;
+    lastSaved.current = { what, at: Date.now() };
     remember();
   });
 
