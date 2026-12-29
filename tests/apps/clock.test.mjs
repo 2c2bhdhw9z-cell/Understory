@@ -128,6 +128,18 @@ await withOS(async (os) => {
   await expectText(win.locator('.clock-timer', { hasText: '10 min' }).locator('.clock-remaining'), /^1[01]:/);
   await win.getByRole('button', { name: '02:00', exact: true }).waitFor();
 
+  // A timer ringing while someone types leaves their words and their cursor alone.
+  await win.getByLabel('Seconds').fill('2');
+  await win.getByRole('button', { name: 'Start timer' }).click();
+  await tab('Alarms');
+  const label = win.getByLabel('Alarm label');
+  await os.type(label, 'Call the ', 60);
+  await win.getByRole('alertdialog', { name: /00:02/ }).waitFor();
+  await page.keyboard.type('plumber', { delay: 60 });
+  assert.equal(await label.inputValue(), 'Call the plumber');
+  await win.getByRole('alertdialog', { name: /00:02/ }).getByRole('button', { name: 'Stop' }).click();
+  await label.fill('');
+
   // Stopwatch: keys, laps, and a reload while running.
   await tab('Stopwatch');
   await page.keyboard.press('Space');
@@ -159,6 +171,11 @@ await withOS(async (os) => {
   await until(async () => !(await reminders()).includes('clock.focus'), 'paused');
   await win.getByRole('button', { name: 'Resume' }).click();
   await win.getByRole('button', { name: 'Reset' }).click();
+  await win.getByRole('button', { name: 'Skip' }).click();
+  await expectText(win.locator('.clock-ring'), 'Short break');
+  await win.getByLabel('0 of 4 rounds done').waitFor();
+  await win.getByRole('button', { name: 'Skip' }).click();
+  await expectText(win.locator('.clock-ring'), 'Focus');
   await win.getByRole('button', { name: 'Lengths' }).click();
   await win.getByLabel('Focus (min)').fill('30');
   await win.getByLabel('Focus (min)').press('Tab');

@@ -32,7 +32,8 @@ export function Focus({ ctx, actions, focus, setFocus, config, setConfig, sessio
   };
   const pause = () => change({ state: 'paused', remaining: Math.max(0, focus.endsAt - Date.now()), endsAt: null });
   const reset = () => change({ state: 'idle', endsAt: null, remaining: null, startedAt: null, alert: null });
-  const skip = () => change({ ...nextPhase(focus.phase, focus.count, config.every), state: 'idle', endsAt: null, remaining: null, startedAt: null, alert: null });
+  // A skipped focus round goes to a break but does not count as done.
+  const skip = () => change({ ...(focus.phase === 'focus' ? { phase: 'short' } : nextPhase(focus.phase, focus.count, config.every)), state: 'idle', endsAt: null, remaining: null, startedAt: null, alert: null });
   // Stop early and still count the minutes actually spent.
   const spent = focus.state === 'idle' ? 0 : Math.floor((focus.length - (focus.state === 'running' ? focus.endsAt - Date.now() : focus.remaining)) / 60000);
   const finish = () => {
