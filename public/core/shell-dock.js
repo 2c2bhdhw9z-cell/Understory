@@ -98,8 +98,10 @@ export function Dock({ wm, manifests, openLauncher }) {
         next.splice(to, 0, id);
         saveDock('dockOrder', next);
       }
-      // The click that follows a drag must not open the app.
-      setTimeout(() => { dragged.current = false; });
+      // The click that follows a drag must not open the app; after Esc the button is still held down.
+      const release = () => setTimeout(() => { dragged.current = false; });
+      if (ev.type === 'keydown') addEventListener('pointerup', release, { once: true });
+      else release();
     };
     const onKey = (ev) => {
       if (ev.key !== 'Escape') return;

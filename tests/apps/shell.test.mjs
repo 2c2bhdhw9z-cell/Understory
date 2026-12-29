@@ -358,6 +358,17 @@ await withOS(async (os) => {
   await until(async () => (await order()).join() === 'notes,stub-plan,stub-make', 'dragged to the end');
   await dragDock('Planter', 'Notes', -8);
   await until(async () => (await order()).join() === 'stub-plan,notes,stub-make', 'dragged before Notes');
+  // Escape abandons a drag: nothing moves and nothing opens.
+  const held = await page.locator('.dock [aria-label="Notes"]').boundingBox();
+  await page.mouse.move(held.x + held.width / 2, held.y + held.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(held.x + held.width / 2 + 12, held.y + held.height / 2, { steps: 4 });
+  await page.keyboard.press('Escape');
+  await sleep(100);
+  await page.mouse.up();
+  await sleep(200);
+  assert.equal((await order()).join(), 'stub-plan,notes,stub-make');
+  assert.equal(await win('notes').count(), 0, 'a cancelled drag does not open the app');
   await sleep(500);
   await page.reload();
   await page.locator('.dock [aria-label="Planter"]').waitFor();
