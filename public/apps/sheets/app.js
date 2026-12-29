@@ -218,7 +218,7 @@ function Start({ ctx, ctl, actions }) {
     ${files?.length > 0 && html`<h3>Your spreadsheets</h3>
       <div class="sheets-files">${files.map((f) => html`<button type="button" class="list-item" key=${f.id} onClick=${() => ctl.load(f.path)}>
         <${Icon} name=${/csv$/i.test(f.name) ? 'file-text' : 'table'} size=${16} /><span class="grow ellipsis">${f.name}</span>
-        <span class="muted small ellipsis">${ctx.paths.dirname(f.path)}</span><span class="muted small">${fmt.ago(f.modified)}</span></button>`)}</div>`}
+        <span class="muted small ellipsis">${ctx.paths.dirname(f.path).slice(1).split('/').join(' / ') || 'Home'}</span><span class="muted small">${fmt.ago(f.modified)}</span></button>`)}</div>`}
   </div>`;
 }
 
