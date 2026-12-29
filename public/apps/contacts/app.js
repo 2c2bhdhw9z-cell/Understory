@@ -83,7 +83,7 @@ function Detail({ ctx, col, contact, saver, users, tagNames, actions, narrow }) 
       ${field('org', 'Company')}
       ${field('account', 'Account here (for Mail)', 'text', { list: 'contacts-accounts', placeholder: 'username' })}
       <datalist id="contacts-accounts">${users.map((u) => html`<option key=${u.id} value=${u.username}>${u.displayName}</option>`)}</datalist>
-      <div class="contacts-field"><span>Birthday</span>
+      <div class="contacts-field contacts-wide"><span>Birthday</span>
         <div class="row wrap">
           <input class="input" type="date" aria-label="Birthday" value=${(draft.birthday || '').replace(/^--/, '2000-')}
             onInput=${(e) => { const v = e.target.value; set('birthday', !v ? '' : noYear ? '-' + v.slice(4) : v); }} />

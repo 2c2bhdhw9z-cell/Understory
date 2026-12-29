@@ -179,6 +179,8 @@ export const fmt = {
   dateTime: (t) => `${fmt.shortDate(t)}, ${fmt.time(t)}`,
   /** local YYYY-MM-DD */
   iso: (t = Date.now()) => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; },
+  /** A stored YYYY-MM-DD as people say it; anything else comes back unchanged. */
+  isoDay: (s) => { const m = /^(\d{4})-(\d\d)-(\d\d)$/.exec(s); return m ? new Date(m[1], m[2] - 1, m[3]).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) : s; },
   ago: (t) => {
     const s = Math.max(0, (Date.now() - t) / 1000);
     if (s < 45) return 'just now';

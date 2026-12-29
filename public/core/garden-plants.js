@@ -30,7 +30,8 @@ function docItem(collection, meta, doc, at) {
     key: `doc:${collection}:${doc.id}`,
     kind: KINDS[collection] || (hashText(doc.id) % 2 ? 'moss' : 'pebble'),
     collection, id: doc.id, app: meta.app, appName: meta.appName, label: meta.label, at, doc,
-    title: String(doc[meta.field] ?? '').trim().slice(0, 80) || `Untitled ${meta.label.toLowerCase()}`,
+    // A journal entry is filed under its date, so say the date the way people do.
+    title: (collection === 'journal' ? fmt.isoDay(String(doc.date ?? '')) : String(doc[meta.field] ?? '').trim().slice(0, 80)) || `Untitled ${meta.label.toLowerCase()}`,
   };
 }
 

@@ -102,6 +102,7 @@ export function showLock(host, user, { onUnlock }) {
         <div class="avatar big" style=${`background:${user.color}`}>${user.displayName[0].toUpperCase()}</div>
         <h2>${user.displayName}</h2>
         <p class="muted">Locked</p>
+        ${user.username === 'demo' && html`<p class="muted small">The demo account's password is <strong>understory</strong></p>`}
         <input ref=${ref} class="input" type="password" placeholder="Password" aria-label="Password" value=${password} onInput=${(e) => setPassword(e.target.value)} />
         <div class="gate-error" role="alert">${error}</div>
         <button class="btn btn-primary" disabled=${!password}>Unlock</button>
