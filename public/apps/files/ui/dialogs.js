@@ -218,20 +218,36 @@ function TextEditor({ ctx, file }) {
     <div class="row"><span class="grow muted small">Changes are saved as you type.</span><${SaveState} status=${saver.status} /></div>`;
 }
 
-function QuickView({ ctx, file, close, edit, onDownload }) {
+function QuickView({ ctx, file: first, siblings, close, edit, onDownload, onExtract, onBrowse }) {
+  const [file, setFile] = useState(first);
   const [editing, setEditing] = useState(edit);
   const closer = useInitialFocus(); // Space or Enter then closes the preview again
   const openers = ctx.openersFor(file.path);
   const editable = isTextual(file) && file.size <= EDIT_LIMIT;
-  return html`<div class="files-quick">
+  const at = siblings.findIndex((f) => f.id === file.id);
+  const browse = (step) => {
+    const next = siblings[(at + step + siblings.length) % siblings.length];
+    setFile(next);
+    onBrowse(next);
+  };
+  const many = !editing && at >= 0 && siblings.length > 1;
+  return html`<div class="files-quick" onKeyDown=${(e) => {
+    if (!many || e.target.closest('textarea, audio, video') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
+    e.preventDefault();
+    browse(e.key === 'ArrowRight' ? 1 : -1);
+  }}>
     <div class="row files-quick-head"><${Icon} name=${iconFor(file)} size=${18} /><h3 class="grow ellipsis" title=${file.name}>${file.name}</h3>
+      ${many && html`<${IconButton} icon="chevron-left" title="Previous file (Left arrow)" onClick=${() => browse(-1)} />
+        <span class="muted small">${at + 1} of ${siblings.length}</span>
+        <${IconButton} icon="chevron-right" title="Next file (Right arrow)" onClick=${() => browse(1)} />`}
       ${editable && !editing && html`<${Button} small icon="pencil" onClick=${() => setEditing(true)}>Edit<//>`}
+      ${kindOf(file) === 'archive' && html`<${Button} small icon="folder-open" onClick=${() => { close(); onExtract(file); }}>Extract here<//>`}
       ${openers.map((app) => html`<${Button} small icon="external-link" onClick=${() => { close(); ctx.openApp(app.id, { path: file.path }); }}>Open in ${app.name}<//>`)}
       <${Button} small icon="download" onClick=${() => onDownload(file)}>Download<//>
       <button type="button" ref=${closer} class="iconbtn" title="Close preview" aria-label="Close preview" onClick=${() => close()}><${Icon} name="x" size=${17} /></button>
     </div>
     <div class=${cls('files-quick-body', editing && 'editing')}>
-      ${editing ? html`<${TextEditor} ctx=${ctx} file=${file} />` : html`<${FileContent} ctx=${ctx} file=${file} />`}
+      ${editing ? html`<${TextEditor} ctx=${ctx} file=${file} />` : html`<${FileContent} key=${file.id} ctx=${ctx} file=${file} />`}
     </div>
   </div>`;
 }

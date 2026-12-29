@@ -343,8 +343,13 @@ function Files({ ctx }) {
     return undefined;
   }
 
-  async function quickView(item, edit = false) {
-    await showQuickView(ctx, item, { edit, onDownload: (f) => ops.download(ctx, [f], setBusy) });
+  async function quickView(item) {
+    await showQuickView(ctx, item, {
+      siblings: S.shown.filter((f) => f.type === 'file'),
+      onBrowse: (f) => { S.reveal = true; selectOnly(f); },
+      onDownload: (f) => ops.download(ctx, [f], setBusy),
+      onExtract: (f) => extract(f),
+    });
     focusView();
   }
 

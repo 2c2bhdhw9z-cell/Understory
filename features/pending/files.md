@@ -27,6 +27,7 @@
 - Open and Open with: double-click a file to open it in its app, or right-click and pick "Open with …".
 - Preview pane: select a picture, text, Markdown, CSV, audio or video file and see or play it on the right.
 - Large preview and text editing: select a file and press Space (or right-click, Preview), click Edit on a text file and type; it saves by itself.
+- Browse in the large preview: press the Left and Right arrow keys (or the arrow buttons) to step through the files of the folder.
 - Version history: right-click a file that was edited or replaced, choose "Version history", click a version to preview it and "Restore this version".
 - Compress to ZIP: select files or folders, right-click and choose "Compress to ZIP".
 - Extract ZIP: right-click a .zip and choose "Extract here" or "Extract to…"; selecting it lists its contents.
