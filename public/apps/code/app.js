@@ -10,6 +10,7 @@ import { chooseTemplate } from './templates.js';
 import { quickOpen } from './quickopen.js';
 import { projectOf } from './build.js';
 import { prettyJson } from './json.js';
+import { isTouch } from '/core/device.js';
 
 const MAX_OPEN = 1_500_000;
 const RELOAD = 'reload';
@@ -142,7 +143,8 @@ function Code({ ctx }) {
         const anchor = Math.min(l.from + (from || 0), l.to);
         v.dispatch({ selection: { anchor, head: Math.min(l.from + (to ?? from ?? 0), l.to) }, effects: C.EditorView.scrollIntoView(anchor, { y: 'center' }) });
       }
-      if (focus) requestAnimationFrame(() => { if (ctx.window.isFocused()) view.current?.focus(); });
+      // On a touch screen focusing raises the keyboard, so it waits for a tap on the text.
+      if (focus && !isTouch()) requestAnimationFrame(() => { if (ctx.window.isFocused()) view.current?.focus(); });
       followPreview(tab);
     }
     persist();
@@ -441,7 +443,7 @@ function Code({ ctx }) {
 
   // ---------------------------------------------------------------- commands
 
-  const command = (fn) => () => { const v = view.current; if (!v || !S.active) return; fn(v); if (!v.dom.contains(document.activeElement)) v.focus(); };
+  const command = (fn) => () => { const v = view.current; if (!v || !S.active) return; fn(v); if (!isTouch() && !v.dom.contains(document.activeElement)) v.focus(); };
   const format = () => {
     const tab = S.active;
     const v = view.current;
@@ -461,7 +463,7 @@ function Code({ ctx }) {
       const changes = C.indentRange(v.state, 0, v.state.doc.length);
       if (!changes.empty) v.dispatch({ changes, userEvent: 'format' });
       ctx.toast(changes.empty ? 'Indentation already looks right' : 'Re-indented');
-      v.focus();
+      if (!isTouch()) v.focus();
     }
   };
 
@@ -495,7 +497,7 @@ function Code({ ctx }) {
     await save(tab);
     const restored = await showHistory(ctx, { path: tab.path, current: tab.state.doc.toString() });
     if (restored) await refresh();
-    view.current?.focus();
+    if (!isTouch()) view.current?.focus();
   };
 
   const optionsMenu = (e) => ctx.contextMenu(e, [
@@ -601,7 +603,7 @@ function Code({ ctx }) {
   };
 
   return html`<div class=${cls('app code', narrow && 'narrow')} ref=${rootRef} style=${`--code-size:${size}px`}>
-    <div class="toolbar code-toolbar">
+    <div class="toolbar code-toolbar" onMouseDown=${(e) => isTouch() && e.target.closest('button') && e.preventDefault()}>
       <${IconButton} icon="panel-left" title="Show or hide the sidebar" active=${showSide} onClick=${() => setSideOpen(!showSide)} />
       <${IconButton} icon="file-plus" title="New file" onClick=${() => newFile()} />
       <${IconButton} icon="folder-plus" title="New folder" onClick=${() => newFolder()} />
@@ -611,9 +613,9 @@ function Code({ ctx }) {
       <${IconButton} icon="undo-2" title="Undo" disabled=${!active} onClick=${command(C.undo)} />
       <${IconButton} icon="redo-2" title="Redo" disabled=${!active} onClick=${command(C.redo)} />
       <span class="sep"></span>
-      ${active && isScript(active.path) && html`<${Button} icon="play" variant="primary" small title="Run this JavaScript (Ctrl+Enter)" onClick=${run}>Run<//>`}
-      ${output.running && html`<${Button} icon="square" variant="danger" small title="Stop the running program" onClick=${output.stop}>Stop<//>`}
-      ${(previewTarget() || output.mode === 'preview') && html`<${Button} icon="eye" small title="Show or hide the live preview" active=${output.mode === 'preview'} onClick=${preview}>Preview<//>`}
+      ${active && isScript(active.path) && html`<${Button} class="code-go" icon="play" variant="primary" small title="Run this JavaScript (Ctrl+Enter)" onClick=${run}>Run<//>`}
+      ${output.running && html`<${Button} class="code-go" icon="square" variant="danger" small title="Stop the running program" onClick=${output.stop}>Stop<//>`}
+      ${(previewTarget() || output.mode === 'preview') && html`<${Button} class="code-go" icon="eye" small title="Show or hide the live preview" active=${output.mode === 'preview'} onClick=${preview}>Preview<//>`}
       ${active && ext !== '.py' && html`<${Button} icon="wand-2" variant="ghost" small title=${ext === '.json' ? 'Check and format this JSON' : 'Re-indent the whole file'} onClick=${format}>${ext === '.json' ? 'Format JSON' : 'Indent'}<//>`}
       <span class="spacer"></span>
       <${IconButton} icon="compass" title="Go to file (Ctrl+P)" onClick=${goToFile} />
@@ -661,7 +663,7 @@ function Code({ ctx }) {
         <div class=${cls('code-work', stacked && 'stacked')}>
           <div class="code-editorbox">
             <div class=${cls('code-editor', !active && 'hidden')} ref=${host}></div>
-            ${!active && html`<${EmptyState} icon="code" title="No file open" hint="Pick a file on the left, or start from a template.">
+            ${!active && html`<${EmptyState} icon="code" title="No file open" hint=${narrow && isTouch() ? 'Open the file list at the top left, or start from a template.' : 'Pick a file on the left, or start from a template.'}>
               <div class="row wrap"><${Button} icon="file-plus" onClick=${() => newFile()}>New file<//>
               <${Button} icon="sparkles" variant="primary" onClick=${fromTemplate}>Start a project<//></div><//>`}
           </div>
