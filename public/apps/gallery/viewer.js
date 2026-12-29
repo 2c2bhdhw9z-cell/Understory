@@ -139,7 +139,7 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
   const applyCrop = () => {
     const x = Math.round(box.x);
     const y = Math.round(box.y);
-    setEdit({ ...edit, crop: { x, y, w: Math.max(1, Math.round(box.w)), h: Math.max(1, Math.round(box.h)) } });
+    setEdit({ ...edit, crop: { x, y, w: Math.max(1, Math.min(full.w - x, Math.round(box.w))), h: Math.max(1, Math.min(full.h - y, Math.round(box.h))) } });
     setPanel(null);
     setZoom(null);
   };
