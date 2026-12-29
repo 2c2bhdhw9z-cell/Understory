@@ -52,6 +52,9 @@ await withOS(async (os) => {
   await cell('Snare step 9').click();
   await page.keyboard.press('Control+z');
   await until(async () => !(await pressed('Snare step 9')), 'ctrl+z');
+  await cell('Kick step 9').click();
+  await page.keyboard.press('Delete');
+  await until(async () => !(await pressed('Kick step 9')), 'Delete clears a step');
 
   step('mute, solo, volume');
   await btn('Mute Kick').click();

@@ -200,6 +200,11 @@ await withOS(async (os) => {
   await until(async () => !(await rows()).includes('Picked'), 'trashed');
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
   await until(async () => (await rows()).includes('Picked'), 'restored');
+  await btn('More for Picked').focus();
+  await page.keyboard.press('Delete');
+  await until(async () => !(await rows()).includes('Picked'), 'Delete key trashes');
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).last().click();
+  await until(async () => (await rows()).includes('Picked'), 'restored again');
 
   step('keeps playing when minimised, stops when closed');
   await start('Morning Dew');

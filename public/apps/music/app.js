@@ -459,10 +459,13 @@ function Music({ ctx }) {
     endDrag();
     addTo(list, id);
   };
+  /** Delete takes a song out of the queue or playlist; in the Library it moves the file to the Trash (with Undo). */
   const rowKey = (e, file, i) => {
-    if (e.key !== 'Delete' || !sortable) return;
+    if (e.key !== 'Delete') return;
     e.preventDefault();
-    if (shownView === 'queue') player.remove(i);
+    if (shownView === 'library') trash(file);
+    else if (!sortable) return;
+    else if (shownView === 'queue') player.remove(i);
     else setTracks(playlist, playlist.tracks.filter((id) => id !== file.id));
   };
 

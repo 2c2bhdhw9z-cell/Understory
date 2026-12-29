@@ -53,7 +53,8 @@ export function DrumGrid({ song, pattern, playStep, onStep, onTrack, onAudition,
               onStep(d.id, s, !on, paint.current.key);
             }}
             onPointerEnter=${(e) => { if (paint.current && e.buttons & 1) onStep(d.id, s, paint.current.on, paint.current.key); }}
-            onClick=${(e) => { if (e.detail === 0) onStep(d.id, s, !on); }}></button>`;
+            onClick=${(e) => { if (e.detail === 0) onStep(d.id, s, !on); }}
+            onKeyDown=${(e) => { if (on && (e.key === 'Delete' || e.key === 'Backspace')) onStep(d.id, s, false); }}></button>`;
         })}
       </div>`;
     })}
@@ -90,6 +91,7 @@ export function MelodyGrid({ song, pattern, octave, playStep, onAdd, onLength, o
               if (d && e.buttons & 1 && d.midi === midi) onLength(midi, d.step, Math.max(1, s - d.step + 1), d.key);
             }}
             onClick=${(e) => { if (e.detail === 0) (n ? onRemove(n) : onAdd(midi, s)); }}
+            onKeyDown=${(e) => { if (n && (e.key === 'Delete' || e.key === 'Backspace')) onRemove(n); }}
             onContextMenu=${(e) => { e.preventDefault(); if (n) onMenu(e, n); }}></button>`;
         })}
       </div>`;
