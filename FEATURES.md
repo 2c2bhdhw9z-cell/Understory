@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 662 features in 30 sections.
+Every line was tried in a real browser by someone other than its builder. 675 features in 31 sections.
 
 ## Accounts and security
 
@@ -518,6 +518,21 @@ Every line was tried in a real browser by someone other than its builder. 662 fe
 - Sort the library: choose "A–Z" or "Newest" above the list.
 - Open audio from Files: double-click an audio file in Files and it plays, with the rest of its folder queued.
 - Remembers your place: reload the page and the same queue and song are ready to resume.
+
+## Mycelium
+- A living web of your links: open Mycelium to see every linked note, task, event, contact, file and board joined by glowing threads with moving nutrients.
+- Link from the empty state: with nothing linked yet, pick a First item and a Second item in the middle of the window and press Link them.
+- Link by dragging: hover a node, drag from its yellow + to another node and release (or Shift-drag node to node).
+- Link with a button: press Link two items, choose both, then Link them.
+- Explore: drag the background to pan, scroll to zoom, drag a node to pin it where you drop it, hover a node to light up its neighbours.
+- Side card: click a node to see a preview and its links; Open opens the item, the unlink button removes a thread (with Undo), Link to… adds one.
+- Filter by type: click the coloured Note, Task, Event… chips above the web to hide or show that kind.
+- Search the web: type in "Find in the web" and click a result to glide to it.
+- Unlinked recent items: switch it on to see recent items with no links as dashed spores you can link.
+- Grow a path: press Grow a path, choose two items, and the shortest chain between them lights up; click a step to see it.
+- Replay growth: press Replay growth to watch the threads grow back in the order you linked them.
+- Colonies: the bottom-left counter shows how many separate clusters your links form.
+- Save a picture: the camera button writes a PNG of the web to /Pictures.
 
 ## Reader
 
