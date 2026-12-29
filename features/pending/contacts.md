@@ -18,3 +18,5 @@
 - Keyboard and right-click: arrow keys move through the list, Delete removes (with Undo), right-click a row for Open, Favourite, Write mail and Delete.
 - Roots links: press "+ Link" at the bottom of a contact to connect a note, task, event or file.
 - Search from anywhere: press Ctrl+K, type a contact's name and press Enter.
+- Act on several: press "Select" (or Ctrl+click rows), then "Tag", "Favourite", "Export selected" or "Delete selected" (with Undo).
+- Copy details: press the copy button beside Email or Phone.

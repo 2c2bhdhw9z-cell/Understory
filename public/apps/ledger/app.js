@@ -160,7 +160,7 @@ function Ledger({ ctx }) {
     && (!filter.category || (t.category || 'Uncategorised') === filter.category) && (!filter.account || t.account === filter.account)
     && (!q || [t.payee, t.note, t.category, t.account, Math.abs(t.amount).toFixed(2), t.date].join('\n').toLowerCase().includes(q)))
     .sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
-  const payees = [...new Set(txs.map((t) => t.payee).filter(Boolean))].sort().slice(0, 200);
+  const payees = [...new Set(txs.filter((t) => !t.transfer).map((t) => t.payee).filter(Boolean))].sort().slice(0, 200);
   const history = [...txs].sort((a, b) => b.date.localeCompare(a.date));
 
   // ---------------------------------------------------------------- CSV

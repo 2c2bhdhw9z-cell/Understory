@@ -145,6 +145,11 @@ export function Accounts({ ctx, txs, budgets, rules, accounts, categories, today
   const relabel = async (field, from, to) => {
     for (const t of txs.filter((x) => x[field] === from)) await cols.txCol.update(t.id, { [field]: to });
     for (const r of rules.filter((x) => x[field] === from)) await cols.ruleCol.update(r.id, { [field]: to });
+    // Transfers name the other account in their title.
+    if (field === 'account') for (const t of txs.filter((x) => x.transfer)) {
+      const side = ['Transfer to ', 'Transfer from '].find((p) => t.payee === p + from);
+      if (side) await cols.txCol.update(t.id, { payee: side + to });
+    }
   };
   const rename = async (field, list, col, doc, text) => {
     const name = text.trim();

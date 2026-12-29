@@ -215,6 +215,30 @@ await withOS(async (os) => {
   await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
   await until(async () => (await doc('Zed Quick'))?.color === '#2f6f8f', 'imported back');
 
+  step('copy buttons and several at once');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await win.locator('.contacts-rowmain', { hasText: 'Ada' }).click();
+  await detail.getByRole('button', { name: 'Copy email' }).click();
+  await until(async () => (await page.evaluate(() => navigator.clipboard.readText())) === 'ada@elsewhere.example', 'copied');
+  await win.getByRole('button', { name: 'Select', exact: true }).click();
+  await win.getByRole('button', { name: 'All', exact: true }).click();
+  await win.getByRole('button', { name: 'Tag', exact: true }).click();
+  await os.type(page.locator('.modal input'), 'friends');
+  await page.locator('.modal').getByRole('button', { name: 'Add tag' }).click();
+  await until(async () => (await all()).every((c) => c.tags.includes('friends')), 'tagged');
+  await os.shot('contacts-select');
+  await win.getByRole('button', { name: 'Delete selected' }).click();
+  await until(async () => (await all()).length === 0, 'all deleted');
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).last().click();
+  await until(async () => (await all()).length === 2, 'all back');
+  await win.locator('.contacts-side .side-item', { hasText: 'friends' }).click();
+  await win.getByRole('button', { name: 'New contact' }).click();
+  await until(() => name.evaluate((e) => e === document.activeElement && !e.value), 'name focused in a group');
+  await until(async () => (await all()).length === 3, 'made in group');
+  await win.locator('.contacts-rowmain', { hasText: 'Ada' }).click();
+  await until(async () => (await all()).length === 2, 'untouched group card dropped');
+  await win.locator('.contacts-side .side-item', { hasText: 'All contacts' }).click();
+
   step('Roots link, Ctrl+K search and unique tag view');
   const note = (await os.api('POST', '/api/db/notes', { title: 'Meeting notes', body: 'x' })).data;
   await win.locator('.contacts-rowmain', { hasText: 'Ada' }).click();

@@ -36,7 +36,7 @@ function Detail({ ctx, col, contact, saver, users, tagNames, actions, narrow }) 
   const patch = useRef({});
   const nameInput = useRef();
   useEffect(() => { if (!saver.dirty && !Object.keys(patch.current).length) setDraft(contact); }, [contact.updatedAt]);
-  useEffect(() => { if (M.isBlank(contact)) nameInput.current?.focus(); }, []);
+  useEffect(() => { if (!contact.name && !contact.email && !contact.phone) nameInput.current?.focus(); }, []);
 
   const set = (field, value) => {
     setDraft((d) => ({ ...d, [field]: value }));
@@ -52,8 +52,16 @@ function Detail({ ctx, col, contact, saver, users, tagNames, actions, narrow }) 
     setTag('');
     if (name && !(draft.tags || []).includes(name)) set('tags', [...(draft.tags || []), name]);
   };
-  const field = (key, label, type = 'text', extra = {}) => html`<label class="contacts-field"><span>${label}</span>
-    <input class="input" type=${type} aria-label=${label} value=${draft[key] || ''} onInput=${(e) => set(key, e.target.value)} ...${extra} /></label>`;
+  const copy = async (text, what) => {
+    try { await navigator.clipboard.writeText(text); } catch {
+      const box = Object.assign(document.createElement('textarea'), { value: text });
+      document.body.append(box); box.select(); document.execCommand('copy'); box.remove();
+    }
+    ctx.toast(`${what} copied`);
+  };
+  const field = (key, label, type = 'text', extra = {}, copyable) => html`<div class="contacts-field"><span>${label}</span>
+    <div class="contacts-inputrow"><input class="input" type=${type} aria-label=${label} value=${draft[key] || ''} onInput=${(e) => set(key, e.target.value)} ...${extra} />
+    ${copyable && draft[key] && html`<${IconButton} icon="copy" size=${14} title=${`Copy ${label.toLowerCase()}`} onClick=${() => copy(draft[key], label)} />`}</div></div>`;
   const noYear = (draft.birthday || '').startsWith('--');
   const next = M.nextBirthday(draft.birthday);
 
@@ -70,8 +78,8 @@ function Detail({ ctx, col, contact, saver, users, tagNames, actions, narrow }) 
       <${Button} icon="trash-2" small variant="danger" onClick=${() => actions.remove(contact.id)}>Delete<//>
     </div>
     <div class="contacts-form">
-      ${field('email', 'Email', 'email')}
-      ${field('phone', 'Phone', 'tel')}
+      ${field('email', 'Email', 'email', {}, true)}
+      ${field('phone', 'Phone', 'tel', {}, true)}
       ${field('org', 'Company')}
       ${field('account', 'Account here (for Mail)', 'text', { list: 'contacts-accounts', placeholder: 'username' })}
       <datalist id="contacts-accounts">${users.map((u) => html`<option key=${u.id} value=${u.username}>${u.displayName}</option>`)}</datalist>
@@ -137,6 +145,7 @@ function Contacts({ ctx }) {
   const [sort, setSort] = usePref(ctx, 'sort', 'name');
   const [users, setUsers] = useState([]);
   const [width, setWidth] = useState(900);
+  const [picked, setPicked] = useState(null); // ids ticked while selecting, else null
   const saver = useAutosave(ctx, () => {}, 500);
   const root = useRef();
   const filePick = useRef();
@@ -214,13 +223,37 @@ function Contacts({ ctx }) {
     const low = (s) => String(s || '').trim().toLowerCase().replace(/^@/, '');
     // Never guess past an outside email address, or towards yourself: the letter could reach the wrong person.
     const u = c.account ? people.find((x) => low(x.username) === low(c.account))
-      : !c.email.includes('@') && people.find((x) => x.id !== ctx.user.id && ([low(c.email), low(c.name)].includes(low(x.username)) || (c.name && low(x.displayName) === low(c.name))));
+      : !String(c.email || '').includes('@') && people.find((x) => x.id !== ctx.user.id && ([low(c.email), low(c.name)].includes(low(x.username)) || (c.name && low(x.displayName) === low(c.name))));
     if (u) return ctx.openApp('mail', { to: u.username });
     if (c.account) return ctx.alert(`There is no account called “${c.account}” on this server. Check “Account here”.`);
     if (!c.email) return ctx.alert(`${c.name || 'This contact'} has no account on this server. Fill in “Account here” or an email address first.`);
     if (await ctx.confirm(`Understory Mail reaches accounts on this server; to write to one, fill in “Account here”. Open your computer’s mail program for ${c.email} instead?`, { title: 'Send outside Understory', ok: 'Open' })) {
       Object.assign(document.createElement('a'), { href: `mailto:${c.email}` }).click();
     }
+  };
+
+  // ---------------------------------------------------------------- several at once
+  const chosen = (docs || []).filter((c) => picked?.includes(c.id));
+  const pick = (id) => setPicked((p) => (p?.includes(id) ? p.filter((x) => x !== id) : [...(p || []), id]));
+  const removeChosen = async () => {
+    await saver.flush();
+    const gone = [];
+    for (const c of chosen) gone.push(await col.remove(c.id));
+    if (gone.some((c) => c.id === openRef.current)) { openRef.current = null; setOpenId(null); ctx.remember({}); }
+    setPicked(null);
+    ctx.toast(`Deleted ${gone.length} ${gone.length === 1 ? 'contact' : 'contacts'}`, { action: 'Undo', onAction: async () => { for (const c of gone) await col.create(c); } });
+  };
+  const tagChosen = async () => {
+    const name = String((await ctx.prompt('Tag or group name', { title: `Tag ${chosen.length} selected`, ok: 'Add tag' })) || '').trim().slice(0, 30);
+    if (!name) return;
+    await saver.flush();
+    for (const c of chosen) if (!(c.tags || []).includes(name)) await col.update(c.id, { tags: [...(c.tags || []), name] });
+    ctx.toast(`Tagged ${chosen.length} with “${name}”`);
+  };
+  const favChosen = async () => {
+    await saver.flush();
+    const on = !chosen.every((c) => c.favorite);
+    for (const c of chosen) await col.update(c.id, { favorite: on });
   };
 
   const importText = async (text, from) => {
@@ -325,6 +358,7 @@ function Contacts({ ctx }) {
       <${Button} icon="upload" variant="ghost" onClick=${importMenu}>Import<//>
       <${Button} icon="download" variant="ghost" onClick=${(e) => exportMenu(e, shown.map((c) => c.id), 'contacts.vcf')}>Export<//>
       <${Button} icon="copy" variant="ghost" onClick=${dedupe}>Find duplicates<//>
+      <${Button} icon="list-checks" variant="ghost" active=${!!picked} onClick=${() => setPicked(picked ? null : [])}>Select<//>
       <div class="spacer"></div>
       <${SearchBox} value=${query} onInput=${setQuery} placeholder="Search contacts" />
       <select class="input contacts-sort" aria-label="Sort by" value=${sort} onChange=${(e) => setSort(e.target.value)}>
@@ -346,11 +380,20 @@ function Contacts({ ctx }) {
         ${tags.map(([t, n]) => sideItem('tag:' + t, 'tag', t, n))}
       </nav>`}
       ${showList && html`<div class=${cls('contacts-list', !current && 'full')} role="list" aria-label="Contacts">
+        ${picked && html`<div class="contacts-bulk" role="toolbar" aria-label="Selected contacts">
+          <strong class="small">${chosen.length} selected</strong>
+          <${Button} small onClick=${() => setPicked(chosen.length === shown.length ? [] : shown.map((c) => c.id))}>${shown.length && chosen.length === shown.length ? 'None' : 'All'}<//>
+          <${Button} small icon="tag" disabled=${!chosen.length} onClick=${tagChosen}>Tag<//>
+          <${Button} small icon="star" disabled=${!chosen.length} onClick=${favChosen}>Favourite<//>
+          <${Button} small icon="download" disabled=${!chosen.length} onClick=${(e) => exportMenu(e, chosen.map((c) => c.id), 'selected.vcf')}>Export selected<//>
+          <${Button} small icon="trash-2" variant="danger" disabled=${!chosen.length} onClick=${removeChosen}>Delete selected<//>
+        </div>`}
         ${view === 'bdays' && html`<div class="contacts-listhead muted small">Next birthdays first. The number beside the heading counts the next 30 days.</div>`}
         ${shown.map((c) => {
           const b = view === 'bdays' ? M.nextBirthday(c.birthday) : null;
           return html`<div role="listitem" key=${c.id} data-id=${c.id} class=${cls('contacts-row', c.id === openId && 'active')} onContextMenu=${(e) => rowMenu(e, c)}>
-            <button type="button" class="contacts-rowmain" onClick=${() => select(c.id)} onKeyDown=${(e) => listKeys(e, c)}>
+            ${picked && html`<input type="checkbox" class="contacts-check" aria-label=${`Select ${c.name || 'contact'}`} checked=${picked.includes(c.id)} onChange=${() => pick(c.id)} />`}
+            <button type="button" class="contacts-rowmain" onClick=${(e) => (picked || e.ctrlKey || e.metaKey ? pick(c.id) : select(c.id))} onKeyDown=${(e) => listKeys(e, c)}>
               <${Avatar} c=${c} />
               <span class="contacts-rowtext"><strong class="ellipsis">${c.name || 'No name'}</strong>
                 <span class="ellipsis muted small">${b ? `${M.birthdayText(c.birthday)}${b.age ? ` · turns ${b.age}` : ''}` : c.org || c.email || c.phone}</span></span>
