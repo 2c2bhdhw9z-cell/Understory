@@ -9,7 +9,7 @@
 - Undo and redo: use the arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
 - Several named boards, saved automatically: the left panel's New button adds boards; double-click a name to rename; the "…" button duplicates or deletes (with Undo).
 - Templates: New, then Kanban, Mind map, Retrospective or Flowchart (also offered on an empty board).
-- Pictures from Files: press the picture tool and choose an image, or drag or paste a picture onto the board.
+- Pictures from Files: press the picture tool and choose an image, drag one over from the Files window, or drop or paste a picture from your computer onto the board.
 - Export: press Export, then PNG to Pictures or SVG to Pictures; the message's Open button shows the file.
 - Item cards: press the link button (K) or right-click > Put an item card here, search for a note, task, event or file and pick it; double-click the card to open the item (the card also appears in Mycelium).
 - Sticky to task: right-click a sticky note and choose Make this a task; it appears in Tasks, linked to the board.

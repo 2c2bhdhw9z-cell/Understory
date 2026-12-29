@@ -178,6 +178,17 @@ await withOS(async (os) => {
   const after = (await named('Board')).elements[1];
   assert.ok(Math.abs(after.w / after.h - before.w / before.h) < 0.02, 'picture kept its proportions');
 
+  // a picture dragged over from the Files window (same data Files puts on the drag)
+  await stage.evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData('application/x-understory-files', JSON.stringify([{ id: 'x', name: 'leaf.png', type: 'file', path: '/Pictures/leaf.png' }]));
+    const r = el.getBoundingClientRect();
+    el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data, clientX: r.left + 600, clientY: r.top + 450 }));
+  });
+  await until(async () => (await named('Board')).elements.filter((e) => e.type === 'image').length === 3, 'dropped from Files');
+  await win.getByRole('button', { name: 'Undo (Ctrl+Z)' }).click();
+  await until(async () => (await named('Board')).elements.length === 2, 'drop undone');
+
   // the picture follows a rename in Files
   await os.api('POST', '/api/fs/move', { from: '/Pictures/leaf.png', to: '/Pictures/leaf renamed.png' });
   await until(async () => (await named('Board')).elements[0].path === '/Pictures/leaf renamed.png', 'follows rename');
