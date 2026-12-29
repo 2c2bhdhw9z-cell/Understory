@@ -295,6 +295,19 @@ await withOS(async (os) => {
   await win.getByText('Whole year').waitFor();
   await win.getByRole('tab', { name: 'Month', exact: true }).click();
 
+  step('deleting an account never leaves a transfer from an account to itself; undo restores it');
+  const moves = async () => (await all()).filter((t) => t.transfer).map((t) => `${t.account} ${t.amount} ${t.payee}`).sort().join('; ');
+  const movesBefore = await moves();
+  await tab('Accounts');
+  await win.getByRole('button', { name: 'Delete account Cash' }).click();
+  await page.locator('.modal').getByLabel('Move to').selectOption('Bank');
+  await page.locator('.modal').getByText(/1 transfer between .Cash. and .Bank. will be removed/).waitFor();
+  await page.locator('.modal').getByRole('button', { name: 'Move and delete' }).click();
+  await until(async () => (await moves()) === '' && !(await all('ledger_accounts')).some((a) => a.name === 'Cash'), 'transfer to itself removed');
+  await undo();
+  await until(async () => (await moves()) === movesBefore, 'transfer restored');
+  await tab('Overview');
+
   step('save CSV to Files and import it back from Files');
   await win.getByRole('button', { name: 'Export' }).click();
   await menu('Save all to Files…').click();

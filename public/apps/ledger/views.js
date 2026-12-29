@@ -137,11 +137,13 @@ export function Budgets({ ctx, txs, budgets, categories, month, cash, budgetCol 
   </div>`;
 }
 
-function MoveDialog({ what, name, used, others, close }) {
+function MoveDialog({ what, name, used, others, cancels, close }) {
   const [to, setTo] = useState(others[0]);
+  const gone = cancels ? cancels(to).length / 2 : 0;
   return html`<h3>Delete “${name}”</h3>
     <p>${used} ${used === 1 ? 'entry uses' : 'entries use'} this ${what}. Move ${used === 1 ? 'it' : 'them'} to:</p>
     <select class="input" aria-label="Move to" value=${to} onChange=${(e) => setTo(e.target.value)}>${others.map((n) => html`<option key=${n} value=${n}>${n}</option>`)}</select>
+    ${gone > 0 && html`<p class="small muted">${gone === 1 ? '1 transfer' : `${gone} transfers`} between “${name}” and “${to}” will be removed: money cannot move from an account to itself.</p>`}
     <div class="actions"><${Button} onClick=${() => close(null)}>Cancel<//><${Button} variant="danger" onClick=${() => close(to)}>Move and delete<//></div>`;
 }
 
@@ -165,21 +167,33 @@ export function Accounts({ ctx, txs, budgets, rules, accounts, categories, today
     await relabel(field, doc.name, name);
     if (field === 'category') for (const b of budgets.filter((x) => x.category === doc.name)) await cols.budgetCol.update(b.id, { category: name });
   };
+  // Both entries of every transfer between two accounts: once the two are one, they cancel out.
+  const transfersBetween = (a, b) => {
+    const legs = txs.filter((t) => typeof t.transfer === 'string' && (t.account === a || t.account === b));
+    return legs.filter((t) => legs.some((o) => o.transfer === t.transfer && o.account !== t.account && o.amount === -t.amount));
+  };
   const remove = async (field, col, doc, others) => {
     const mine = txs.filter((t) => t[field] === doc.name);
     const myRules = rules.filter((r) => r[field] === doc.name);
     const myBudgets = field === 'category' ? budgets.filter((b) => b.category === doc.name) : [];
+    const titled = field === 'account' ? txs.filter((t) => t.transfer && [`Transfer to ${doc.name}`, `Transfer from ${doc.name}`].includes(t.payee)) : [];
     let to = null;
+    let cancelled = [];
     if (mine.length + myRules.length) {
-      to = await ctx.modal(({ close }) => html`<${MoveDialog} what=${field} name=${doc.name} used=${mine.length + myRules.length} others=${others} close=${close} />`);
+      const cancels = field === 'account' && ((dest) => transfersBetween(doc.name, dest));
+      to = await ctx.modal(({ close }) => html`<${MoveDialog} what=${field} name=${doc.name} used=${mine.length + myRules.length} others=${others} cancels=${cancels} close=${close} />`);
       if (!to) return;
+      if (cancels) cancelled = cancels(to);
       await relabel(field, doc.name, to);
+      for (const t of cancelled) await cols.txCol.remove(t.id);
     }
     for (const b of myBudgets) await cols.budgetCol.remove(b.id);
     await col.remove(doc.id);
     ctx.toast(`Deleted the ${field} “${doc.name}”`, { action: 'Undo', onAction: async () => {
       await col.create(doc);
+      for (const t of cancelled) await cols.txCol.create(t).catch(() => {});
       for (const t of mine) await cols.txCol.update(t.id, { [field]: doc.name }).catch(() => {});
+      for (const t of titled) await cols.txCol.update(t.id, { payee: t.payee }).catch(() => {});
       for (const r of myRules) await cols.ruleCol.update(r.id, { [field]: doc.name }).catch(() => {});
       for (const b of myBudgets) await cols.budgetCol.create(b).catch(() => {});
     } });
