@@ -124,6 +124,9 @@ await withOS(async (os) => {
   await egg.waitFor({ state: 'detached' });
   await win.getByLabel('Minutes').fill('2');
   await win.getByRole('button', { name: 'Save as preset' }).click();
+  await win.locator('.clock-timer', { hasText: 'Egg' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
+  await until(async () => (await docs('timers')).length === 1, 'deleted from the menu');
   await reload();
   await expectText(win.locator('.clock-timer', { hasText: '10 min' }).locator('.clock-remaining'), /^1[01]:/);
   await win.getByRole('button', { name: '02:00', exact: true }).waitFor();

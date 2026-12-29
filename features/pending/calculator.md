@@ -7,6 +7,7 @@
 - Degrees or radians: in Scientific mode switch "DEG" / "RAD" and work out sin(30) or cos(pi).
 - Clear errors: type 1/0 and press Enter; it says "Cannot divide by zero" and keeps what you typed.
 - History: every answer is listed under "History"; click the sum to edit it again or the answer to insert it, "Clear history" empties it (with Undo), and it is still there after a reload.
+- Tidy the history: right-click a line (or focus it and press Delete) to remove it, with Undo.
 - Recall earlier sums: press the up and down arrows in the expression field to walk through history.
 - Memory keys: MS stores the answer, M+ and M− add or subtract, MR inserts it, MC clears; "M = …" shows what is held, even after a reload.
 - Programmer mode: click "Programmer", type 255 and see HEX FF, OCT 377 and BIN 1111 1111 at once; click a base row to type in that base.

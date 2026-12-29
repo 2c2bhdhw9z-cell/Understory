@@ -9,6 +9,7 @@
 - Quick timers: on "Timers", click a preset such as "3 min tea" or "7 min eggs" to start it.
 - Several named timers: type a name, set h/m/s and press "Start timer"; pause, resume, add "1 min", reset or delete each one.
 - Timers survive reload: start a timer, reload the page and it has kept counting; you get a notification and chime when it ends.
+- Right-click a timer or alarm for a menu, or focus it and press Delete to remove it (with Undo).
 - Own presets: set a name and time and press "Save as preset".
 - Stopwatch with laps: on "Stopwatch", press Start/Stop (or Space), Lap (or L), Reset (or R); fastest and slowest laps are marked.
 - Stopwatch survives reload: reload while it runs and it carries on; "Copy laps" copies the table.

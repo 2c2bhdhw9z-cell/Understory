@@ -178,6 +178,20 @@ export function Calc({ ctx, width }) {
     try { await navigator.clipboard.writeText(text); ctx.toast(`Copied ${text}`); } catch { ctx.toast('The browser would not allow copying.'); }
   };
 
+  const reuse = (h) => { insert(h.result.startsWith('-') ? `(${h.result})` : h.result); setDrawer(false); input.current.focus(); };
+  const editAgain = (h) => { change(h.expr); setDrawer(false); input.current.focus(); };
+  const forget = (h) => {
+    const old = history;
+    setHistory(history.filter((x) => x !== h));
+    ctx.toast('Removed from history', { action: 'Undo', onAction: () => setHistory(old) });
+  };
+  const historyMenu = (e, h) => ctx.contextMenu(e, [
+    { label: 'Edit calculation', icon: 'pencil', onClick: () => editAgain(h) },
+    { label: 'Insert result', icon: 'plus', onClick: () => reuse(h) },
+    { label: 'Copy result', icon: 'copy', onClick: () => navigator.clipboard.writeText(h.result).catch(() => ctx.toast('The browser would not allow copying.')) },
+    'separator', { label: 'Remove from history', icon: 'trash-2', danger: true, onClick: () => forget(h) },
+  ]);
+
   const keypad = (keys, extra) => html`<div class=${cls('calc-keys', extra)}>${keys.map((k) => html`
     <button type="button" key=${k.name} class=${cls('calc-key', k.kind && 'calc-key-' + k.kind)} aria-label=${k.name} title=${k.name}
       disabled=${memory === null && (k.v.do === 'mr' || k.v.do === 'mc')}
@@ -188,9 +202,10 @@ export function Calc({ ctx, width }) {
       ${history.length > 0 && html`<${Button} small variant="ghost" icon="trash-2" onClick=${clearHistory}>Clear history<//>`}
       ${narrow && html`<${IconButton} icon="x" title="Close history" onClick=${() => setDrawer(false)} />`}</div>
     ${!history.length && html`<div class="muted small calc-pad">Results you work out with = are kept here.</div>`}
-    <ul>${history.map((h, i) => html`<li key=${h.at + ':' + i}>
-      <button type="button" class="calc-history-expr" title="Edit this calculation again" onClick=${() => { change(h.expr); setDrawer(false); input.current.focus(); }}>${h.expr}</button>
-      <button type="button" class="calc-history-result" title="Insert this result" onClick=${() => { insert(h.result.startsWith('-') ? `(${h.result})` : h.result); setDrawer(false); input.current.focus(); }}>= ${grouped(h.result)}</button>
+    <ul>${history.map((h, i) => html`<li key=${h.at + ':' + i} onContextMenu=${(e) => historyMenu(e, h)}
+      onKeyDown=${(e) => { if (e.key === 'Delete') { e.preventDefault(); forget(h); } }}>
+      <button type="button" class="calc-history-expr" title="Edit this calculation again" onClick=${() => editAgain(h)}>${h.expr}</button>
+      <button type="button" class="calc-history-result" title="Insert this result" onClick=${() => reuse(h)}>= ${grouped(h.result)}</button>
     </li>`)}</ul>
   </aside>`;
 

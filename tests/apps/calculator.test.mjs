@@ -116,6 +116,15 @@ await withOS(async (os) => {
   await win.locator('.calc-history-expr', { hasText: '200+10%' }).click();
   assert.equal(await input.inputValue(), '200+10%');
 
+  // Right-click a history line, or press Delete on it, to remove it.
+  const lines = await win.locator('.calc-history li').count();
+  await win.locator('.calc-history li').last().click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Remove from history' }).click();
+  await until(async () => (await win.locator('.calc-history li').count()) === lines - 1, 'removed by menu');
+  await win.locator('.calc-history li').last().locator('button').first().focus();
+  await page.keyboard.press('Delete');
+  await until(async () => (await win.locator('.calc-history li').count()) === lines - 2, 'removed by key');
+
   // Everything survives a reload.
   await sleep(600);
   await page.reload();

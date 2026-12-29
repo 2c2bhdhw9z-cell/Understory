@@ -58,7 +58,8 @@ export function Alarms({ ctx, actions, alarms, highlight }) {
     ${alarms && !alarms.length && html`<${EmptyState} icon="alarm-clock" title="No alarms" hint="Set a time above. An alarm rings here and sends a notification, even when Clock is closed." />`}
     <ul class="clock-list">${sorted.map((a) => html`
       <li key=${a.id} data-alarm=${a.id} class=${cls('clock-alarm', !a.enabled && 'off', highlight === a.id && 'mark')}
-        onContextMenu=${(e) => ctx.contextMenu(e, [{ label: 'Edit', icon: 'pencil', onClick: () => edit(a) }, { label: 'Delete', icon: 'trash-2', danger: true, onClick: () => actions.removeAlarm(a) }])}>
+        onContextMenu=${(e) => ctx.contextMenu(e, [{ label: 'Edit', icon: 'pencil', onClick: () => edit(a) }, { label: 'Delete', icon: 'trash-2', danger: true, onClick: () => actions.removeAlarm(a) }])}
+        onKeyDown=${(e) => { if (e.key === 'Delete') { e.preventDefault(); actions.removeAlarm(a); } }}>
         <button type="button" class="clock-alarm-main" title="Edit this alarm" onClick=${() => edit(a)}>
           <span class="clock-alarm-time">${fmt.time(at(a.time))}</span>
           <span class="clock-alarm-text"><strong class="ellipsis">${a.label || 'Alarm'}</strong>

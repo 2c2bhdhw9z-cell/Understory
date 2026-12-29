@@ -5,12 +5,18 @@ import { span } from './time.js';
 
 const PRESETS = [['1 min', 1], ['3 min tea', 3], ['5 min', 5], ['7 min eggs', 7], ['10 min', 10], ['15 min', 15], ['25 min', 25], ['45 min', 45], ['1 hour', 60]].map(([name, m]) => ({ name, duration: m * 60000 }));
 
-function TimerCard({ t, actions, mark }) {
+function TimerCard({ ctx, t, actions, mark }) {
   const now = useTick(200);
   const left = t.state === 'running' ? t.endsAt - now : t.state === 'paused' ? t.remaining : t.duration;
   const done = t.state === 'running' && left <= 0;
   const total = Math.max(t.duration, left);
-  return html`<li class=${cls('clock-timer card', done && 'done', mark && 'mark')} data-timer=${t.id}>
+  const menu = (e) => ctx.contextMenu(e, [
+    t.state === 'running' && !done ? { label: 'Pause', icon: 'pause', onClick: () => actions.pauseTimer(t) } : { label: 'Start', icon: 'play', onClick: () => actions.startTimer(t) },
+    { label: 'Reset', icon: 'rotate-ccw', disabled: t.state === 'idle', onClick: () => actions.resetTimer(t) },
+    'separator', { label: 'Delete', icon: 'trash-2', danger: true, onClick: () => actions.removeTimer(t) },
+  ]);
+  return html`<li class=${cls('clock-timer card', done && 'done', mark && 'mark')} data-timer=${t.id} onContextMenu=${menu}
+    onKeyDown=${(e) => { if (e.key === 'Delete') { e.preventDefault(); actions.removeTimer(t); } }}>
     <div class="row"><strong class="ellipsis grow" title=${t.name}>${t.name}</strong>
       <${IconButton} icon="x" title=${`Delete timer ${t.name}`} onClick=${() => actions.removeTimer(t)} /></div>
     <div class="clock-remaining" role="timer">${done ? 'Time’s up' : span(left, { up: true })}</div>
@@ -70,6 +76,6 @@ export function Timers({ ctx, actions, timers, highlight }) {
       </div>
     </form>
     ${timers && !timers.length && html`<${EmptyState} icon="timer" title="No timers running" hint="Pick a preset or set your own. You can run several at once." />`}
-    <ul class="clock-timers">${sorted.map((t) => html`<${TimerCard} key=${t.id} t=${t} actions=${actions} mark=${highlight === t.id} />`)}</ul>
+    <ul class="clock-timers">${sorted.map((t) => html`<${TimerCard} key=${t.id} ctx=${ctx} t=${t} actions=${actions} mark=${highlight === t.id} />`)}</ul>
   </div>`;
 }
