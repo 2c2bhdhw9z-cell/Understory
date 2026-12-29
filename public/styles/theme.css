@@ -65,7 +65,9 @@
 .launcher-app:hover { transform: translateY(-2px); }
 .launcher-app.active { border-color: var(--accent-line); }
 
-.palette { border-radius: 22px 8px 22px 8px; }
+.palette, .quick-panel, .sheet-back > .sheet, .tour-card { border-radius: 22px 8px 22px 8px; }
+.canopy-column { border-radius: 26px 10px 26px 10px; }
+.canopy-card { border-radius: 14px 5px 14px 5px; }
 .palette-input { font-family: var(--font-ui); }
 .palette-item.active { box-shadow: inset 3px 0 0 var(--accent-line); }
 
