@@ -301,7 +301,8 @@ function TopBar({ wm, panel, show, toggle, close, lock, logout }) {
     </div>
     <${IconButton} class="topbar-canopy" icon="layers" title="Canopy view (Alt+E)" size=${16} active=${panel === 'canopy'} onClick=${() => toggle('canopy')} />
     <span class="topbar-app ellipsis">${focused ? focused.title : ''}</span>
-    <button type="button" class="topbar-clock" title="Open calendar" onClick=${() => apps.get('calendar') && apps.open('calendar')}><span class="topbar-date">${fmt.shortDate(now)}  ·  </span>${fmt.time(now)}</button>
+    <button type="button" class="topbar-clock" title=${apps.get('calendar') ? 'Open calendar' : 'Today'} onClick=${() => (apps.get('calendar') ? apps.open('calendar')
+      : toast(new Date().toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })))}><span class="topbar-date">${fmt.shortDate(now)}  ·  </span>${fmt.time(now)}</button>
     <div class="spacer"></div>
     <button type="button" class="topbar-search" aria-label="Search" title="Forage (Ctrl+K)" onClick=${() => show('palette')}><${Icon} name="search" size=${13} /> <span>Search</span> <kbd>Ctrl K</kbd></button>
     <${IconButton} class="topbar-quick" icon="sliders-horizontal" title="Quick settings" size=${16} active=${panel === 'quick'} onClick=${() => toggle('quick')} />

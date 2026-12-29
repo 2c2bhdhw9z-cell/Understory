@@ -29,6 +29,8 @@ function snapshot(win, host) {
   box.inert = true;
   box.setAttribute('aria-hidden', 'true');
   box.append(content);
+  // The preview takes the window's own shape; very tall windows are centred instead.
+  host.style.height = Math.round(Math.min(170, (host.clientWidth * height) / width)) + 'px';
   const scale = Math.min(host.clientWidth / width, host.clientHeight / height);
   Object.assign(box.style, { width: width + 'px', height: height + 'px', transform: `scale(${scale})`, left: `${Math.max(0, (host.clientWidth - width * scale) / 2)}px` });
   host.replaceChildren(box);
