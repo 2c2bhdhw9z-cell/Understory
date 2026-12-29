@@ -450,6 +450,7 @@ function Board({ ctx }) {
     if (e.button === 2 || !s.id) return;
     e.preventDefault();
     finishEdit();
+    if (drawer) setDrawer(false);
     stage.current.focus({ preventScroll: true });
     const handle = e.target.dataset?.handle;
     const p = toWorld(e);
@@ -804,10 +805,11 @@ function Board({ ctx }) {
 
   return html`<div ref=${root} class=${cls('board-app', narrow && 'board-narrow')}>
     ${listOpen && html`<aside class="board-side" aria-label="Boards">
-      <div class="board-side-head"><strong>Boards</strong><button type="button" class="btn btn-small btn-primary" onClick=${newMenu}><${Icon} name="plus" size=${14} /> New</button></div>
+      <div class="board-side-head"><strong>Boards</strong><span class="grow"></span><button type="button" class="btn btn-small btn-primary" onClick=${newMenu}><${Icon} name="plus" size=${14} /> New</button>
+        ${narrow && html`<${IconButton} icon="x" size=${15} title="Close board list" onClick=${() => setDrawer(false)} />`}</div>
       <div class="board-list">
         ${(s.boards || []).map((b) => html`<div class=${cls('board-item', b.id === s.id && 'active')} key=${b.id} onContextMenu=${(e) => boardMenu(e, b)}>
-          <button type="button" class="board-item-name ellipsis" title="Open board (double-click to rename)" onClick=${() => b.id !== s.id && open(b.id)} onDblClick=${() => rename(b)}>${b.id === s.id ? s.name : b.name}</button>
+          <button type="button" class="board-item-name ellipsis" title="Open board (double-click to rename)" onClick=${() => (b.id === s.id ? setDrawer(false) : open(b.id))} onDblClick=${() => rename(b)}>${b.id === s.id ? s.name : b.name}</button>
           <${IconButton} icon="more-horizontal" size=${14} title=${`Board actions for ${b.name}`} onClick=${(e) => { const r = e.currentTarget.getBoundingClientRect(); boardMenu({ clientX: r.left, clientY: r.bottom, preventDefault() {}, stopPropagation() {} }, b); }} />
         </div>`)}
       </div>

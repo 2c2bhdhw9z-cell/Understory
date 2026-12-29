@@ -250,6 +250,8 @@ await withOS(async (os) => {
   await w.getByRole('button', { name: 'Show or hide the board list' }).click();
   await w.locator('.board-side').waitFor();
   await os.shot('board-narrow-list');
+  await w.getByRole('button', { name: 'Close board list' }).click();
+  await w.locator('.board-side').waitFor({ state: 'detached' });
 });
 console.log('board extras ok');
 
