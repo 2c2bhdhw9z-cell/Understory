@@ -1,6 +1,6 @@
 ## Writer
 
-- Page view and autosave: open Writer, click "Blank" and type on the paper sheet; the top bar says "Saved" and the words survive an immediate reload.
+- Page view and autosave: open Writer (All apps), click "Blank" and type on the page; the top bar says "Saved" and the words survive an immediate reload.
 - Bold, italic, underline, strikethrough: select text and press the B, I, U or S button (or Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X).
 - Headings: choose "Heading 1" to "Heading 3" in the style box, or type # and a space at the start of a line.
 - Bulleted and numbered lists: press a list button or type "- " or "1. "; Tab and Shift+Tab change the level.
@@ -12,21 +12,19 @@
 - Links: select words, press Ctrl+K or the link button, enter an address and press "Save link"; click a link to Open, Edit or Remove it.
 - Horizontal rule: press the line button at the end of the formatting bar.
 - Undo and redo: press the arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
-- Tables: press the table button, set rows and columns and press "Insert"; Tab moves between cells and adds a row at the end.
-- Table editing: with the caret in a table, use the bar at the bottom (or right-click) to add or delete rows, columns or the whole table.
-- Pictures: press the picture button and choose "Upload from this computer…" or "Picture from Files…", or paste or drop an image file into the page.
-- Picture size and placing: click a picture and choose 25%, 50%, 75% or Full, an alignment, or "Remove picture".
+- Tables: press the table button, set rows and columns and press "Insert"; Tab moves between cells and adds a row at the end; with the cursor in a table, the bar at the bottom (or right-click) adds or deletes rows, columns or the table.
+- Pictures: press the picture button and choose "Upload from this computer…" or "Picture from Files…" (or paste or drop an image), then click the picture to set 25–100% width, left, centre or right, or remove it.
 - Find and replace: press Ctrl+F, type a word, step through matches with Enter, tick "Match case", or use "Replace" and "Replace all".
 - Outline: press the panel button in the top bar and click a heading to jump to it.
 - Word count and goal: read the counts in the bottom bar, then press "Set word goal" and watch the progress bar as you type.
 - Templates: on the start screen or with the new-document button choose Letter, Report, CV, Minutes or Story.
 - Rename and Save as: edit the name at the top and press Enter, or use "…" → "Save as…" and keep typing in the copy.
-- Recent documents: press the home button and click a document or "Open…"; right-click one to move it to the Trash (with Undo).
+- Recent documents: press the house button and click a document or "Open…"; right-click one to move it to the Trash (with Undo).
 - Open from Files: double-click a .page file in Files and it opens in Writer.
 - Import: use "…" → "Import from this computer…" or "Import from Files…" and pick a .md, .txt or .html file; it becomes a new document.
 - Export: use "…" → "Download as HTML", "Download as Markdown", "Download as plain text" or "Save a copy to Files…".
 - Print: press the printer button or Ctrl+P; only the document is printed.
-- Version history: press Ctrl+S to keep a version, type more, press the clock button, click the earlier time to preview it and press "Restore this version".
+- Version history: type something, press Ctrl+S to keep a version, type more, press the clock button, click the earlier time to preview it and press "Restore this version".
 - Focus mode: press the arrows button or Ctrl+Shift+F to leave only the page; Esc brings the toolbars back.
 - Whole-document style: in the "…" menu tick "Serif document font" or "Larger document text".
 - Follows Files: rename the open document in Files and Writer picks up the new name; move it to the Trash and press "Restore it".
