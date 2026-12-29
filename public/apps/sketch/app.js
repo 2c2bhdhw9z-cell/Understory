@@ -292,9 +292,22 @@ function Sketch({ ctx }) {
     return answer === 'discard';
   };
 
+  /** createImageBitmap cannot decode SVG, so vector pictures (sent here by Gallery) go through an <img>. */
+  const decodeImage = async (path) => {
+    const blob = await ctx.fs.readBlob(path);
+    if (ctx.paths.extname(path) !== '.svg') return createImageBitmap(blob);
+    const url = URL.createObjectURL(new Blob([blob], { type: 'image/svg+xml' }));
+    try {
+      const img = new Image();
+      img.src = url;
+      await img.decode();
+      return img;
+    } finally { URL.revokeObjectURL(url); }
+  };
+
   const openImage = async (path) => {
     try {
-      const bmp = await createImageBitmap(await ctx.fs.readBlob(path));
+      const bmp = await decodeImage(path);
       const scale = Math.min(1, MAX_SIDE / Math.max(bmp.width, bmp.height));
       const layer = makeLayer(Math.round(bmp.width * scale), Math.round(bmp.height * scale), 'Picture');
       layer.canvas.getContext('2d').drawImage(bmp, 0, 0, layer.canvas.width, layer.canvas.height);

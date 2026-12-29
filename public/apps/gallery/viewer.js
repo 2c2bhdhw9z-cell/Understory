@@ -56,7 +56,7 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
   const full = turned(nw, nh, edit.rot);
   const shown = cropping || !edit.crop ? full : edit.crop;
   const margin = show ? 0 : stage.w < 440 ? 8 : 56;
-  const fitZ = Math.min((stage.w - margin * 2) / shown.w, (stage.h - (show ? 0 : 32)) / shown.h, show ? 4 : 1) || 1;
+  const fitZ = Math.min((stage.w - margin * 2) / shown.w, (stage.h - (show ? 0 : 32)) / shown.h, show || /\.svg$/i.test(item.name) ? 4 : 1) || 1; // vector pictures scale up cleanly
   const z = zoom && !show ? zoom.z : Math.max(0.01, fitZ);
   const left = stage.w / 2 + (show ? 0 : zoom?.x || 0) - (shown.w * z) / 2;
   const top = stage.h / 2 + (show ? 0 : zoom?.y || 0) - (shown.h * z) / 2;

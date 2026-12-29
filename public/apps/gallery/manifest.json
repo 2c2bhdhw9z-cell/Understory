@@ -6,6 +6,6 @@
   "icon": "icon.svg",
   "window": { "width": 1080, "height": 700, "minWidth": 520, "minHeight": 400 },
   "single": true,
-  "opens": [".png", ".jpg", ".jpeg", ".webp", ".gif"],
+  "opens": [".png", ".jpg", ".jpeg", ".webp", ".gif", ".svg"],
   "openPriority": 10
 }

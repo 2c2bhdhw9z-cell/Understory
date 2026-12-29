@@ -3,7 +3,7 @@ import { html, render, useState, useEffect, useRef, usePref, Button, IconButton,
 import { Viewer, srcOf } from './viewer.js';
 import { SAMPLE_NAMES, paintSample } from './samples.js';
 
-const IMAGES = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
+const IMAGES = ['.png', '.jpg', '.jpeg', '.webp', '.gif', '.svg'];
 const SORTS = {
   new: ['Newest first', (a, b) => b.modified - a.modified || a.name.localeCompare(b.name)],
   old: ['Oldest first', (a, b) => a.modified - b.modified || a.name.localeCompare(b.name)],
@@ -162,7 +162,7 @@ function Gallery({ ctx }) {
     }
     await load();
     if (done) ctx.toast(`Added ${done} picture${done > 1 ? 's' : ''} to ${uploadTarget}`);
-    if (skipped) ctx.toast(`${skipped} file${skipped > 1 ? 's were' : ' was'} skipped: only PNG, JPEG, WebP and GIF pictures can be added.`);
+    if (skipped) ctx.toast(`${skipped} file${skipped > 1 ? 's were' : ' was'} skipped: only PNG, JPEG, WebP, GIF and SVG pictures can be added.`);
   };
   const addSamples = async () => {
     setPainting(true);
