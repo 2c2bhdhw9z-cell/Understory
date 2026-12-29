@@ -9,6 +9,8 @@
 - A test failing inside someone else's file may mean they are mid-edit. Do not fix or revert it.
 - Servers do not survive between shell commands: each test starts its own (the harness does this). `/tmp` is wiped between commands.
 
+- Several people edit at once: change existing files with targeted replacements (re-read right before editing); never overwrite a whole existing file from memory.
+
 ## Quality bar (every one of these has sunk real products)
 1. All user data lives on the server, per user. Never `localStorage`/`sessionStorage`/`IndexedDB` for user data.
 2. Everything survives a reload. Autosave keeps saving after the first save, and flushes when the window closes or the page reloads (`useAutosave`).

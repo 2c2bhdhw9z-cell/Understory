@@ -8,8 +8,10 @@ Clock: start 2026-12-29T01:25:30Z, hard stop 2026-12-29T09:25:30Z. Lead wraps up
 
 - 04:34 wave 2: Sheets, Code, Sketch, Gallery, Mail, Chat, Writer, Studio, Music built; wave 1 verified (260 features); security audit.
 
-## Wave 3 (04:45-06:10)
-builders: clock+calculator, contacts+habits+ledger, board+mycelium, journal+cards+reader, slides+guide. testers: sheets+writer, code, sketch+gallery, mail+chat, studio+music.
+- 05:40 wave 3: 12 more apps built; 461 features verified.
 
-## Queue
-rings monitor fireflies rootbound, verification of wave 3, demo content, design + quality sweeps.
+## Wave 4 (05:52-07:15)
+builders: rings+monitor, fireflies+rootbound, demo content, design sweep. testers: clock+calculator+slides, contacts+habits+ledger, board+mycelium+guide, journal+cards+reader. judges: two verbatim passes over FEATURES.md.
+
+## Then
+wave 5: verify wave-4 builds, more judge passes, integrations. Wrap-up from 08:25.
