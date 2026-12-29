@@ -248,10 +248,12 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
     e.stopPropagation();
   };
   useEffect(() => {
-    const el = ctx.window.el;
-    const onKey = (e) => keys.current(e);
-    el.addEventListener('keydown', onKey);
-    return () => el.removeEventListener('keydown', onKey);
+    // Keys also count when a vanished button has dropped the focus to the page.
+    const onKey = (e) => {
+      if (ctx.window.el.contains(e.target) || (e.target === document.body && ctx.window.isFocused() && !document.querySelector('.modal-back, .menu'))) keys.current(e);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
   }, []);
 
   const pct = (v) => Math.round(v * 100) + '%';
