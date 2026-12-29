@@ -1,0 +1,16 @@
+## Ledger
+- Add a transaction: open "Transactions", fill in Amount and Payee, choose category and account, press Enter or "Add"; switch "Income" for money in.
+- Edit: click a transaction row, change it and press "Save".
+- Delete with Undo: press the bin on a row (or right-click, "Delete"), then "Undo".
+- Accounts: on the "Accounts" tab add an account with an opening balance, rename it or delete it (its entries move to another); balances update.
+- Categories: on "Accounts" add, rename, recolour or delete spending and income categories.
+- Monthly budgets: on "Budgets" type a limit beside a category and press Enter; the bar turns amber near the limit and red over it.
+- Month navigation: use the arrows beside the month name; "This month" returns.
+- Summaries: "Overview" shows income, spending, net and today's balance for the chosen month.
+- Spending chart: the ring on "Overview" splits the month by category; click a legend line to see those transactions.
+- Twelve-month chart: the bars on "Overview" compare income and spending; click a month to open it.
+- Search and filter: on "Transactions" type in "Search transactions", pick a category or account, or tick "All months".
+- Recurring entries: "Recurring" then "New recurring entry" (or "Repeats" when adding); due dates are entered automatically, including missed ones.
+- Export CSV: press "Export" and choose a download.
+- Import CSV: press "Import", choose "CSV from this computer…", confirm; rows already there are skipped, missing categories are created, and Undo removes them.
+- Currency: pick the "Currency symbol" at the bottom of "Accounts".

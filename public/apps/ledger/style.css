@@ -1,0 +1,84 @@
+.ledger { container-type: inline-size; }
+.ledger-monthnav { display: flex; align-items: center; gap: 4px; }
+.ledger-monthnav strong { min-width: 118px; text-align: center; font-family: var(--font-display); }
+.ledger-main { padding: 14px 16px 24px; display: block; }
+.ledger-main input, .ledger-main select { font-family: var(--font-ui); }
+.ledger-addcard { margin-bottom: 12px; }
+.ledger-form { display: flex; flex-wrap: wrap; gap: 8px 10px; align-items: flex-end; }
+.ledger-field { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ledger-field > span { font-size: 11px; color: var(--muted); font-weight: 600; }
+.ledger-field .input { height: 33px; }
+.ledger-field .segmented { height: 33px; }
+.ledger-amountfield .input { width: 110px; text-align: right; }
+.ledger-grow { flex: 1 1 150px; }
+.ledger-formactions { display: flex; gap: 6px; flex-wrap: wrap; }
+.ledger-problem { color: var(--danger); margin-top: 8px; font-size: 13px; }
+.ledger-filters { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 8px; }
+.ledger-filters .search { flex: 1 1 180px; }
+.ledger-totals { margin-bottom: 6px; }
+.ledger-day { margin-bottom: 10px; }
+.ledger-dayhead { display: flex; justify-content: space-between; font-size: 12px; font-weight: 600; color: var(--muted); padding: 6px 4px 4px; border-bottom: 1px solid var(--border); }
+.ledger-row { display: flex; align-items: center; border-bottom: 1px solid var(--border); }
+.ledger-row:hover { background: var(--surface-2); }
+.ledger-rowmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; padding: 7px 6px; cursor: pointer; }
+.ledger-what { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.ledger-dot { display: inline-block; width: 10px; height: 10px; border-radius: 50%; flex: none; }
+.ledger-amount { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+.ledger-amount.in, .ledger-card.in strong { color: var(--success); }
+.ledger-editing { border: 1px solid var(--accent); border-radius: var(--radius-s); padding: 10px; margin: 6px 0; background: var(--surface-2); }
+.ledger-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 10px; margin-bottom: 12px; }
+.ledger-card { display: flex; flex-direction: column; gap: 2px; }
+.ledger-card strong { font: 700 21px var(--font-display); font-variant-numeric: tabular-nums; }
+.ledger-panels { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; }
+.ledger-panels > section { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.ledger-panels h3 { margin: 0; }
+.ledger-wide { grid-column: 1 / -1; }
+.ledger-donut { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.ledger-donut-total { font: 700 13px var(--font-display); fill: var(--text); }
+.ledger-donut-label { font: 10px var(--font-ui); fill: var(--muted); }
+.ledger-slice { cursor: pointer; }
+.ledger-slice:hover { opacity: 0.8; }
+.ledger-legend { list-style: none; margin: 0; padding: 0; flex: 1 1 180px; min-width: 0; }
+.ledger-legend button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; background: transparent; color: var(--text); font: 13px var(--font-ui); padding: 3px 4px; cursor: pointer; text-align: left; border-radius: 4px; }
+.ledger-legend button:hover { background: var(--surface-3); }
+.ledger-key { display: inline-block; width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.ledger-in-key { background: var(--success); }
+.ledger-out-key { background: var(--warning); }
+.ledger-bars svg { width: 100%; height: auto; max-height: 260px; }
+.ledger-gridline { stroke: var(--border); stroke-width: 1; }
+.ledger-axis { font: 10px var(--font-ui); fill: var(--muted); }
+.ledger-in { fill: var(--success); }
+.ledger-out { fill: var(--warning); }
+.ledger-month { cursor: pointer; }
+.ledger-hit { fill: transparent; }
+.ledger-hit.current { fill: var(--surface-3); }
+.ledger-month:hover .ledger-hit, .ledger-month:focus-visible .ledger-hit { fill: color-mix(in srgb, var(--accent) 18%, transparent); }
+.ledger-budgetbar { display: flex; flex-direction: column; gap: 3px; }
+.ledger-track { height: 8px; border-radius: 8px; background: var(--surface-3); overflow: hidden; }
+.ledger-track span { display: block; height: 100%; background: var(--success); }
+.ledger-track span.near { background: var(--warning); }
+.ledger-track span.over { background: var(--danger); }
+.ledger-overtext { color: var(--danger); font-weight: 700; }
+.ledger-budgets { margin-top: 10px; }
+.ledger-budget { display: flex; align-items: center; gap: 10px; padding: 8px 4px; border-bottom: 1px solid var(--border); }
+.ledger-budgetname { width: 120px; flex: none; }
+.ledger-budget > .input { width: 100px; flex: none; text-align: right; }
+.ledger-manage { display: grid; grid-template-columns: repeat(auto-fit, minmax(330px, 1fr)); gap: 12px; align-items: start; }
+.ledger-manage section { display: flex; flex-direction: column; gap: 6px; }
+.ledger-managehead, .ledger-managerow { display: flex; align-items: center; gap: 8px; }
+.ledger-managerow > .input { flex: 1; min-width: 0; }
+.ledger-managerow > .input.ledger-opening { flex: none; width: 100px; text-align: right; }
+.ledger-managehead .ledger-opening { width: 100px; }
+.ledger-bal { width: 100px; text-align: right; }
+.ledger-gap { width: 30px; }
+.ledger-colour { width: 22px; height: 22px; border-radius: 50%; border: 2px solid var(--border); cursor: pointer; flex: none; }
+@container (max-width: 640px) {
+  .ledger-panels, .ledger-manage { grid-template-columns: 1fr; }
+  .ledger-budget { flex-wrap: wrap; }
+  .ledger-budget > .grow { order: 3; flex-basis: 100%; }
+  .ledger-budgetname { flex: 1; }
+}
+.ledger-manage section > div { display: flex; flex-direction: column; gap: 5px; }
+.ledger-manage section > div.ledger-managehead { flex-direction: row; }
+.ledger-manage section > div.ledger-managerow { flex-direction: row; }
+.ledger-panels > section > .btn { align-self: flex-start; }

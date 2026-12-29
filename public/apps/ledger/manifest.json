@@ -1,0 +1,13 @@
+{
+  "name": "Ledger",
+  "description": "Spending, income and monthly budgets with charts",
+  "category": "Plan",
+  "order": 14,
+  "icon": "icon.svg",
+  "window": { "width": 980, "height": 660, "minWidth": 420, "minHeight": 360 },
+  "single": true,
+  "collections": [
+    { "name": "transactions", "label": "Transaction", "title": "payee", "text": ["category", "note"] },
+    { "name": "budgets", "label": "Budget", "title": "category", "text": [] }
+  ]
+}
