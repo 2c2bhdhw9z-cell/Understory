@@ -130,8 +130,10 @@ export function useAutosave(ctx, save, delay = 600) {
       await job.fn(job.value);
       if (!s.pending) setStatus('saved');
     } catch (e) {
-      setStatus('error');
-      ctx.toast('Could not save: ' + e.message);
+      // Refused by the lock screen: keep the edit and send it after unlocking.
+      if (e.status === 423) s.pending ||= { value: job.value, fn: job.fn, key: job.key };
+      else ctx.toast('Could not save: ' + e.message);
+      setStatus(e.status === 423 ? 'dirty' : 'error');
     }
     s.jobs = s.jobs.filter((j) => j !== job);
   }, []);
@@ -158,8 +160,9 @@ export function useAutosave(ctx, save, delay = 600) {
   }, [flush, delay]);
   useEffect(() => {
     const off = ctx.onClose(flush);
+    const offUnlock = ctx.on('unlocked', () => flush());
     addEventListener('pagehide', flush);
-    return () => { off(); removeEventListener('pagehide', flush); flush(); };
+    return () => { off(); offUnlock(); removeEventListener('pagehide', flush); flush(); };
   }, [flush]);
   return { queue, flush, status, get dirty() { return !!s.pending; } };
 }

@@ -739,8 +739,8 @@ await withOS(async (os) => {
   await win.getByText('All done for today').waitFor();
   await expectText(win.locator('.tasks-side .tasks-summary'), 'All done today');
   await view('done');
-  const doneNow = (await all()).filter((t) => t.done).length;
-  await expectText(win.locator('.tasks-week-total strong'), String(doneNow));
+  // Bulk completion saves one task at a time: wait until the server and the chart agree.
+  await until(async () => (await win.locator('.tasks-week-total strong').innerText()) === String((await all()).filter((t) => t.done).length), 'week total matches the server');
   await clearToasts();
   await os.shot('tasks-done');
 
