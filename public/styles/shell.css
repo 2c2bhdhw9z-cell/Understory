@@ -20,7 +20,8 @@ body.locked .modal-back, body.locked .menu, body.locked .toasts { display: none 
 .clearings .clearing:hover { background: var(--surface-3); color: var(--text); }
 .clearings .clearing.active { background: var(--accent); color: var(--on-accent); }
 .clearings .clearing.occupied::after { content: ''; position: absolute; left: 50%; bottom: 1px; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: currentColor; }
-.topbar-app { color: var(--muted); max-width: 22vw; min-width: 0; }
+/* Stops short of the centred clock: 366px is the brand, clearings and Canopy button plus half the clock. */
+.topbar-app { color: var(--muted); max-width: min(22vw, calc(50vw - 366px)); min-width: 0; }
 .topbar-clock { position: absolute; left: 50%; transform: translateX(-50%); border: 0; background: transparent; cursor: pointer; padding: 4px 10px; border-radius: var(--radius-s); white-space: pre; font-weight: 600 !important; }
 .topbar-search { display: flex; align-items: center; gap: 8px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 20px; padding: 3px 10px; cursor: pointer; color: var(--muted) !important; font-size: 12px !important; flex: none; }
 .topbar-search kbd { font: 11px var(--font-mono); border: 1px solid var(--border); border-radius: 4px; padding: 0 4px; }
