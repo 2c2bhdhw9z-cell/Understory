@@ -206,17 +206,12 @@ async function apiTests() {
 await apiTests();
 console.log('settings api ok');
 
-// The wallpaper's canvas blur costs seconds per repaint without a GPU; the tests are about Settings, not the scenery.
-const noCanvasBlur = (p) => p.addInitScript(() => Object.defineProperty(CanvasRenderingContext2D.prototype, 'filter', { set() {}, get: () => 'none' }));
-
 async function uiTests(tmp) {
   await withOS(async (os) => {
     const { page } = os;
-    await noCanvasBlur(page);
     // Count synthesised tones: the only way to "hear" the chime here.
     await page.addInitScript(() => { window.tones = 0; const start = OscillatorNode.prototype.start; OscillatorNode.prototype.start = function (...a) { window.tones++; return start.apply(this, a); }; });
     const tones = () => page.evaluate(() => window.tones);
-    const newBrowser = async () => { const p = await os.newPage(); await noCanvasBlur(p); return p; };
     const clock = () => page.locator('.topbar-clock').innerText();
     const rootVar = (name) => page.evaluate((n) => getComputedStyle(document.documentElement).getPropertyValue(n).trim(), name);
     const settings = async (p = page) => (await os.api('GET', '/api/settings', undefined, p)).data;
@@ -302,7 +297,7 @@ async function uiTests(tmp) {
     assert.ok(await win.getByRole('radio', { name: 'Teal' }).isChecked());
 
     // ---------------- account: sessions and password
-    const laptop = await newBrowser();
+    const laptop = await os.newPage();
     await os.login('ada', 'secret1', laptop);
     const sessions = win.getByRole('list', { name: 'Sessions' });
     await until(async () => (await sessions.getByRole('listitem').count()) === 2, 'two sessions', 8000);
@@ -398,7 +393,7 @@ async function uiTests(tmp) {
     await expectText(win.getByRole('alert'), 'not a readable zip');
 
     // A second account starts empty, and can bring the file in.
-    const bob = await newBrowser();
+    const bob = await os.newPage();
     await os.register('bob', 'bobpass', bob);
     assert.deepEqual((await os.api('GET', '/api/db/notes', undefined, bob)).data, []);
     const bobWin = await os.open('settings', { section: 'storage' }, bob);
