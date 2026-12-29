@@ -40,6 +40,7 @@ export function Soil({ s, can, hint, cursor, onCell }) {
       x1=${cx(s.parent[i])} y1=${cy(s.parent[i])} x2=${cx(i)} y2=${cy(i)} pathLength="1" />`)}
     ${cells.filter((i) => s.own[i]).map((i) => html`<circle class=${cls('rootbound-knot', s.own[i] === 1 ? 'you' : 'foe')} cx=${cx(i)} cy=${cy(i)}
       r=${neighbours[i].some((n) => s.terrain[n] === WATER) ? 9 : 6} />`)}
+    ${(s.last[1]?.grew || []).map((i) => html`<circle class="rootbound-newest" cx=${cx(i)} cy=${cy(i)} r="13"><title>Grown on the computer's last turn</title></circle>`)}
     ${SEEDS.map((i, p) => html`<g class=${cls('rootbound-seed', p ? 'foe' : 'you')} transform=${`translate(${cx(i)} ${cy(i)})`}>
       <path class="stem" d="M0 0V-30" /><path d="M0-30C-5-42-20-38-20-30C-14-22-4-24 0-30Z" /><path d="M0-30C5-42 20-38 20-30C14-22 4-24 0-30Z" /><circle r="10" />
       <text y="4">${p ? 'C' : 'Y'}</text></g>`)}

@@ -105,7 +105,7 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
       const at = answer.moves[0];
       setHint(at);
       setCursor(at);
-      setMessage(`Light row ${Math.floor(at / p.w) + 1}, column ${(at % p.w) + 1}. ${answer.moves.length} lantern${answer.moves.length === 1 ? '' : 's'} to go from here.`);
+      setMessage(`Light row ${Math.floor(at / p.w) + 1}, column ${(at % p.w) + 1}. ${answer.moves.length} lantern${answer.moves.length === 1 ? '' : 's'} to go from here. With a hint this run earns two stars at most.`);
       save({ moves, hinted: true });
     }, 30);
   };
