@@ -1,0 +1,9 @@
+{
+  "name": "Files",
+  "description": "Browse, preview and organise everything you keep",
+  "category": "System",
+  "order": 1,
+  "icon": "icon.svg",
+  "single": false,
+  "window": { "width": 1000, "height": 640, "minWidth": 460, "minHeight": 340 }
+}
