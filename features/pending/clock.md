@@ -1,0 +1,17 @@
+## Clock
+- Analog and digital clock: open Clock; the "Clock" tab shows a dial, the time with seconds, the date and your next alarm and running timers.
+- World clocks: on "World", type a city in "Add a city…" and press Enter (or click a suggestion); each shows its time, day, hours ahead or behind and a sun or moon.
+- Reorder and remove cities: use the arrow and × buttons on a city (with Undo), or right-click it.
+- Meeting planner: on "World", drag the slider to see what another time today or tomorrow is in every city; "Now" returns.
+- Alarms: on "Alarms", set a time and label, pick repeat days (Mon–Sun) and press "Add alarm"; click an alarm to edit it, use its switch to turn it off, or the bin to delete (with Undo).
+- Alarms ring: when one is due, a banner and chime appear in Clock; a notification is sent even if Clock is closed.
+- Snooze: on a ringing alarm choose a length and press "Snooze", or press "Stop".
+- Quick timers: on "Timers", click a preset such as "3 min tea" or "7 min eggs" to start it.
+- Several named timers: type a name, set h/m/s and press "Start timer"; pause, resume, add "1 min", reset or delete each one.
+- Timers survive reload: start a timer, reload the page and it has kept counting; you get a notification and chime when it ends.
+- Own presets: set a name and time and press "Save as preset".
+- Stopwatch with laps: on "Stopwatch", press Start/Stop (or Space), Lap (or L), Reset (or R); fastest and slowest laps are marked.
+- Stopwatch survives reload: reload while it runs and it carries on; "Copy laps" copies the table.
+- Focus sessions: on "Focus", type what you are working on and press "Start focus"; after the round it moves to a short break, with a long break every four rounds.
+- Focus controls and lengths: Pause, Skip, Reset or "Finish early" (logs the minutes so far); "Lengths" changes focus and break times and auto-start.
+- Focus log: finished rounds are listed with their time under "Today", with a daily total and a last-seven-days chart.

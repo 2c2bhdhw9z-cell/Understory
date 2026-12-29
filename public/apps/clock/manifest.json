@@ -1,0 +1,14 @@
+{
+  "name": "Clock",
+  "description": "World clocks, alarms, timers, a stopwatch and focus sessions",
+  "category": "Plan",
+  "order": 5,
+  "icon": "icon.svg",
+  "window": { "width": 760, "height": 640, "minWidth": 360, "minHeight": 420 },
+  "single": true,
+  "collections": [
+    { "name": "alarms", "label": "Alarm", "title": "label", "text": ["time"] },
+    { "name": "timers", "label": "Timer", "title": "name", "text": [] },
+    { "name": "focussessions", "label": "Focus session", "title": "label", "text": ["date"] }
+  ]
+}
