@@ -186,7 +186,7 @@ function Guide({ ctx }) {
     const off = subscribe(() => bump((n) => n + 1));
     scan();
     bump((n) => n + 1);
-    const go = (a) => { if (a?.page && CHAPTERS.some((c) => c.id === a.page)) setPage(a.page); };
+    const go = (a) => { if (a?.page && CHAPTERS.some((c) => c.id === a.page)) { setPage(a.page); ctx.remember({}); } };
     go(ctx.args);
     const offArgs = ctx.onArgs(go);
     return () => { off(); offArgs(); };
