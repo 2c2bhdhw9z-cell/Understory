@@ -105,5 +105,91 @@ await withOS(async (os) => {
   await bar.getByRole('button', { name: 'Delete column' }).click();
   await until(async () => (await cells()) === 6, 'deleted them again');
   await os.shot('writer-table');
+
+  // ---- pictures: upload from the computer, then from Files
+  const png = await page.evaluate(() => { const c = document.createElement('canvas'); c.width = 240; c.height = 120; const g = c.getContext('2d'); g.fillStyle = '#4f7a42'; g.fillRect(0, 0, 240, 120); g.fillStyle = '#ffd66b'; g.beginPath(); g.arc(120, 60, 40, 0, 7); g.fill(); return c.toDataURL('image/png').split(',')[1]; });
+  await body.locator('p', { hasText: 'see the guide' }).click(); await press('End');
+  await btn('Picture').click();
+  const chooser = page.waitForEvent('filechooser');
+  await page.getByRole('menuitem', { name: 'Upload from this computer…' }).click();
+  await (await chooser).setFiles({ name: 'sun.png', mimeType: 'image/png', buffer: Buffer.from(png, 'base64') });
+  await saved(doc, /<img src="data:image\/png;base64,[^"]+" alt="sun">/, 'uploaded picture is embedded');
+  await body.locator('img').click();
+  await win.getByRole('toolbar', { name: 'Picture' }).getByRole('button', { name: '50%' }).click();
+  await win.getByRole('toolbar', { name: 'Picture' }).getByRole('button', { name: 'Picture center' }).click();
+  await saved(doc, /text-align: center;?"><img [^>]*style="width: 50%;?"/, 'picture resized and centred');
+  await page.evaluate(async (b64) => { const { fs } = await import('/core/data.js'); await fs.write('/Pictures/leaf.png', Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))); }, png);
+  await body.locator('p', { hasText: 'see the guide' }).click(); await press('End');
+  await btn('Picture').click();
+  await page.getByRole('menuitem', { name: 'Picture from Files…' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'leaf.png' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
+  await saved(doc, /see the guide<\/a>.*<img [^>]*alt="leaf"/, 'picture from Files');
+
+  // ---- find and replace
+  await press('Control+f');
+  const bar2 = win.getByRole('search');
+  await bar2.getByLabel('Find', { exact: true }).pressSequentially('FERN', { delay: 30 });
+  await expectText(bar2, '1 of 1');
+  await bar2.getByLabel('Match case').check();
+  await expectText(bar2, 'No matches');
+  await bar2.getByLabel('Match case').uncheck();
+  await bar2.getByLabel('Replace with').pressSequentially('Bracken', { delay: 30 });
+  await bar2.getByRole('button', { name: 'Replace', exact: true }).click();
+  await saved(doc, /<td>Bracken<\/td>/, 'replace one');
+  await bar2.getByLabel('Find', { exact: true }).fill('p');
+  await expectText(bar2, /1 of \d+/);
+  await bar2.getByRole('button', { name: 'Next match' }).click();
+  await expectText(bar2, /2 of \d+/);
+  await os.shot('writer-find');
+  await bar2.getByLabel('Find', { exact: true }).fill('pots');
+  await bar2.getByLabel('Replace with').fill('trays');
+  await bar2.getByRole('button', { name: 'Replace all' }).click();
+  await saved(doc, /label trays/, 'replace all');
+  await bar2.getByLabel('Find', { exact: true }).press('Escape');
+  await bar2.waitFor({ state: 'detached' });
+
+  // ---- outline and word goal
+  await btn('Outline').click();
+  const outline = win.getByRole('navigation', { name: 'Outline' });
+  await outline.getByRole('button', { name: 'undo me' }).click();
+  await type('!');
+  await saved(doc, /<h2[^>]*>undo me!<\/h2>/, 'outline jumps to the heading');
+  await btn('Set word goal').click();
+  await page.locator('.modal input').fill('20');
+  await page.getByRole('button', { name: 'Set goal' }).click();
+  await expectText(win.locator('.writer-status'), 'Goal reached');
+  await saved(doc, /data-goal="20"/, 'goal is saved with the document');
+  await os.shot('writer-outline');
+  await btn('Hide outline').click();
+
+  // ---- templates, rename, Save as, start screen
+  for (const name of ['Letter', 'Report', 'CV', 'Minutes', 'Story']) {
+    await btn('New document').click();
+    await page.getByRole('menuitem', { name }).click();
+    await until(async () => (await win.getByLabel('Document name').inputValue()) === name, `${name} template`);
+    await sleep(150);
+    await os.shot('writer-' + name.toLowerCase());
+  }
+  await win.getByLabel('Document name').fill('Marsh tale');
+  await press('Enter');
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=%2FDocuments%2FMarsh%20tale.page')).status === 200, 'renamed');
+  await type('Once ');
+  await saved('/Documents/Marsh tale.page', /Once /, 'typing after a rename goes to the new name');
+  await btn('More: export, import, save as').click();
+  await page.getByRole('menuitem', { name: 'Save as…' }).click();
+  await page.locator('.modal').getByLabel('File name').fill('Marsh tale two');
+  await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => (await win.getByLabel('Document name').inputValue()) === 'Marsh tale two', 'save as');
+  await btn('All documents').click();
+  await expectText(win.locator('.writer-recent'), 'Marsh tale two');
+  await os.shot('writer-recent');
+  await win.locator('.writer-recent .list-item', { hasText: 'Untitled' }).click();
+  await body.waitFor();
+  await expectText(body, 'Field notes');
+  await btn('Open (Ctrl+O)').click();
+  await page.locator('.modal').getByRole('button', { name: 'Letter.page' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
+  await expectText(body, 'Yours sincerely');
 });
 console.log('writer ok');

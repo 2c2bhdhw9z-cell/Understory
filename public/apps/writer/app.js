@@ -302,7 +302,7 @@ function Writer({ ctx }) {
 
   async function setGoal() {
     const mark = edRef.current.bookmark();
-    const value = await ctx.prompt('Words you are aiming for (0 removes the goal)', { title: 'Word goal', value: String(metaRef.current.goal || 500), type: 'number', ok: 'Set goal' });
+    const value = await ctx.prompt('Words you are aiming for (0 removes the goal)', { title: 'Word goal', value: String(metaRef.current.goal || 500), ok: 'Set goal' });
     edRef.current.goTo(mark);
     if (value === null) return;
     applyMeta({ ...metaRef.current, goal: Math.max(0, Math.round(Number(value) || 0)) });

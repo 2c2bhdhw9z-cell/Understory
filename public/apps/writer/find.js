@@ -1,5 +1,5 @@
 // Find and replace. Matches are painted with the CSS Highlight API, so the text itself is never touched.
-import { html, useState, useEffect, useRef, Button, IconButton } from '@os/ui';
+import { html, useState, useEffect, useLayoutEffect, useRef, Button, IconButton } from '@os/ui';
 import { BLOCKS } from './doc.js';
 
 export function findRanges(root, query, matchCase) {
@@ -73,7 +73,8 @@ export function FindBar({ ctx, ed, tick, focusKey, onClose }) {
   };
   useEffect(() => search(0, true), [query, matchCase]);
   useEffect(() => search(wanted.current, false), [tick]);
-  useEffect(() => { input.current.focus(); input.current.select(); }, [focusKey]);
+  // Layout effect: the field must have the keyboard before the next keystroke arrives.
+  useLayoutEffect(() => { input.current.focus(); input.current.select(); }, [focusKey]);
   useEffect(() => () => paint([], 0), []);
 
   const step = (by) => search(state.at + by, true);

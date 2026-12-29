@@ -1,5 +1,5 @@
 // Start screen, outline, version history and the small dialogs.
-import { html, useState, useEffect, useRef, Button, IconButton, Icon, EmptyState, cls, fmt } from '@os/ui';
+import { html, useState, useEffect, useLayoutEffect, useRef, Button, IconButton, Icon, EmptyState, cls, fmt } from '@os/ui';
 import { TEMPLATES } from './templates.js';
 
 export const stem = (path) => path.split('/').pop().replace(/\.page$/i, '');
@@ -65,7 +65,7 @@ export function LinkForm({ start, close }) {
   const [text, setText] = useState(start.text);
   const [url, setUrl] = useState(start.url);
   const urlRef = useRef();
-  useEffect(() => urlRef.current.focus(), []);
+  useLayoutEffect(() => urlRef.current.focus(), []);
   return html`<form class="col" onSubmit=${(e) => { e.preventDefault(); if (url.trim()) close({ text, url }); }}>
     <h3>${start.url ? 'Edit link' : 'Add link'}</h3>
     <label class="col">Address<input ref=${urlRef} class="input" value=${url} placeholder="example.com or name@example.com" onInput=${(e) => setUrl(e.target.value)} /></label>
@@ -78,7 +78,7 @@ export function TableForm({ close }) {
   const [rows, setRows] = useState('3');
   const [cols, setCols] = useState('3');
   const first = useRef();
-  useEffect(() => { first.current.focus(); first.current.select(); }, []);
+  useLayoutEffect(() => { first.current.focus(); first.current.select(); }, []);
   const clamp = (v, max) => Math.max(1, Math.min(max, Math.round(Number(v) || 1)));
   return html`<form class="col" onSubmit=${(e) => { e.preventDefault(); close({ rows: clamp(rows, 100), cols: clamp(cols, 20) }); }}>
     <h3>Insert table</h3>
