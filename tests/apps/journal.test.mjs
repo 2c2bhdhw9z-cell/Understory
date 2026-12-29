@@ -196,6 +196,18 @@ await withOS(async (os) => {
   await win.getByLabel('Passphrase').press('Enter');
   await text().waitFor();
 
+  step('typing and locking the screen at once loses nothing');
+  await text().click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.type(' quicklock', { delay: 10 });
+  await page.keyboard.press('Alt+l');
+  await page.getByLabel(/password/i).first().waitFor();
+  await page.getByLabel(/password/i).first().fill('secret1');
+  await page.keyboard.press('Enter');
+  await win.getByLabel('Passphrase').fill('mossy stones forever');
+  await win.getByLabel('Passphrase').press('Enter');
+  await until(async () => (await text().inputValue()).includes('quicklock'), 'last words kept through a screen lock');
+
   step('ten quiet minutes lock it');
   await page.clock.install();
   await page.reload();

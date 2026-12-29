@@ -209,6 +209,7 @@ function Journal({ ctx }) {
   const stored = useRef(new Map()); // date -> number of the newest saved edit
   const chain = useRef(Promise.resolve()); // encryptions in order
   const migrating = useRef(false);
+  const unsent = useRef(new Map()); // date -> the write not yet accepted by the server
   const saver = useAutosave(ctx, () => {}, 500);
 
   const encrypted = !!lock;
@@ -274,7 +275,13 @@ function Journal({ ctx }) {
     const id = byDate.get(d)?.id || d;
     const extra = byDate.get(d) || {};
     const content = { body: value.body, mood: value.mood, tags: value.tags };
-    const save = async (doc) => { await col.put(id, doc); stored.current.set(d, n); };
+    const save = async (doc) => {
+      const job = { id, doc };
+      unsent.current.set(d, job);
+      await col.put(id, doc);
+      stored.current.set(d, n);
+      if (unsent.current.get(d) === job) unsent.current.delete(d);
+    };
     save.key = d;
     const { enc, ...rest } = extra;
     if (encrypted && !lock.off) {
@@ -295,12 +302,23 @@ function Journal({ ctx }) {
     persist(next);
   };
   const flush = async () => { await chain.current; await saver.flush(); };
+  // The screen may lock while a save is still on its way; it is sent again once the screen is unlocked.
+  useEffect(() => ctx.on('unlocked', async () => {
+    for (const [d, job] of [...unsent.current]) {
+      try {
+        await col.put(job.id, job.doc);
+        if (unsent.current.get(d) === job) unsent.current.delete(d);
+        stored.current.set(d, latest.current.get(d) || 0);
+      } catch (e) { ctx.toast('Could not save: ' + e.message); }
+    }
+  }), []);
 
   const go = (d) => {
     if (d > today) return;
     setView('write');
     setDrawer(false);
     setPromptShift(0);
+    setMonth(d);
     if (d === date) return;
     // An entry that was emptied out is not an entry.
     const old = byDate.get(date);
@@ -309,7 +327,6 @@ function Journal({ ctx }) {
       removeIt();
     } else flush();
     setDateRaw(d);
-    setMonth(d);
     ctx.remember({ date: d });
   };
   useEffect(() => ctx.onArgs((a) => {
@@ -414,6 +431,7 @@ function Journal({ ctx }) {
     await flush();
     const copy = (await col.get(doc.id));
     await col.remove(doc.id);
+    unsent.current.delete(date);
     latest.current.delete(date);
     stored.current.delete(date);
     setDraft({ date, ...EMPTY });
