@@ -9,6 +9,7 @@ export function search({ uid, q, vfs, db, manifests }) {
   for (const app of manifests) {
     for (const c of app.collections || []) {
       for (const doc of db.list(uid, c.name)) {
+        if (doc.trashed) continue;
         const title = String(doc[c.title || 'title'] || '');
         const body = (c.text || []).map((f) => (typeof doc[f] === 'string' ? doc[f] : JSON.stringify(doc[f] ?? ''))).join(' ');
         const inTitle = title.toLowerCase().includes(needle);

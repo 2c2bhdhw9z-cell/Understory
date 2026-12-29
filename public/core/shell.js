@@ -52,6 +52,7 @@ export async function startShell(root) {
         desktop.classList.remove('hidden');
         document.body.classList.remove('locked');
         bus.emit('unlocked');
+        if (wm.top()) wm.focus(wm.top());
       },
     });
   };

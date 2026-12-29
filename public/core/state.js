@@ -34,6 +34,8 @@ export const settings = {
     current = await api.patch('/api/settings', patch);
   },
   subscribe: (fn) => bus.on('settings:changed', fn),
+  /** Appearance known before the full settings can be read (lock screen). */
+  prime(s) { current = { ...current, ...s }; applyTheme(current); },
   async load() {
     current = await api.get('/api/settings');
     applyTheme(current);
@@ -50,6 +52,15 @@ export async function loadPrefs(appId) {
   return cache.get(appId);
 }
 
+const dirty = new Set();
+const savePrefs = (appId) => {
+  clearTimeout(timers.get(appId));
+  if (!dirty.delete(appId)) return;
+  api.put(`/api/prefs/${appId}`, cache.get(appId)).catch((e) => console.warn(e.message));
+};
+// A preference changed just before a reload must not be lost.
+addEventListener('pagehide', () => { for (const appId of [...dirty]) savePrefs(appId); });
+
 export function prefsFor(appId) {
   return {
     get: (key, fallback) => cache.get(appId)?.[key] ?? fallback,
@@ -57,8 +68,9 @@ export function prefsFor(appId) {
       const obj = cache.get(appId) || {};
       obj[key] = value;
       cache.set(appId, obj);
+      dirty.add(appId);
       clearTimeout(timers.get(appId));
-      timers.set(appId, setTimeout(() => api.put(`/api/prefs/${appId}`, obj).catch((e) => console.warn(e.message)), 250));
+      timers.set(appId, setTimeout(() => savePrefs(appId), 250));
     },
   };
 }

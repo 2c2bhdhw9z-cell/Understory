@@ -11,7 +11,7 @@
 :root {
   --font-ui: 'Figtree', system-ui, sans-serif;
   --font-display: 'Fraunces', Georgia, serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --font-mono: 'JetBrains Mono', ui-monospace, Menlo, Consolas, 'DejaVu Sans Mono', monospace;
   --radius-s: 6px;
   --radius: 10px;
   --radius-l: 16px;

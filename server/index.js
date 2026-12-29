@@ -78,7 +78,10 @@ route('POST', '/api/auth/logout', (c) => {
   return { ok: true };
 }, { allowLocked: true });
 
-route('GET', '/api/auth/me', (c) => ({ user: auth.public(c.user), locked: !!c.session.locked }), { allowLocked: true });
+route('GET', '/api/auth/me', (c) => {
+  const { theme, accent, clock24 } = system.settings(c.user.id); // lets the lock screen match the desktop
+  return { user: auth.public(c.user), locked: !!c.session.locked, settings: { theme, accent, clock24 } };
+}, { allowLocked: true });
 route('POST', '/api/auth/lock', (c) => {
   auth.setLocked(c.key, true);
   events.emitSession(c.key, 'session-locked');

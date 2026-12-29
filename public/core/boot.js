@@ -1,5 +1,5 @@
 import { api } from './api.js';
-import { session, applyTheme } from './state.js';
+import { session, settings, applyTheme } from './state.js';
 import { showAuth, showLock } from './auth-ui.js';
 import { startShell } from './shell.js';
 
@@ -8,6 +8,7 @@ applyTheme({ theme: 'dark', accent: 'moss' });
 
 async function enter(me) {
   session.user = me.user;
+  if (me.settings) settings.prime(me.settings);
   if (me.locked) {
     root.innerHTML = '';
     showLock(root, me.user, { onUnlock: () => startShell(root) });

@@ -16,7 +16,7 @@ export function registerLinks({ route, store, vfs, db, events, publicDir, HttpEr
     }
     if (kind === 'doc' && /^[a-z0-9_-]{1,48}$/i.test(a)) {
       const docs = db.docs(uid, a);
-      if (!Object.hasOwn(docs, b)) return null;
+      if (!Object.hasOwn(docs, b) || docs[b].trashed) return null;
       for (const app of manifests) {
         const c = (app.collections || []).find((x) => x.name === a);
         if (c) return { ref, type: 'doc', app: app.id, collection: a, id: b, label: c.label || app.name, title: String(docs[b][c.title || 'title'] || '(untitled)').slice(0, 80) };
