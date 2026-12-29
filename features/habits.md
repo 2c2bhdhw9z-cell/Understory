@@ -7,10 +7,9 @@
 - Year heatmap: click a habit name to see a year of squares, change the year, and click a square to tick it.
 - Colour and rename: in the details, type in the name field or press a colour circle.
 - Reorder: drag a habit row onto another, or use "Move up" / "Move down" (also in the right-click menu).
-- Archive and restore: press "Archive" (or right-click a habit), then find it under the "Archived" tab.
-- Delete with Undo: press "Delete" in the details or right-click menu, then "Undo".
-- Daily reminder: set "Reminder time" in the details; a server reminder follows the habit and skips a day already ticked.
+- Archive and restore: press "Archive" (or right-click a habit); under the "Archived" tab, right-click it and choose "Restore".
+- Delete with Undo: press "Delete" in the details or right-click menu (or focus a habit's name and press Delete), then "Undo".
+- Daily reminder: set a time under "Daily reminder" in the details; a server reminder follows the habit and skips a day already ticked.
 - Search from anywhere: press Ctrl+K, type a habit's name and press Enter to open its details.
 - All-habits overview: with no habit open, a 26-week grid under the week shows how much got done each day; click a square to jump to that week.
 - Export history: press "Export CSV" to download every ticked day.
-- Keyboard: focus a habit's name and press Delete to remove it (with Undo).
