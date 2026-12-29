@@ -396,3 +396,51 @@ await withOS(async (os) => {
   await press(os, 'Escape');
   console.log('PASS fill and functions');
 });
+
+await withOS(async (os) => {
+  await os.register('ada');
+  await os.page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await os.page.evaluate(() => fetch('/api/fs/write?path=%2FDocuments%2Fsales.csv', { method: 'PUT', headers: { 'X-Understory': '1' }, body: 'Month,Sales\nJan,120\nFeb,90\nMar,150\n' }));
+  // Double-clicking a .csv in Files opens it here.
+  const files = await os.open('files', { path: '/Documents' });
+  await files.getByText('sales.csv').first().dblclick();
+  let win = os.page.locator('.window[data-app="sheets"]');
+  await win.locator('.sheets-cells').waitFor();
+  await shows(win, 'B4', '150');
+  // The real system clipboard, both ways.
+  await drag(os, win, 'A2', 'B3'); await press(os, 'Control+c');
+  assert.equal(await os.page.evaluate(() => navigator.clipboard.readText()), 'Jan\t120\nFeb\t90');
+  await os.page.evaluate(() => navigator.clipboard.writeText('Apr\t60\r\nMay\t75\r\n'));
+  await click(os, win, 'A5'); await press(os, 'Control+v'); await shows(win, 'B6', '75');
+  await os.page.evaluate(() => navigator.clipboard.writeText('Jun\t80'));
+  await click(os, win, 'A7', { button: 'right' }); await menu(os, 'Paste'); await shows(win, 'B7', '80');
+  // Edited elsewhere: the grid follows.
+  await sleep(1300);
+  await os.page.evaluate(() => fetch('/api/fs/write?path=%2FDocuments%2Fsales.csv', { method: 'PUT', headers: { 'X-Understory': '1' }, body: 'Month,Sales\nJan,999\n' }));
+  await shows(win, 'B2', '999');
+  // Save as a workbook, then charts: retype, rename, resize; all of it survives a reload.
+  await win.getByRole('button', { name: 'File', exact: true }).click(); await menu(os, 'Save as…');
+  await os.page.getByLabel('File name').fill('sales chart'); await os.page.getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => (await win.locator('.win-title').innerText()).includes('sales chart.sheet'), 'saved as');
+  await click(os, win, 'A2'); await win.getByRole('button', { name: 'Chart', exact: true }).click(); await menu(os, 'Bar chart');
+  const chart = win.locator('.sheets-chart');
+  await chart.getByRole('button', { name: 'Line chart' }).click();
+  await chart.locator('figcaption .ellipsis').dblclick();
+  await os.page.getByLabel('Chart title').fill('Monthly sales'); await os.page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await expectText(chart.locator('figcaption'), 'Monthly sales');
+  const before = await chart.boundingBox();
+  const corner = await chart.locator('.sheets-grow').boundingBox();
+  await os.page.mouse.move(corner.x + 8, corner.y + 8); await os.page.mouse.down(); await os.page.mouse.move(corner.x + 68, corner.y + 48, { steps: 4 }); await os.page.mouse.up();
+  await until(async () => (await chart.boundingBox()).width > before.width + 40, 'bigger chart');
+  await sleep(1200);
+  await os.page.reload(); await os.page.locator('.dock').waitFor();
+  win = os.page.locator('.window[data-app="sheets"]');
+  await win.locator('.sheets-cells').waitFor();
+  await expectText(win.locator('.sheets-chart figcaption'), 'Monthly sales');
+  assert.equal(await win.locator('.sheets-chart svg[role=img]').getAttribute('aria-label'), 'Line chart');
+  assert.ok((await win.locator('.sheets-chart').boundingBox()).width > before.width + 40);
+  // The original .csv was left alone by Save as.
+  assert.match(String((await os.api('GET', '/api/fs/raw?path=%2FDocuments%2Fsales.csv')).data), /^Month,Sales\nJan,999\n$/);
+  await os.shot('sheets-chart-line');
+  console.log('PASS clipboard and files');
+});
