@@ -26,7 +26,7 @@
 .studio-main { padding: 8px 10px 12px; }
 .studio-hint { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 8px; color: var(--text-2); font-size: 13px; }
 
-.studio-grid { --head: 196px; --cell: 20px; display: flex; flex-direction: column; gap: 3px; width: max-content; min-width: 100%; }
+.studio-grid { --head: 218px; --cell: 20px; display: flex; flex-direction: column; gap: 3px; width: max-content; min-width: 100%; }
 .studio-row { display: grid; grid-template-columns: var(--head) repeat(var(--steps), minmax(var(--cell), 1fr)); gap: 3px; align-items: stretch; }
 .studio-head { position: sticky; left: -10px; z-index: 1; background: var(--surface); display: flex; align-items: center; gap: 4px; min-width: 0; padding-right: 3px; }
 .studio-num { text-align: center; font-size: 10px; color: var(--muted); }
@@ -98,7 +98,7 @@
 .studio-link { background: transparent; border: 0; color: inherit; font: inherit; text-decoration: underline; cursor: pointer; }
 
 @container (max-width: 720px) {
-  .studio-grid { --head: 138px; }
+  .studio-grid { --head: 146px; }
   .studio-grid.studio-melody { --head: 46px; }
   .studio-vol { display: none; }
   .studio-melody-bar .studio-vol { display: block; }
