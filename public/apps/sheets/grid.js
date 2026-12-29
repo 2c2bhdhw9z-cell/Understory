@@ -59,7 +59,8 @@ export function Grid({ ctx, ctl }) {
   useLayoutEffect(() => {
     dom.scroll = scroller.current;
     measure();
-    const watch = new ResizeObserver(measure);
+    // When the on-screen keyboard shrinks the grid, the cell being typed in stays in view.
+    const watch = new ResizeObserver(() => { if (touch && S.edit) dom.reveal = true; measure(); });
     watch.observe(scroller.current);
     return () => watch.disconnect();
   }, []);
@@ -204,6 +205,7 @@ export function Grid({ ctx, ctl }) {
     drag((ev) => { const p = cellAt(ev); ctl.pointAt(p.r, p.c, true); });
   };
   const doubleClick = (e) => {
+    if (byTouch.current) return; // tap() handles a finger
     if (e.target.closest('.sheets-chart, .sheets-handle, .sheets-grip') || (S.edit && (e.target === dom.editor || S.edit.point))) return;
     const at = cellAt(e);
     ctl.commit();
