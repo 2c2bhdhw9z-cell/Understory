@@ -265,8 +265,13 @@ await withOS(async (os) => {
 
   step('a big upload shows progress and can be cancelled');
   await page.route('**/api/fs/write?path=%2FDownloads%2Fslow*', async (route) => { await sleep(1500); await route.continue().catch(() => {}); });
-  await chooseFiles(tool('Upload'), [{ name: 'slow-a.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(3_000_000, 1) }, { name: 'slow-b.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(3_000_000, 2) }]);
   const uploads = win.getByRole('region', { name: 'Uploads' });
+  await chooseFiles(tool('Upload'), [{ name: 'slow-x.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(1000) }, { name: 'slow-y.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(1000) }]);
+  await uploads.getByRole('button', { name: 'Cancel all' }).click();
+  await uploads.getByText('Uploaded 0 files').waitFor();
+  await sleep(1800);
+  assert.ok(!(await listing('/Downloads')).some((n) => n.startsWith('slow-')), 'nothing was stored');
+  await chooseFiles(tool('Upload'), [{ name: 'slow-a.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(3_000_000, 1) }, { name: 'slow-b.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(3_000_000, 2) }]);
   await uploads.getByText(/Uploading 2 files/).waitFor();
   await uploads.getByRole('button', { name: 'Cancel slow-b.bin' }).click();
   await item('slow-a.bin').waitFor();
@@ -430,6 +435,28 @@ await withOS(async (os) => {
   await dialog.getByRole('button', { name: 'Replace' }).click();
   await until(async () => (await os.api('GET', '/api/fs/trash')).data.some((f) => f.name === 'field-notes.txt'), 'the replaced file goes to the Trash');
   assert.equal((await listing('/Documents/Trip plans 2027')).length, before);
+
+  step('the toolbar buttons work too');
+  await write('/Documents/hand.txt', 'h');
+  await item('hand.txt').click();
+  await tool('Copy (Ctrl+C)').click();
+  await item('Trip plans 2027').dblclick();
+  await tool('Paste (Ctrl+V)').click();
+  await item('hand.txt').click();
+  await tool('Cut (Ctrl+X)').click();
+  assert.match(await item('hand.txt').getAttribute('class'), /cut/);
+  await page.keyboard.press('Escape'); // cancels the cut
+  await until(async () => !(await item('hand.txt').getAttribute('class')).includes('cut'), 'cut cancelled');
+  await item('hand.txt').click();
+  await tool('Rename (F2)').click();
+  await rename.fill('glove.txt');
+  await rename.press('Enter');
+  await item('glove.txt').waitFor();
+  await tool('Back').click();
+  await item('hand.txt').click();
+  await tool('Move to Trash (Delete)').click();
+  await dialog.getByRole('button', { name: 'Move to Trash' }).click();
+  await item('hand.txt').waitFor({ state: 'detached' });
 
   step('drag onto folders, the path bar and the sidebar');
   await item('budget (2) (2).csv').dragTo(item('Trip plans 2027'));
@@ -706,6 +733,31 @@ await withOS(async (os) => {
   await item('from-the-other-tab.txt').waitFor();
   await tab.close();
 
+  step('the preview pane acts on several items');
+  await write('/Documents/one.txt', '1');
+  await write('/Documents/two.txt', '22');
+  await item('one.txt').click();
+  await item('two.txt').click({ modifiers: ['Control'] });
+  await expectText(pane, '2 items selected');
+  const [both] = await Promise.all([page.waitForEvent('download'), pane.getByRole('button', { name: 'Download' }).click()]);
+  assert.equal(both.suggestedFilename(), 'Archive.zip');
+  await pane.getByRole('button', { name: 'Compress' }).click();
+  await item('Archive (2).zip').waitFor();
+  await item('one.txt').click();
+  await item('two.txt').click({ modifiers: ['Control'] });
+  await pane.getByRole('button', { name: 'Move to Trash' }).click();
+  await dialog.getByRole('button', { name: 'Move to Trash' }).click();
+  await item('two.txt').waitFor({ state: 'detached' });
+  await place('Trash').click();
+  await item('one.txt').click();
+  await pane.getByRole('button', { name: 'Restore' }).click();
+  await until(async () => exists('/Documents/one.txt'), 'restored from the pane');
+  await item('two.txt').click();
+  await pane.getByRole('button', { name: 'Delete forever' }).click();
+  await dialog.getByRole('button', { name: 'Delete forever' }).click();
+  await item('two.txt').waitFor({ state: 'detached' });
+  await go('Documents');
+
   step('trash: confirm, undo, restore, delete forever, empty');
   await item('Plan.md').click();
   await page.keyboard.press('Delete');
@@ -743,6 +795,9 @@ await withOS(async (os) => {
 
   step('a removed default folder can be created again');
   await os.api('POST', '/api/fs/trash', { path: '/Music' });
+  await place('Music').click();
+  await win.getByRole('button', { name: 'Go to Home' }).click();
+  await item('Documents').waitFor();
   await place('Music').click();
   await win.getByRole('button', { name: 'Create it again' }).click();
   await win.getByText('This folder is empty').waitFor();
