@@ -92,14 +92,19 @@ export function useStore(ctx) {
     return s.chain;
   }
 
+  const reconcile = useRef(() => {});
   useEffect(() => {
     // A page that is going away cannot wait its turn: send what is left at once.
     const leave = () => {
       clearTimeout(s.timer);
       for (const [id, fields] of s.queued) col.update(id, fields).catch(() => {});
       s.queued = new Map();
+      reconcile.current();
     };
-    const off = ctx.onClose(flush);
+    const off = ctx.onClose(() => {
+      reconcile.current(); // a task ticked just before closing must not still ring
+      return flush();
+    });
     addEventListener('pagehide', leave);
     return () => { off(); removeEventListener('pagehide', leave); flush(); };
   }, []);
@@ -235,10 +240,15 @@ export function useStore(ctx) {
 
   const tasksIn = (name) => (tasksRef.current || []).filter((t) => listKey(t.list) === listKey(name));
 
+  /** Every saved record under this name (two windows can each have made one). */
+  const records = (name) => (listDocs || []).filter((l) => listKey(l.name) === listKey(name));
+
   function renameList(from, to) {
     const list = findList(from);
-    if (list?.id) enqueue(() => listCol.update(list.id, { name: to }));
+    const [first, ...twins] = records(from).sort((a, b) => (a.id === list?.id ? -1 : b.id === list?.id ? 1 : 0));
+    if (first) enqueue(() => listCol.update(first.id, { name: to }));
     else enqueue(() => listCol.create({ name: to, color: list?.color, order: Date.now() }));
+    for (const l of twins) enqueue(() => listCol.remove(l.id).catch(() => {}));
     for (const t of tasksIn(from)) patch(t.id, { list: to });
   }
 
@@ -254,7 +264,7 @@ export function useStore(ctx) {
     const moved = tasksIn(name).map((t) => ({ id: t.id, list: t.list }));
     for (const t of moved) patch(t.id, { list: '' });
     const doc = (listDocs || []).find((l) => l.id === list?.id);
-    const doomed = (listDocs || []).filter((l) => listKey(l.name) === listKey(name));
+    const doomed = records(name);
     enqueue(async () => { for (const l of doomed) await listCol.remove(l.id).catch(() => {}); });
     undoable(`Deleted the list “${name}”`, () => {
       if (doc) enqueue(() => listCol.put(doc.id, { name: doc.name, color: doc.color, order: doc.order }));
@@ -272,26 +282,33 @@ export function useStore(ctx) {
       .catch(() => {});
   }, []);
 
+  /** Makes the server's reminders match the tasks: one rule for every way a task can change. */
+  reconcile.current = () => {
+    const list = tasksRef.current;
+    if (!list || !known.current) return;
+    const now = Date.now();
+    const seen = new Set();
+    const drop = (rid) => { known.current.delete(rid); ctx.reminders.remove(rid).catch(() => {}); };
+    for (const t of list) {
+      const rid = RID + t.id;
+      seen.add(rid);
+      // What is not yet on screen (a change still being sent) counts too.
+      const mine = s.overlay.get(t.id);
+      const want = reminderFor(mine ? normalize({ ...t, ...mine }) : t);
+      const have = known.current.get(rid);
+      if (!want) { if (have) drop(rid); continue; }
+      if (have && have.at === want.at && have.title === want.title && have.body === want.body) continue;
+      if (want.at > now) {
+        known.current.set(rid, want);
+        ctx.reminders.set(rid, want).catch((e) => console.warn(e.message));
+      } else if (have && have.at !== want.at) drop(rid);
+    }
+    for (const rid of [...known.current.keys()]) if (!seen.has(rid)) drop(rid);
+  };
+
   useEffect(() => {
     if (!tasks || !remindersReady) return;
-    const timer = setTimeout(() => {
-      const now = Date.now();
-      const seen = new Set();
-      const drop = (rid) => { known.current.delete(rid); ctx.reminders.remove(rid).catch(() => {}); };
-      for (const t of tasks) {
-        const rid = RID + t.id;
-        seen.add(rid);
-        const want = reminderFor(t);
-        const have = known.current.get(rid);
-        if (!want) { if (have) drop(rid); continue; }
-        if (have && have.at === want.at && have.title === want.title && have.body === want.body) continue;
-        if (want.at > now) {
-          known.current.set(rid, want);
-          ctx.reminders.set(rid, want).catch((e) => console.warn(e.message));
-        } else if (have && have.at !== want.at) drop(rid);
-      }
-      for (const rid of [...known.current.keys()]) if (!seen.has(rid)) drop(rid);
-    }, 400);
+    const timer = setTimeout(() => reconcile.current(), 300);
     return () => clearTimeout(timer);
   }, [tasks, remindersReady, clock24]);
 

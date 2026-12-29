@@ -629,6 +629,7 @@ await withOS(async (os) => {
   await page.locator('.palette-item', { hasText: 'Prune roses' }).click();
   await expectText(detail.getByLabel('Title', { exact: true }), 'Prune roses');
   await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await win.waitFor({ state: 'detached' });
   const invoice = await doc('Send invoice');
   await os.open('tasks', { id: invoice.id });
   await expectText(detail.getByLabel('Title', { exact: true }), 'Send invoice');
@@ -741,6 +742,18 @@ await withOS(async (os) => {
   await expectText(win.locator('.tasks-week-total strong'), String(doneNow));
   await clearToasts();
   await os.shot('tasks-done');
+
+  step('a task ticked just before the window closes does not ring');
+  await view('today');
+  await os.type(add, 'Ring later today 23:58');
+  await add.press('Enter');
+  await until(async () => !!(await reminderOf('Ring later')), 'reminder set');
+  await row('Ring later').getByRole('checkbox').click();
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await win.waitFor({ state: 'detached' });
+  await until(async () => !(await reminderOf('Ring later')), 'reminder removed on close');
+  await os.open('tasks');
+  await win.locator('.tasks-main').waitFor();
 
   step('both themes, and a small window');
   await view('today');
