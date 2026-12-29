@@ -3,7 +3,7 @@
 - Month view: open Calendar from the dock and see the month with today circled (click "Month" or press M).
 - Week view: click "Week" (or press W) to see seven days on an hourly grid, with all-day things in a strip on top.
 - Day view: click "Day" (or press D, or click a day number in Month view) to see one day hour by hour.
-- Agenda view: click "Agenda" (or press A) to see coming events and due tasks listed by day, and "Show 8 more weeks" to look further.
+- Agenda view: click "Agenda" (or press A) to see coming events, due tasks and birthdays listed by day, and "Show 8 more weeks" to look further.
 - Mini month navigator: click a day in the small calendar on the left (its arrows change its month) and the main view jumps there.
 - Today, arrows and keys: page with the arrow buttons or the ← and → keys, and come back with "Today" or T.
 - Click a day to create: in Month view click the empty part of a day, type a title and press Enter.
@@ -23,7 +23,8 @@
 - Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter.
 - Quick add ranges and repeats: try "Trip 5-8 jan", "Gym every mon and wed 7-8am" or "Dentist tomorrow 9am for 30 min" in the quick add line.
 - Due tasks in the calendar: give a task a due date in Tasks, then tick its box in Month, Week, Day or Agenda, or drag it to another day to change the date.
-- Show or hide due tasks: the "Due tasks" switch on the left hides and shows them.
+- Show or hide: the "Due tasks" and "Birthdays" switches on the left hide and show them.
+- Birthdays: give a contact a "Birthday" in Contacts and it appears in Calendar every year with the age; click it to open the contact.
 - Busy days: when a day holds more than fits, click "+N more" to see everything on it.
 - Next up: the left panel lists the next five events; click one to open it.
 - Search events: type in "Search events" (or press /) to find events by title, place or notes, then click a result to go to it.
