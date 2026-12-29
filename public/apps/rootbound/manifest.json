@@ -1,0 +1,9 @@
+{
+  "name": "Rootbound",
+  "description": "Race the computer's roots to the water under the forest",
+  "category": "Play",
+  "order": 2,
+  "icon": "icon.svg",
+  "window": { "width": 900, "height": 640, "minWidth": 420, "minHeight": 440 },
+  "single": true
+}
