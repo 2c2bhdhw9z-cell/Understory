@@ -23,7 +23,6 @@ export function makeLayer(w, h, name, fill) {
   }
   return { key: newKey(), rev: newKey(), name, visible: true, opacity: 1, canvas };
 }
-export const touched = (layer, patch) => ({ ...layer, ...patch, rev: patch?.canvas ? newKey() : layer.rev });
 
 export function newDoc(w, h) {
   const layers = [makeLayer(w, h, 'Background', '#ffffff'), makeLayer(w, h, 'Layer 1')];
