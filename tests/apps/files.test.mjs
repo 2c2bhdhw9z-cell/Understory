@@ -373,7 +373,9 @@ await withOS(async (os) => {
   await selection(['Trip plans 2027']);
   await page.keyboard.press('Shift+F10');
   await menu(/^Open in new window/).waitFor();
+  await sleep(100); // the menu listens for Escape a tick after it appears
   await page.keyboard.press('Escape');
+  await menu(/^Open in new window/).waitFor({ state: 'detached' });
   await page.keyboard.press('Control+f');
   await page.keyboard.type('tone', { delay: 40 });
   await until(async () => (await names()).join() === 'tone.wav', 'Ctrl+F filters');
@@ -608,6 +610,20 @@ await withOS(async (os) => {
   const first = await dialog.locator('.files-versions-view').innerText();
   await dialog.getByRole('button', { name: 'Restore this version' }).click();
   await until(async () => (await read('/Documents/ideas.txt')).trim() === first.trim(), 'restored');
+  await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+
+  // Replacing a file by uploading over it keeps the old content as a version.
+  await chooseFiles(tool('Upload'), [{ name: 'tally.csv', mimeType: 'text/csv', buffer: Buffer.from('item,cost\nold,1\n') }]);
+  await item('tally.csv').waitFor();
+  await chooseFiles(tool('Upload'), [{ name: 'tally.csv', mimeType: 'text/csv', buffer: Buffer.from('item,cost\nnew,2\n') }]);
+  await dialog.getByRole('button', { name: 'Replace' }).click();
+  await until(async () => (await read('/Documents/tally.csv')).includes('new,2'), 'replaced');
+  await item('tally.csv').click();
+  await pane.getByRole('button', { name: 'History' }).click();
+  await dialog.getByRole('option', { name: /^Version 1/ }).click();
+  await dialog.getByRole('cell', { name: 'old' }).waitFor();
+  await dialog.getByRole('button', { name: 'Restore this version' }).click();
+  await until(async () => (await read('/Documents/tally.csv')).includes('old,1'), 'restored by preview pane history');
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
 
   step('compress and extract');
