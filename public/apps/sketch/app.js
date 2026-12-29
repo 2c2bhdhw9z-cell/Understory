@@ -197,22 +197,19 @@ function Sketch({ ctx }) {
     refresh();
   };
 
-  const undo = () => {
+  const travel = (from, to) => {
     settle();
-    if (!S.undo.length) return;
-    S.redo.push(snapshot(S.doc));
-    S.doc = S.undo.pop();
+    if (!from().length) return;
+    const { w, h } = S.doc;
+    to().push(snapshot(S.doc));
+    S.doc = from().pop();
     S.sel = null;
     changed();
+    // Stepping back over a "Canvas size" change puts the picture back in the middle.
+    if (S.doc.w !== w || S.doc.h !== h) requestAnimationFrame(fit);
   };
-  const redo = () => {
-    settle();
-    if (!S.redo.length) return;
-    S.undo.push(snapshot(S.doc));
-    S.doc = S.redo.pop();
-    S.sel = null;
-    changed();
-  };
+  const undo = () => travel(() => S.undo, () => S.redo);
+  const redo = () => travel(() => S.redo, () => S.undo);
 
   // ---------------------------------------------------------------- view
 
@@ -779,8 +776,8 @@ function Sketch({ ctx }) {
   const index = d ? d.layers.findIndex((l) => l.key === d.active) : 0;
   const setHex = (v) => {
     setHexText(v);
-    const m = /^#?([0-9a-f]{6})$/i.exec(v.trim());
-    if (m) setColor('#' + m[1].toLowerCase());
+    const m = /^#?([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(v.trim());
+    if (m) setColor('#' + (m[1].length === 3 ? m[1].replace(/./g, '$&$&') : m[1]).toLowerCase());
   };
   const guides = () => {
     if (!d || sym.mode === 'off') return null;
