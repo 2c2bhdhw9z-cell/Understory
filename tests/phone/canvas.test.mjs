@@ -265,6 +265,32 @@ const flows = {
     await until(async () => /0/.test(await win.locator('.fireflies-moves').innerText()), 'undone');
     await os.shot('phone-fireflies-flow');
   },
+
+  async rootbound(os, hand) {
+    const { page } = os;
+    const win = await os.open('rootbound');
+    const say = win.locator('.rootbound-say');
+    await until(async () => /^Tap a dashed square/.test(await say.innerText()), 'instructions say tap');
+    const cell = (i) => win.locator(`[data-cell="${i}"]`);
+    assert.ok((await cell(0).boundingBox()).width >= 36, 'squares are finger sized');
+    const tap = async (i) => { const b = await cell(i).boundingBox(); await hand.tapAt(b.x + b.width / 2, b.y + b.height / 2); };
+    // Tapping a square you cannot grow into says what it is.
+    await tap(80);
+    await until(async () => /(loam|clay|stone|water|compost|pocket)/i.test((await say.innerText()).split('.')[0]), 'the square is named');
+    const roots = () => win.locator('.rootbound-knot.you').count();
+    const before = await roots();
+    await win.getByRole('button', { name: 'Hint (H)' }).tap();
+    await win.locator('.rootbound-hintmark').first().waitFor();
+    const mark = await win.locator('.rootbound-hintmark circle').first().boundingBox();
+    await hand.tapAt(mark.x + mark.width / 2, mark.y + mark.height / 2);
+    await until(async () => (await roots()) > before, 'a root grows under the finger');
+    await until(async () => (await win.locator('.rootbound-knot.foe').count()) > 0, 'the computer answers', 10_000);
+    await win.getByRole('button', { name: /More: how to play/ }).tap();
+    await page.getByRole('menuitem', { name: 'How to play' }).tap();
+    await page.getByRole('button', { name: 'Got it' }).tap();
+    assert.ok(await unscrolled(page), 'the page scrolled');
+    await os.shot('phone-rootbound-flow');
+  },
 };
 
 const only = process.argv.slice(2);
