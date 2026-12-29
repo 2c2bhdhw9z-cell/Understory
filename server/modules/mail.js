@@ -195,6 +195,22 @@ export default function ({ route, store, auth, vfs, events, system, hooks, sendB
     return vfs.write(uid, `${dir.path}/${name}`, store.readBin(blob(uid, a.id)), { overwrite: false });
   });
 
+  // Settings > Your data > Export: every letter in your mailbox, with its attachments.
+  (hooks.export ||= []).push((user) => {
+    const files = [];
+    const who = (p) => `${p.displayName} (@${p.username})`;
+    const letters = Object.values(box(user.id)).sort((a, b) => a.createdAt - b.createdAt).map((m) => ({
+      folder: m.folder, date: new Date(m.createdAt).toISOString(), from: who(m.from), to: m.to.map(who), subject: m.subject, body: m.body,
+      read: m.read, starred: m.starred,
+      attachments: m.attachments.map((a, i) => {
+        const name = `mail/attachments/${m.id}/${i + 1}-${a.name}`;
+        files.push({ name, data: store.readBin(blob(user.id, a.id)) });
+        return name;
+      }),
+    }));
+    return [{ name: 'mail/letters.json', data: Buffer.from(JSON.stringify(letters, null, 2)) }, ...files];
+  });
+
   hooks.register.push((user) => {
     const m = { id: id(), folder: 'inbox', home: 'inbox', from: TEAM, to: [person(user)], subject: 'Welcome to Understory Mail', body: WELCOME, attachments: [], read: false, starred: false, createdAt: Date.now() };
     box(user.id)[m.id] = m;

@@ -154,6 +154,7 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
   route('POST', '/api/chat/rooms/:id/messages', async (c) => {
     const b = await c.json();
     const r = room(c);
+    if (r.type === 'dm' && !r.members.every(userOf)) throw new HttpError(410, 'That account was deleted.');
     const m = { id: id(), from: c.user.id, text: textOf(b.text), createdAt: Date.now(), reactions: {} };
     if (b.replyTo) m.replyTo = message(r, String(b.replyTo)).id;
     const messages = log(r.id);
@@ -234,6 +235,17 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
       for (const m of log(r.id)) if (!m.deleted && m.text.toLowerCase().includes(needle)) found.push({ room: r.id, id: m.id, from: m.from, text: m.text, createdAt: m.createdAt });
     }
     return found.sort((a, b) => b.createdAt - a.createdAt).slice(0, 60);
+  });
+
+  // Settings > Your data > Export: both sides of your direct messages, and what you wrote in rooms.
+  (hooks.export ||= []).push((user) => {
+    const name = (uid) => userOf(uid)?.username || 'deleted account';
+    const conversations = Object.values(rooms()).filter((r) => allowed(r, user.id)).map((r) => ({
+      conversation: r.type === 'dm' ? `Direct messages with ${name(r.members.find((u) => u !== user.id))}` : `#${r.name}`,
+      messages: log(r.id).filter((m) => !m.deleted && (r.type === 'dm' || m.from === user.id))
+        .map((m) => ({ from: name(m.from), sentAt: new Date(m.createdAt).toISOString(), text: m.text })),
+    })).filter((x) => x.messages.length);
+    return [{ name: 'chat/messages.json', data: Buffer.from(JSON.stringify(conversations, null, 2)) }];
   });
 
   // Everyone's list of people and rooms changes when an account appears.

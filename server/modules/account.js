@@ -184,12 +184,14 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
     for (const file of store.list(`u/${uid}/prefs`)) {
       if (file.endsWith('.json')) entries.push(json(`prefs/${file}`, store.read(`u/${uid}/prefs/${file}`, {})));
     }
+    // Mail and Chat keep their own data; each module hands over this person's part (hooks.export).
+    for (const part of hooks.export || []) entries.push(...part(c.user).map((e) => ({ modified: now, ...e, name: safe(e.name) })));
     entries.push(
       json('settings.json', system.settings(uid)),
       json('reminders.json', system.reminders(uid)),
       json('links.json', store.read(`u/${uid}/links.json`, [])),
       json('notifications.json', system.notifications(uid)),
-      { name: 'README.txt', modified: now, data: Buffer.from('Your Understory data.\n\nfiles/        your files and folders (the trash is not included)\ncollections/  notes, tasks, events and other app items, one JSON file per kind\n\nBring it back with Settings > Your data > Import.\n') },
+      { name: 'README.txt', modified: now, data: Buffer.from('Your Understory data.\n\nfiles/        your files and folders (the trash is not included)\ncollections/  notes, tasks, events and other app items, one JSON file per kind\nmail/         your letters (letters.json) and their attachments\nchat/         your direct messages and what you wrote in rooms\n\nBring it back with Settings > Your data > Import. Import does not bring mail or chat back.\n') },
     );
     entries.unshift(json(MARKER, {
       format: 'understory-export',

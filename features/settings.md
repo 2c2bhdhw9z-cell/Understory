@@ -10,7 +10,7 @@
 - Storage chart: Settings > Storage shows a ring chart and list of your files by kind (documents, images, audio, video, other) with sizes and percentages.
 - Items per app: Settings > Storage, under "Items in your apps", lists how many notes, tasks, events and other app items you have and how much space they take.
 - Empty trash: delete a file in Files (right-click > Move to Trash and confirm), open Settings > Storage to see the trash size, then click "Empty trash" and confirm.
-- Export your data: Settings > Your data > "Download export (.zip)" saves a zip with your files and folders, app items such as notes and tasks as JSON, reminders and settings (Mail and Chat are not included).
+- Export your data: Settings > Your data > "Download export (.zip)" saves a zip with your files and folders, app items such as notes and tasks, your mail (with attachments) and chat messages as JSON, reminders and settings.
 - Import an export: Your data > "Choose export file…" shows what is new, already here or different; click "Import".
 - Import never overwrites: change a note after exporting, then import; with "Keep both" the old version arrives as a copy marked "(imported)", with "Keep mine" it is left out.
 - Restore appearance from an export: tick "Also use its appearance settings" before clicking "Import".

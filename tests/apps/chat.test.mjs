@@ -1,4 +1,5 @@
 import { withOS, expectText, assert, until, sleep } from '../harness.mjs';
+import { unzip } from '../../server/lib/zip.js';
 
 await withOS(async (os) => {
   const ada = os.page;
@@ -121,6 +122,16 @@ await withOS(async (os) => {
   await a.getByText('hi @eve').waitFor();
   await say(b2, 'live one');
   await expectText(a.locator('.chat-scroll'), 'live one');
+
+  // Settings > Export: both sides of your direct messages, your own room messages, nothing of other people's
+  const exported = async (p) => {
+    const bytes = await p.evaluate(async () => Array.from(new Uint8Array(await (await fetch('/api/account/export')).arrayBuffer())));
+    return String(unzip(Buffer.from(bytes)).find((e) => e.name === 'chat/messages.json').data);
+  };
+  const adas = await exported(ada);
+  assert.ok(adas.includes('secret plan') && adas.includes('count me in, gladly') && adas.includes('hello from ada'));
+  assert.ok(!adas.includes('live one'), 'room messages by others are not exported');
+  assert.ok(!(await exported(eve)).includes('secret plan'), 'no direct messages of others');
 
   // only the maker deletes a room, and everyone else is moved out of it
   const garden = (await call(ada, 'GET', '/api/chat')).data.rooms.find((r) => r.name === 'garden').id;

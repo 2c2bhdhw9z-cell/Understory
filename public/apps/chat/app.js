@@ -269,6 +269,7 @@ function Chat({ ctx }) {
   const dmWith = (uid) => rooms.find((r) => r.type === 'dm' && r.members.includes(uid));
   const directs = [...others].sort((a, b) => (dmWith(b.id)?.lastAt || 0) - (dmWith(a.id)?.lastAt || 0) || b.online - a.online || a.displayName.localeCompare(b.displayName));
   const peer = current?.type === 'dm' ? people.get(otherId(current)) : null;
+  const gone = current?.type === 'dm' && !peer; // the other account was deleted; search and old notifications still lead here
   const messages = chat?.room === rid ? chat.messages : null;
   const byId = new Map((messages || []).map((m) => [m.id, m]));
   const editingMessage = editing ? byId.get(editing) : null;
@@ -304,7 +305,7 @@ function Chat({ ctx }) {
             <div class="chat-header">
               ${peer ? html`<${Avatar} p=${peer} size=${28} online=${peer.online} />` : ''}
               <div class="grow chat-title"><strong>${nameOf(current)}</strong>
-                <span class="muted small ellipsis">${peer ? `@${peer.username} · ${peer.online ? 'Online' : 'Offline'}`
+                <span class="muted small ellipsis">${gone ? 'This account was deleted' : peer ? `@${peer.username} · ${peer.online ? 'Online' : 'Offline'}`
                   : current ? `${current.topic ? `${current.topic} · ` : 'Public room · '}${onlineCount} online` : ''}</span></div>
               ${current?.type === 'room' && html`<${Button} small variant="ghost" icon=${current.following ? 'bell' : 'bell-off'} aria-pressed=${current.following}
                 title=${current.following ? 'Stop notifications for this room' : 'Notify me about new messages'} onClick=${() => follow(current)}>${current.following ? 'Notifying' : 'Notify me'}<//>`}
@@ -332,11 +333,11 @@ function Chat({ ctx }) {
             </div>
             ${below && html`<button type="button" class="chat-jump btn btn-primary btn-small" onClick=${() => { stick.current = true; setBelow(false); list.current.scrollTop = list.current.scrollHeight; }}><${Icon} name="arrow-down" size=${13} /> New messages</button>`}
             <div class="chat-typing muted small" aria-live="polite">${writers.length ? `${writers.join(', ')} ${writers.length > 1 ? 'are' : 'is'} typing…` : ''}</div>
-            <${Composer} key=${rid} ctx=${ctx} rid=${rid} label=${`Message ${nameOf(current)}`} editing=${editingMessage} people=${others}
+            ${gone ? html`<div class="chat-composer muted small">A deleted account cannot get new messages.</div>` : html`<${Composer} key=${rid} ctx=${ctx} rid=${rid} label=${`Message ${nameOf(current)}`} editing=${editingMessage} people=${others}
               reply=${reply} replyName=${reply ? people.get(reply.from)?.displayName || 'Deleted account' : ''}
               onSend=${send} onTyping=${() => ctx.api.post(`${base()}/typing`).catch(() => {})}
               onCancelEdit=${() => setEditing(null)} onCancelReply=${() => setReply(null)} onPicker=${openPicker}
-              onEditLast=${() => { const last = [...(messages || [])].reverse().find((m) => m.from === me && !m.deleted); if (last) edit(last); }} />`}
+              onEditLast=${() => { const last = [...(messages || [])].reverse().find((m) => m.from === me && !m.deleted); if (last) edit(last); }} />`}`}
       </div>
     </div>
     ${picker && html`<${EmojiPicker} at=${picker} onPick=${picker.pick} onClose=${() => setPicker(null)} />`}

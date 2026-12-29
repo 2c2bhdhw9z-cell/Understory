@@ -116,12 +116,18 @@ export function Composer({ ctx, rid, label, editing, people, reply, replyName, o
       if (!edit) keep(value);
     });
   };
+  // Text and caret change at once: a caret moved a frame later would jump behind keys already typed.
+  const replace = (next, at) => {
+    const el = area.current;
+    el.value = next;
+    el.focus();
+    el.setSelectionRange(at, at);
+    setCaret(at);
+    input(next);
+  };
   const insert = (emoji) => {
     const el = area.current;
-    const next = el.value.slice(0, el.selectionStart) + emoji + el.value.slice(el.selectionEnd);
-    const at = el.selectionStart + emoji.length;
-    input(next);
-    requestAnimationFrame(() => { el.focus(); el.setSelectionRange(at, at); });
+    replace(el.value.slice(0, el.selectionStart) + emoji + el.value.slice(el.selectionEnd), el.selectionStart + emoji.length);
   };
   // "@bo" just before the caret offers the people whose username starts that way.
   const typed = /(?:^|\s)@([A-Za-z0-9._-]*)$/.exec(text.slice(0, caret));
@@ -130,12 +136,8 @@ export function Composer({ ctx, rid, label, editing, people, reply, replyName, o
     ? people.filter((u) => u.username.toLowerCase().startsWith(part) && u.username.toLowerCase() !== part).slice(0, 5) : [];
   const mention = (user) => {
     const start = caret - part.length;
-    const next = `${text.slice(0, start)}${user.username} ${text.slice(caret)}`;
-    const at = start + user.username.length + 1;
-    input(next);
-    setCaret(at);
     setChoice(0);
-    requestAnimationFrame(() => { area.current.focus(); area.current.setSelectionRange(at, at); });
+    replace(`${text.slice(0, start)}${user.username} ${text.slice(caret)}`, start + user.username.length + 1);
   };
   const key = (e) => {
     if (offers.length) {

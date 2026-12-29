@@ -1,4 +1,5 @@
 import { withOS, expectText, assert, until, sleep } from '../harness.mjs';
+import { unzip } from '../../server/lib/zip.js';
 
 await withOS(async (os) => {
   const ada = os.page;
@@ -132,6 +133,13 @@ await withOS(async (os) => {
   await b.locator('.sidebar').getByRole('button', { name: /Inbox/ }).click();
   await b.locator('.mail-item').filter({ hasText: 'picture' }).click();
   await until(async () => b.locator('.mail-pictures img').evaluate((i) => i.complete && i.naturalWidth === 40), 'picture shown');
+
+  // Settings > Export carries this person's letters and their attachments
+  const zipped = await ada.evaluate(async () => Array.from(new Uint8Array(await (await fetch('/api/account/export')).arrayBuffer())));
+  const files = new Map(unzip(Buffer.from(zipped)).map((e) => [e.name, e.data]));
+  const letters = JSON.parse(files.get('mail/letters.json'));
+  const withReport = letters.find((l) => l.folder === 'sent' && l.attachments.some((a) => a.endsWith('report.txt')));
+  assert.equal(String(files.get(withReport.attachments[0])), 'quarterly numbers');
 
   // narrow window and light theme
   await a2.locator('.sidebar').getByRole('button', { name: /Inbox/ }).click();

@@ -151,7 +151,9 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
     try { onChanged(await ctx.api.post(`/api/mail/drafts/${draft.id}/attach`, { path })); } catch (e) { ctx.toast(e.message); }
   };
   const attach = async () => {
-    const path = await ctx.pickFile({ folder: '/Documents', title: 'Attach a file' });
+    // An empty Documents folder looks like having no files at all, so start at Home then.
+    const documents = await ctx.fs.list('/Documents').catch(() => []);
+    const path = await ctx.pickFile({ folder: documents.length ? '/Documents' : '/', title: 'Attach a file' });
     if (path) await attachPath(path);
   };
   const [over, setOver] = useState(false);
