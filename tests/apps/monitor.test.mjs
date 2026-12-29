@@ -74,6 +74,12 @@ await withOS(async (os) => {
   await until(async () => page.locator('.window[data-app="notes"].focused').count(), 'opened from recent');
   await os.open('monitor');
 
+  // A file that has gone to the Trash is reported as being there, not as lost.
+  await os.api('POST', '/api/fs/trash', { path: '/Documents/later.md' });
+  await card('Recent activity').getByRole('button', { name: /later\.md/ }).first().click();
+  await expectText(page.locator('body'), 'is in the Trash');
+  await os.open('monitor');
+
   await card('Open windows').getByRole('button', { name: /^Close .*Notes/ }).click();
   await until(async () => (await page.locator('.window[data-app="notes"]').count()) === 0, 'notes closed');
 

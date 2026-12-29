@@ -172,6 +172,10 @@ function App({ ctx }) {
       const file = await ctx.fs.statId(first);
       return ctx.openPath(file.path, { isDir: file.type === 'dir' });
     } catch {
+      // A file in the Trash has no path to open: say where it is rather than that it is gone.
+      if (kind === 'file' && (await ctx.fs.listTrash().catch(() => [])).some((f) => f.id === first)) {
+        return ctx.toast(`“${e.title}” is in the Trash.`, { action: 'Show Trash', onAction: () => ctx.openApp('files', { view: 'trash' }) });
+      }
       ctx.toast(`“${e.title}” no longer exists.`);
     }
   };
