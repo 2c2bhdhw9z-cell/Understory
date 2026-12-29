@@ -29,7 +29,8 @@ export function Convert({ ctx }) {
   const unitSelect = (value, onChange, label) => html`<select class="input" aria-label=${label} value=${value} onChange=${(e) => onChange(e.target.value)}>
     ${Object.entries(cat.units).map(([id, [name]]) => html`<option key=${id} value=${id} selected=${id === value}>${name}</option>`)}</select>`;
 
-  const swap = () => set({ pairs: { ...state.pairs, [category]: [to, from] }, side: 'from', text: toText || state.text });
+  // The typed number stays with its unit, so swapping never adds rounding noise (5 km stays 5).
+  const swap = () => set({ pairs: { ...state.pairs, [category]: [to, from] }, side: state.side === 'from' ? 'to' : 'from' });
   const copy = async () => {
     try { await navigator.clipboard.writeText(toText); ctx.toast(`Copied ${toText}`); } catch { ctx.toast('The browser would not allow copying.'); }
   };

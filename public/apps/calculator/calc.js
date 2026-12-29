@@ -1,5 +1,5 @@
 // Standard and scientific keypad around one editable expression, with history and memory.
-import { html, useState, useEffect, useRef, useLayoutEffect, usePref, Segmented, IconButton, Button, cls } from '@os/ui';
+import { html, useState, useEffect, useRef, usePref, Segmented, IconButton, Button, cls } from '@os/ui';
 import { evaluate, format, grouped } from './engine.js';
 import { BACKSPACE, SQRT, CBRT } from './glyphs.js';
 
@@ -33,21 +33,13 @@ export function Calc({ ctx, width }) {
   const [error, setError] = useState('');
   const [drawer, setDrawer] = useState(false);
   const input = useRef();
-  const caret = useRef(null);
+  const walk = useRef({ i: -1, draft: '' }); // place in the history while the arrow keys walk it
   const live = useRef({});
   const narrow = width < (mode === 'scientific' ? 740 : 560);
 
   let preview = null;
   try { if (expr.trim()) preview = evaluate(expr, { deg, ans }); } catch { /* unfinished */ }
 
-  useLayoutEffect(() => {
-    const el = input.current;
-    if (caret.current === null || !el) return;
-    el.value = expr;
-    el.setSelectionRange(caret.current, caret.current);
-    el.scrollLeft = caret.current >= expr.length ? el.scrollWidth : el.scrollLeft;
-    caret.current = null;
-  });
   useEffect(() => { const t = setTimeout(() => input.current?.focus({ preventScroll: true }), 30); return () => clearTimeout(t); }, []);
   useEffect(() => {
     if (!drawer) return;
@@ -58,7 +50,14 @@ export function Calc({ ctx, width }) {
   }, [drawer]);
 
   const change = (text, at = text.length, isFresh = false) => {
-    caret.current = at;
+    // Field and caret are written at once: left to the next render, a change that alters nothing
+    // (C on an empty field) would move the caret later, in the middle of typing.
+    const el = input.current;
+    if (el) {
+      el.value = text;
+      el.setSelectionRange(at, at);
+      if (at >= text.length) el.scrollLeft = el.scrollWidth;
+    }
     setExpr(text);
     setFresh(isFresh);
     setError('');
@@ -83,6 +82,7 @@ export function Calc({ ctx, width }) {
       const value = evaluate(source, { deg, ans });
       const result = format(value);
       setLast(`${source} =`);
+      walk.current.i = -1;
       change(result, result.length, true);
       setAns(value);
       if (source !== result) setHistory((h) => [{ expr: source, result, at: Date.now() }, ...h].slice(0, 100));
@@ -144,15 +144,17 @@ export function Calc({ ctx, width }) {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
     else if (fresh && e.key.length === 1) { e.preventDefault(); insert(e.key); }
-    else if (e.key === 'ArrowUp' && history.length) {
-      // Up and down walk back through earlier sums, like a shell.
+    else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && history.length) {
+      // Up and down walk back through earlier sums, like a shell; what was being typed comes back at the bottom.
       e.preventDefault();
-      const i = history.findIndex((h) => h.expr === expr);
-      change(history[Math.min(history.length - 1, i + 1)].expr);
-    } else if (e.key === 'ArrowDown' && history.length) {
-      e.preventDefault();
-      const i = history.findIndex((h) => h.expr === expr);
-      change(i > 0 ? history[i - 1].expr : '');
+      const w = walk.current;
+      const at = history[w.i]?.expr === expr ? w.i : -1;
+      if (at < 0) {
+        if (e.key === 'ArrowDown') return;
+        w.draft = fresh ? '' : expr;
+      }
+      w.i = e.key === 'ArrowUp' ? Math.min(history.length - 1, at + 1) : at - 1;
+      change(w.i >= 0 ? history[w.i].expr : w.draft);
     }
   };
 

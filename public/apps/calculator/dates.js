@@ -42,8 +42,8 @@ export function Dates({ ctx }) {
       <h3>Add or subtract</h3>
       <div class="calc-fields">
         ${dateInput('Start date', start, 'start')}
-        <label class="calc-field"><span>Direction</span>
-          <${Segmented} value=${op} onChange=${(v) => set({ op: v })} options=${[{ value: 'add', label: 'Add' }, { value: 'subtract', label: 'Subtract' }]} /></label>
+        <div class="calc-field"><span>Direction</span>
+          <${Segmented} value=${op} onChange=${(v) => set({ op: v })} options=${[{ value: 'add', label: 'Add' }, { value: 'subtract', label: 'Subtract' }]} /></div>
       </div>
       <div class="calc-fields calc-fields-4">${['years', 'months', 'weeks', 'days'].map((k) => html`
         <label class="calc-field"><span>${k[0].toUpperCase() + k.slice(1)}</span>

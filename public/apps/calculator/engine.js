@@ -210,7 +210,7 @@ export function format(v) {
   if (v === 0 || Math.abs(v) < 1e-300) return '0';
   const abs = Math.abs(v);
   if (Number.isInteger(v) && abs < 1e15) return String(v);
-  if (abs >= 1e15 || abs < 1e-9) return v.toExponential(10).replace(/\.?0+e/, 'e');
+  if (abs >= 1e15 || abs < 1e-9) return v.toExponential(11).replace(/\.?0+e/, 'e');
   const s = v.toPrecision(12);
   if (s.includes('e')) return String(Number(s));
   return s.includes('.') ? s.replace(/\.?0+$/, '') : s;

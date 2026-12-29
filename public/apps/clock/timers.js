@@ -15,7 +15,7 @@ function TimerCard({ ctx, t, actions, mark }) {
     { label: 'Reset', icon: 'rotate-ccw', disabled: t.state === 'idle', onClick: () => actions.resetTimer(t) },
     'separator', { label: 'Delete', icon: 'trash-2', danger: true, onClick: () => actions.removeTimer(t) },
   ]);
-  return html`<li class=${cls('clock-timer card', done && 'done', mark && 'mark')} data-timer=${t.id} onContextMenu=${menu}
+  return html`<li class=${cls('clock-timer card', done && 'done', mark && 'mark')} data-timer=${t.id} tabindex="0" onContextMenu=${menu}
     onKeyDown=${(e) => { if (e.key === 'Delete') { e.preventDefault(); actions.removeTimer(t); } }}>
     <div class="row"><strong class="ellipsis grow" title=${t.name}>${t.name}</strong>
       <${IconButton} icon="x" title=${`Delete timer ${t.name}`} onClick=${() => actions.removeTimer(t)} /></div>
