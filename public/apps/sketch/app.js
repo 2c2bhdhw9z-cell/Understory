@@ -175,6 +175,8 @@ function Sketch({ ctx }) {
   };
   /** After a click in the side panel the keyboard goes back to the text being typed. */
   const backToText = () => setTimeout(() => { if (S.text && !document.activeElement?.matches('input:not([type=range]), select')) textBox.current?.focus({ preventScroll: true }); });
+  // A font that has just been chosen keeps the menu focused, where further letters would be lost.
+  const fontChosen = () => { if (S.text) setTimeout(() => textBox.current?.focus({ preventScroll: true })); };
   const placeText = () => {
     const t = S.text;
     if (!t) return;
@@ -810,7 +812,7 @@ function Sketch({ ctx }) {
     ${SHAPES.includes(tool) && html`<div class="muted small">Hold Shift for straight angles, squares and circles.</div>`}
     ${tool === 'fill' && html`<label class="sketch-slider"><span>Tolerance</span><input type="range" aria-label="Tolerance" min="0" max="150" value=${tolerance} onInput=${(e) => setTolerance(+e.target.value)} /><output>${tolerance}</output></label>`}
     ${tool === 'text' && html`<label class="sketch-slider"><span>Text size</span><input type="range" aria-label="Text size" min="12" max="240" value=${font.size} onInput=${(e) => setFont({ ...font, size: +e.target.value })} /><output>${font.size}</output></label>
-      <select class="input" aria-label="Font" value=${font.family} onChange=${(e) => setFont({ ...font, family: e.target.value })}>${FONTS.map(([v, label]) => html`<option value=${v}>${label}</option>`)}</select>
+      <select class="input" aria-label="Font" value=${font.family} onChange=${(e) => { setFont({ ...font, family: e.target.value }); fontChosen(); }}>${FONTS.map(([v, label]) => html`<option value=${v}>${label}</option>`)}</select>
       <div class="muted small">Click the picture, type, press Enter. Shift+Enter starts a new line.</div>`}
     ${tool === 'select' && html`<div class="muted small">Drag a box, then drag inside it to move those pixels. Arrows nudge, Delete clears, Esc drops.</div>
       <div class="row"><${Button} small disabled=${!S.sel} onClick=${clearSelection}>Delete selection<//><${Button} small disabled=${!S.sel} onClick=${deselect}>Deselect<//></div>`}
