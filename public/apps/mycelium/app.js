@@ -279,17 +279,19 @@ function Mycelium({ ctx }) {
   useEffect(() => {
     web.current.setState({ selected, path: path?.refs || null, matches: needle && results.length ? new Set(results.map((r) => r.ref)) : null });
   });
+  const onKey = useRef();
+  onKey.current = (e) => {
+    if (e.key === 'Enter' && selected && e.target === canvas.current) { e.preventDefault(); return open(selected); }
+    if (e.key !== 'Escape' || e.target.closest?.('input, textarea')) return;
+    if (replay !== null) setReplay(null); else if (picking) setPicking(null); else if (path) setPath(null); else if (selected) setSelected(null); else return;
+    e.preventDefault(); e.stopPropagation();
+  };
   useEffect(() => {
     const el = ctx.window.el;
-    const key = (e) => {
-      if (e.key === 'Enter' && selected && e.target === canvas.current) { e.preventDefault(); return open(selected); }
-      if (e.key !== 'Escape' || e.target.closest?.('input, textarea')) return;
-      if (replay !== null) setReplay(null); else if (picking) setPicking(null); else if (path) setPath(null); else if (selected) setSelected(null); else return;
-      e.preventDefault(); e.stopPropagation();
-    };
+    const key = (e) => onKey.current(e);
     el.addEventListener('keydown', key);
     return () => el.removeEventListener('keydown', key);
-  });
+  }, []);
 
   const connections = sel ? links.filter((l) => l.a === selected || l.b === selected).map((l) => ({ link: l, other: known.get(l.a === selected ? l.b : l.a) })).filter((c) => c.other) : [];
   const empty = graph && !links.length && !unlinked;
