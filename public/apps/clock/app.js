@@ -38,10 +38,12 @@ function App({ ctx }) {
     const ended = f.endsAt;
     if (f.phase !== 'focus') return advance(f);
     // The round is written down first. If that fails (a locked screen, say) it is tried again shortly, not lost.
+    // The id comes from the end time, so two open tabs cannot log the same round twice.
     busy.current = Date.now() + 3000;
-    sessionsCol.create({ date: fmt.iso(ended), start: new Date(f.startedAt || ended).toTimeString().slice(0, 5), at: ended, minutes: Math.round(f.length / 60000), label: f.label || 'Focus' })
-      .then(() => { const now = live.current.focus; if (now.state === 'running' && now.endsAt === ended) advance(now); })
-      .catch(() => {});
+    const moveOn = () => { const now = live.current.focus; if (now.state === 'running' && now.endsAt === ended) advance(now); };
+    sessionsCol.create({ id: `focus-${ended}`, date: fmt.iso(ended), start: new Date(f.startedAt || ended).toTimeString().slice(0, 5), at: ended, minutes: Math.round(f.length / 60000), label: f.label || 'Focus' })
+      .then(moveOn)
+      .catch((e) => { if (e.status === 409) moveOn(); });
   };
   const advance = (f) => {
     const { config: c } = live.current;
