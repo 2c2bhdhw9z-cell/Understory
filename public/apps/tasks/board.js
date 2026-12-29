@@ -54,7 +54,6 @@ function AddCard({ column, onAdd }) {
     onInput=${(e) => setText(e.target.value)}
     onKeyDown=${(e) => {
       if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); add(); }
-      else if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); e.currentTarget.blur(); }
     }} />`;
 }
 

@@ -107,12 +107,12 @@ export function QuickAdd({ lists, tags, defaults, today, inputRef, narrow, compa
     } else if (e.key === 'Enter') {
       e.preventDefault();
       submit();
-    } else if (e.key === 'Escape') {
+    } else if (e.key === 'Escape' && suggesting) {
       e.preventDefault();
       e.stopPropagation();
-      if (suggesting) setClosed(token.start);
-      else ref.current.blur(); // the words stay
+      setClosed(token.start);
     }
+    // Otherwise the window's Esc takes the keyboard back to the list; the words stay.
   };
 
   // Pasting a list adds each line as its own task; whatever was typed stays in the box.

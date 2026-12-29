@@ -97,7 +97,7 @@ export function Detail({ ctx, task, gone, store, tags, today, time, subtaskToTas
     <div class="tasks-dbody">
       <${Field} as="textarea" rows="1" class="tasks-dtitle" aria-label="Title" placeholder="Untitled task" maxlength="500" inputRef=${titleRef}
         value=${task.title} readOnly=${gone} onType=${(v) => patch({ title: v.replace(/\n/g, ' ') }, 450)} onBlur=${() => store.flush()}
-        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } }} />
+        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ctx.window.el.focus({ preventScroll: true }); } }} />
 
       <div class="tasks-field">
         <span class="tasks-label"><${Icon} name="calendar" size=${14} />Date</span>
@@ -120,7 +120,7 @@ export function Detail({ ctx, task, gone, store, tags, today, time, subtaskToTas
           <${Field} type="text" class="input" aria-label="Due time" placeholder=${ctx.settings.get('clock24', true) ? 'e.g. 17:30' : 'e.g. 5:30 pm'} maxlength="12" autocomplete="off"
             value=${shownTime} disabled=${gone} onBlur=${commitTime}
             onFocus=${(e) => { e.target.select(); selectAll.current = true; }} onMouseUp=${(e) => { if (selectAll.current) e.preventDefault(); selectAll.current = false; }}
-            onKeyDown=${(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } }} />
+            onKeyDown=${(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); ctx.window.el.focus({ preventScroll: true }); } }} />
           ${task.time && !gone && html`<${IconButton} icon="x" size=${13} title="Remove the time" onClick=${() => patch({ time: '' })} />`}
         </div>
       </div>
