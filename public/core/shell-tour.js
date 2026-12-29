@@ -1,6 +1,7 @@
 /** First-run welcome tour: a spotlight on five places. Shown once per account; replayable from the Understory menu. */
 import { html, useState, useEffect, useLayoutEffect, useRef, cls } from '@os/ui';
 import { bus } from './bus.js';
+import { isPhone } from './device.js';
 import { shellPrefs } from './shell-prefs.js';
 import { settings } from './state.js';
 
@@ -14,7 +15,7 @@ function gardenBed() {
   return new DOMRect(s.left + 16, s.bottom - height - 12, s.width - 32, height);
 }
 
-export const STEPS = [
+const DESKTOP_STEPS = [
   { title: 'Forage finds and does everything', at: rectOf('.topbar-search'), text: () => 'Press Ctrl+K (or click Search) to open apps and files, search what you wrote, work out “12*7+3” or “10 km”, or type “new task buy milk”.' },
   { title: 'The dock', at: rectOf('.dock'), text: () => 'Click an app to open it, and again to tuck it away. Drag icons to reorder them; right-click one to keep or remove it. The last button shows all apps.' },
   { title: 'Windows and clearings', at: rectOf('.clearings'), text: () => 'Drag a window to a side or corner to tile it, or right-click its title bar. The four clearings are separate workspaces: Alt+1 to Alt+4 switch, Alt+E shows them all.' },
@@ -23,6 +24,16 @@ export const STEPS = [
     : 'Your garden is switched off. Turn it on in Quick settings and what you make will grow down here.') },
   { title: 'Notifications', at: rectOf('.topbar-bell'), text: () => 'Reminders and messages arrive here. You can replay this tour any time from the Understory menu.' },
 ];
+
+const garden = DESKTOP_STEPS[3];
+const PHONE_STEPS = [
+  { title: DESKTOP_STEPS[0].title, at: rectOf('.topbar-search'), text: () => 'Tap the magnifier to open apps and files, search what you wrote, work out “12*7+3” or “10 km”, or type “new task buy milk”.' },
+  { title: 'The dock', at: rectOf('.dock'), text: () => 'Tap an app to open it. The ‹ at the top of an app brings you back here, and the last button shows all apps. Touch and hold things for more choices.' },
+  { title: 'Open apps', at: rectOf('.topbar-canopy'), text: () => 'The layers button shows everything you have open. Tap one to go back to it, or close it there.' },
+  garden,
+  DESKTOP_STEPS[4],
+];
+export const STEPS = isPhone() ? PHONE_STEPS : DESKTOP_STEPS;
 
 export const startTour = () => bus.emit('shell:tour');
 

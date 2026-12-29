@@ -1,0 +1,57 @@
+/*
+ * Phone and touch layout. Every rule is scoped to html.touch or html.phone (set by core/device.js),
+ * so a desktop with a mouse looks and behaves exactly as before.
+ */
+html.touch { touch-action: manipulation; -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+html.touch body { overscroll-behavior: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+html.touch :is(button, .list-item, .side-item, .titlebar, .dock, .topbar) { -webkit-user-select: none; user-select: none; }
+
+/* Under 16px, iOS zooms into a field when it gets focus. */
+html.phone :is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, select, [contenteditable='true']) { font-size: 16px !important; }
+
+/* ---------------------------------------------------------------- top bar */
+html.phone .topbar { height: calc(44px + env(safe-area-inset-top)); padding: env(safe-area-inset-top) 6px 0; gap: 2px; }
+html.phone .clearings { display: none; }
+html.phone .topbar > .iconbtn, html.phone .topbar-bell .iconbtn { width: 40px; height: 40px; }
+html.phone .topbar-search { width: 40px; height: 40px; justify-content: center; padding: 0; border: 0; background: transparent; }
+html.phone .topbar-search .icon { width: 17px; height: 17px; }
+html.phone .avatar:not(.big) { width: 30px; height: 30px; margin: 0 4px; }
+html.phone :is(.desktop-surface, .windows) { top: calc(44px + env(safe-area-inset-top)); }
+html.phone :is(.launcher, .canopy) { inset: calc(44px + env(safe-area-inset-top)) 0 0 0; }
+html.phone :is(.notif-panel, .quick-panel) { top: calc(48px + env(safe-area-inset-top)); }
+
+/* ---------------------------------------------------------------- one app fills the screen */
+html.phone .window { left: 0 !important; top: 0 !important; width: 100% !important; height: 100% !important; border: 0; border-radius: 0; animation: none; }
+html.phone :is(.resize, .snap-preview, .window [data-act='max']) { display: none !important; }
+html.phone .titlebar { height: 44px; padding: 0 2px; gap: 6px; }
+html.phone .win-controls { display: contents; }
+html.phone .win-controls button { width: 44px; height: 44px; flex: none; }
+/* Minimize becomes "back to the home screen", on the left where a phone user looks for it. */
+html.phone .win-controls [data-act='min'] { order: -1; }
+html.phone .win-controls [data-act='min'] svg { display: none; }
+html.phone .win-controls [data-act='min']::before { content: '\2039'; font: 400 30px/1 var(--font-ui); margin-top: -4px; }
+
+/* ---------------------------------------------------------------- home screen and dock */
+html.phone .windows { bottom: calc(72px + env(safe-area-inset-bottom)); }
+html.phone .desktop.app-open .windows { bottom: env(safe-area-inset-bottom); }
+html.phone .desktop.app-open .dock { display: none; }
+html.phone .dock { width: calc(100% - 16px); justify-content: space-around; bottom: calc(8px + env(safe-area-inset-bottom)); overflow: hidden; }
+html.phone .dock-item[data-id]:nth-child(n + 5) { display: none; }
+html.phone .dock-sep { display: none; }
+
+/* ---------------------------------------------------------------- menus, dialogs, search, messages */
+html.phone .menu { max-width: calc(100vw - 16px); max-height: 70vh; }
+html.phone .menu button { min-height: 42px; font-size: 15px; }
+html.phone .menu button .hint { display: none; }
+html.phone .modal-back { padding: 10px; }
+html.phone .modal { max-height: 100%; }
+html.phone .palette-back { padding: calc(50px + env(safe-area-inset-top)) 8px 8px; }
+html.phone .palette { max-height: 100%; }
+html.phone .palette-item { min-height: 46px; }
+html.phone .toasts { top: calc(50px + env(safe-area-inset-top)); bottom: auto; left: 8px; right: 8px; align-items: stretch; }
+html.phone .toast { max-width: none; }
+html.phone .launcher { padding: 12px 8px calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
+html.phone .launcher-groups { grid-template-columns: 1fr; }
+html.phone .toolbar .iconbtn { width: 36px; height: 36px; }
+/* One message at a time: a stack of them would cover the app. */
+html.phone .toast:not(:last-child) { display: none; }

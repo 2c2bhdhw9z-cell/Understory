@@ -1,6 +1,7 @@
 /** All apps (Alt+A), grouped by category, with type-to-filter and arrow keys. */
 import { html, useState, useLayoutEffect, useRef } from '@os/ui';
 import { apps } from './apps.js';
+import { isPhone } from './device.js';
 import { contextMenu } from './dialogs.js';
 import { AppIcon, neighbour } from './shell-common.js';
 import { dockPins, saveDock } from './shell-dock.js';
@@ -12,7 +13,7 @@ export function Launcher({ manifests, close }) {
   const [index, setIndex] = useState(0);
   const root = useRef();
   const input = useRef();
-  useLayoutEffect(() => input.current.focus(), []);
+  useLayoutEffect(() => { if (!isPhone()) input.current.focus(); }, []);
 
   const needle = q.trim().toLowerCase();
   const matches = manifests.filter((a) => !a.hidden && (a.name + ' ' + (a.description || '') + ' ' + (a.category || '')).toLowerCase().includes(needle));

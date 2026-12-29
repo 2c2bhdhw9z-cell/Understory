@@ -1,4 +1,5 @@
 /** Window manager: plain DOM so that one app's rendering can never disturb another window. */
+import { isPhone } from './device.js';
 import { iconSvg, escapeHtml } from '@os/ui';
 import { contextMenu, toast } from './dialogs.js';
 import { sound } from './shell-sound.js';
@@ -195,6 +196,13 @@ export function createWindowManager(layer) {
       fn();
       if (here(win) && !win.minimized) focus(win);
     };
+    if (isPhone()) {
+      contextMenu(at, [
+        { label: 'Home screen', icon: 'home', onClick: () => home(win) },
+        { label: 'Close', icon: 'x', danger: true, onClick: () => close(win) },
+      ]);
+      return;
+    }
     contextMenu(at, [
       { label: 'Minimize', icon: 'minus', hint: 'Alt+M', disabled: win.minimized, onClick: () => minimize(win) },
       { label: 'Maximize', icon: 'maximize-2', hint: 'Alt+Up', disabled: win.maximized, onClick: then(() => snap(win, 'max')) },
@@ -233,14 +241,14 @@ export function createWindowManager(layer) {
     win.el.addEventListener('pointerdown', () => focus(win), true);
     win.el.querySelector('.win-controls').addEventListener('click', (e) => {
       const act = e.target.closest('button')?.dataset.act;
-      if (act === 'min') minimize(win);
+      if (act === 'min') (isPhone() ? home : minimize)(win);
       if (act === 'max') toggleMaximize(win);
       if (act === 'close') close(win);
     });
     bar.addEventListener('contextmenu', (e) => menu(e, win));
-    bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) toggleMaximize(win); });
+    bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button') && !isPhone()) toggleMaximize(win); });
     bar.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || e.target.closest('button')) return;
+      if (e.button !== 0 || e.target.closest('button') || isPhone()) return;
       e.preventDefault();
       focus(win);
       const bounds = layer.getBoundingClientRect();
@@ -324,6 +332,13 @@ export function createWindowManager(layer) {
   function minimize(win) {
     if (win.minimized) return;
     hide(win);
+    sound('minimize');
+    focusTop();
+  }
+
+  /** A phone shows one app at a time, so "back" hides every window of the clearing. */
+  function home() {
+    visible().forEach(hide);
     sound('minimize');
     focusTop();
   }

@@ -18,6 +18,7 @@ import { QuickSettings } from './shell-quick.js';
 import { recents } from './shell-recent.js';
 import { ShortcutSheet } from './shell-shortcuts.js';
 import { sound, actedWithin } from './shell-sound.js';
+import { isPhone } from './device.js';
 import { Tour, startTour } from './shell-tour.js';
 
 export async function startShell(root) {
@@ -34,6 +35,8 @@ export async function startShell(root) {
   const wm = createWindowManager(layer);
   apps.use(wm);
   mountWallpaper(root.querySelector('.wallpaper'), { user: session.user, surface: root.querySelector('.desktop-surface') });
+  // On a phone the open app gets the whole screen; the dock belongs to the home screen.
+  wm.onChange(() => desktop.classList.toggle('app-open', wm.all().some((w) => !w.minimized && w.clearing === wm.clearing())));
   connectEvents();
 
   let locked = false;
@@ -190,8 +193,11 @@ async function restoreSession(wm, layer) {
     clearTimeout(timer);
     timer = null;
     const running = new Map(apps.running().map((r) => [r.windowId, r]));
+    const before = shellPrefs.get('windows', []);
+    // A phone's full-screen size must not become the window size on a computer.
+    const rectOf = (w) => (isPhone() ? before.find((b) => b.appId === w.appId)?.rect : w.rect);
     shellPrefs.set('windows', wm.all().sort((a, b) => a.z - b.z).map((w) => ({
-      appId: w.appId, args: running.get(w.id)?.args || {}, rect: w.rect, maximized: w.maximized, snapped: w.snapped, minimized: w.minimized, clearing: w.clearing,
+      appId: w.appId, args: running.get(w.id)?.args || {}, rect: rectOf(w), maximized: w.maximized, snapped: w.snapped, minimized: w.minimized, clearing: w.clearing,
     })));
     shellPrefs.set('clearing', wm.clearing());
   };
