@@ -144,7 +144,7 @@ await withOS(async (os) => {
   await os.register('ada');
   const win = await os.open('habits');
   const all = async () => (await os.api('GET', '/api/db/habits')).data;
-  step('a rename survives an immediate reload; Ctrl+K opens the habit');
+  step('a rename survives an immediate reload; Delete key with undo; Ctrl+K opens the habit');
   await os.type(win.getByLabel('New habit', { exact: true }), 'Water plants');
   await win.getByRole('button', { name: 'Add', exact: true }).click();
   await win.locator('.habits-row[data-habit] .habits-namecell').click();
@@ -156,6 +156,10 @@ await withOS(async (os) => {
   await page.locator('.dock').waitFor();
   await win.waitFor();
   await until(async () => (await all())[0].name === 'Water plants often', 'flushed');
+  await win.locator('.habits-row[data-habit] .habits-namecell').press('Delete');
+  await until(async () => (await all()).length === 0, 'Delete key');
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).last().click();
+  await until(async () => (await all()).length === 1, 'undone');
   await win.getByRole('button', { name: 'Close' }).first().click();
   await page.keyboard.press('Control+k');
   await page.keyboard.type('Water pl', { delay: 60 });

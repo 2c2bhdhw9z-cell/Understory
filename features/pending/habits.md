@@ -13,3 +13,4 @@
 - Search from anywhere: press Ctrl+K, type a habit's name and press Enter to open its details.
 - All-habits overview: with no habit open, a 26-week grid under the week shows how much got done each day; click a square to jump to that week.
 - Export history: press "Export CSV" to download every ticked day.
+- Keyboard: focus a habit's name and press Delete to remove it (with Undo).

@@ -79,6 +79,7 @@ function Ledger({ ctx }) {
     const t = txs.find((x) => x.id === a.id);
     if (t) { setTab('tx'); setMonthRaw(M.monthOf(t.date)); setFilter({ q: '', category: '', account: '', all: false }); startEdit(t); }
     else if (budgets.some((b) => b.id === a.id)) setTab('budgets');
+    else if (rules.some((r) => r.id === a.id)) { setTab('recurring'); startEdit(rules.find((r) => r.id === a.id), true); }
   };
   useEffect(() => { if (ready && wanted.current) { openItem(wanted.current); wanted.current = null; } });
   useEffect(() => ctx.onArgs((a) => { if (a?.id) { wanted.current = a; setAgain((n) => n + 1); } }), []);

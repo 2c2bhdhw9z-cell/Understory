@@ -8,6 +8,7 @@
   "single": true,
   "collections": [
     { "name": "transactions", "label": "Transaction", "title": "payee", "text": ["category", "note"] },
-    { "name": "budgets", "label": "Budget", "title": "category", "text": [] }
+    { "name": "budgets", "label": "Budget", "title": "category", "text": [] },
+    { "name": "ledger_rules", "label": "Recurring entry", "title": "payee", "text": ["category", "note"] }
   ]
 }

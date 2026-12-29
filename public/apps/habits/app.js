@@ -252,7 +252,8 @@ function Habits({ ctx }) {
             onDragStart=${(e) => { setDrag(h.id); e.dataTransfer.setData('text/x-habit', h.id); e.dataTransfer.effectAllowed = 'move'; }}
             onDragEnd=${() => setDrag(null)} onDragOver=${(e) => drag && e.preventDefault()}
             onDrop=${(e) => { e.preventDefault(); if (drag && drag !== h.id) place(drag, i); setDrag(null); }} onContextMenu=${(e) => rowMenu(e, h, i)}>
-            <button type="button" class="habits-namecell" onClick=${() => select(h.id === openId ? null : h.id)} title="Show details (drag to reorder)">
+            <button type="button" class="habits-namecell" onClick=${() => select(h.id === openId ? null : h.id)} title="Show details (drag to reorder)"
+              onKeyDown=${(e) => { if (e.key === 'Delete') { e.preventDefault(); remove(h.id); } }}>
               <span class="habits-dot" style=${`background:${colorOf(h)}`}></span>
               <span class="col habits-namecol"><span class="ellipsis habits-title">${h.name || 'Unnamed'}</span>
                 <span class="muted small">${target === 7 ? 'Every day' : `${target}× a week`}${h.reminder ? ` · ${h.reminder}` : ''}</span></span>
