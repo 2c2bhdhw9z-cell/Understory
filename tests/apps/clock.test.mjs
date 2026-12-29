@@ -58,6 +58,13 @@ await withOS(async (os) => {
   await win.getByRole('option').first().waitFor({ state: 'detached' });
   assert.equal(await win.getByLabel('Add a city').inputValue(), 'par');
   await win.getByLabel('Add a city').fill('');
+  await win.locator('.clock-city', { hasText: 'New York' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Move down' }).click();
+  await expectText(win.locator('.clock-city').first(), 'Tokyo');
+  await win.getByRole('button', { name: 'Move New York up' }).click();
+  await win.locator('#clock-shift').fill('180');
+  await expectText(win.locator('.clock-shift'), 'your time (+3 h)');
+  await win.getByRole('button', { name: 'Now', exact: true }).click();
   await reload();
   await expectText(win.locator('.clock-city').first(), 'New York');
   await os.shot('clock-world');
@@ -129,7 +136,8 @@ await withOS(async (os) => {
   await until(async () => (await docs('timers')).length === 1, 'deleted from the menu');
   await reload();
   await expectText(win.locator('.clock-timer', { hasText: '10 min' }).locator('.clock-remaining'), /^1[01]:/);
-  await win.getByRole('button', { name: '02:00', exact: true }).waitFor();
+  await win.getByRole('button', { name: '02:00', exact: true }).click();
+  await win.locator('.clock-timer', { hasText: '02:00' }).waitFor();
 
   // "90 minutes" is a fine thing to type.
   await win.getByLabel('Minutes').fill('90');
@@ -170,6 +178,8 @@ await withOS(async (os) => {
   assert.equal(await readout.innerText(), stopped);
   await expectText(win.locator('.clock-laps'), 'fastest');
   await os.shot('clock-stopwatch');
+  await win.getByRole('button', { name: 'Copy laps' }).click();
+  await page.locator('.toast', { hasText: /copied|would not allow/i }).first().waitFor();
   await win.getByRole('button', { name: 'Reset' }).click();
   await expectText(readout, '00:00.00');
 
@@ -181,6 +191,8 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Pause' }).click();
   await until(async () => !(await reminders()).includes('clock.focus'), 'paused');
   await win.getByRole('button', { name: 'Resume' }).click();
+  await win.getByRole('button', { name: 'Finish early' }).click(); // under a minute: nothing to log
+  await page.locator('.toast', { hasText: 'nothing to log' }).waitFor();
   await win.getByRole('button', { name: 'Reset' }).click();
   await win.getByRole('button', { name: 'Skip' }).click();
   await expectText(win.locator('.clock-ring'), 'Short break');
@@ -206,6 +218,10 @@ await withOS(async (os) => {
   await until(async () => (await os.api('GET', '/api/notifications')).data.some((n) => n.title === 'Focus session done'), 'focus notification');
   await os.shot('clock-focus');
   await win.getByRole('button', { name: 'Dismiss' }).click();
+  await win.getByRole('button', { name: 'Remove session Write the report' }).click();
+  await expectText(win.getByTestId('daily'), '0 min · 0 sessions');
+  await page.getByRole('button', { name: 'Undo' }).last().click();
+  await expectText(win.getByTestId('daily'), '30 min · 1 session');
 
   // A round that ends while the screen is locked is still logged, once, after unlocking.
   await sleep(600); // let the app save "dismissed" before the preferences are written over

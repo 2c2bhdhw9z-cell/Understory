@@ -134,6 +134,19 @@ await withOS(async (os) => {
   assert.equal(await win.getByRole('tab', { name: 'Scientific' }).getAttribute('aria-selected'), 'true');
   assert.equal(await win.getByLabel('Expression').inputValue(), '200+10%');
 
+  // Arrows walk the history; clearing it can be undone.
+  const field = win.getByLabel('Expression');
+  await field.click();
+  await field.fill('');
+  await field.press('ArrowUp');
+  const newest = await win.locator('.calc-history-expr').first().innerText();
+  assert.equal(await field.inputValue(), newest);
+  const count = await win.locator('.calc-history li').count();
+  await win.getByRole('button', { name: 'Clear history' }).click();
+  await until(async () => (await win.locator('.calc-history li').count()) === 0, 'cleared');
+  await page.getByRole('button', { name: 'Undo' }).last().click();
+  await until(async () => (await win.locator('.calc-history li').count()) === count, 'history back');
+
   // Programmer.
   await win.getByRole('tab', { name: 'Programmer' }).click();
   const prog = win.getByLabel('Integer expression');
@@ -150,6 +163,16 @@ await withOS(async (os) => {
   assert.equal(await prog.inputValue(), '13');
   await expectText(win.locator('[data-base="DEC"]'), '19');
   await os.shot('calculator-programmer');
+  await win.getByRole('radio', { name: /DEC/ }).click();
+  await prog.fill('');
+  await os.type(prog, '1<<4 OR 1', 30);
+  await prog.press('Enter');
+  assert.equal(await prog.inputValue(), '17');
+  await win.getByRole('tab', { name: '8-bit' }).click();
+  await win.getByRole('tab', { name: 'Unsigned' }).click();
+  await prog.fill('200+100');
+  await prog.press('Enter');
+  assert.equal(await prog.inputValue(), '44');
 
   // Converter.
   await win.getByRole('tab', { name: 'Convert' }).click();
@@ -163,6 +186,8 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Swap units' }).click();
   assert.equal(await win.getByLabel('From unit').inputValue(), 'F');
   await os.shot('calculator-convert');
+  await win.getByRole('button', { name: 'Copy result' }).click();
+  await page.locator('.toast', { hasText: /Copied|would not allow/ }).first().waitFor();
 
   // Dates.
   await win.getByRole('tab', { name: 'Dates' }).click();
