@@ -459,6 +459,9 @@ await withOS(async (os) => {
   assert.equal(await ok('[ -f fruit.txt ] && [ ! -d fruit.txt ] && [ abc != abd ] && echo all true'), 'all true');
   assert.equal(await ok('for f in *.txt; do wc -l $f; done > counts.log'), '');
   has(await read('/Projects/garden/counts.log'), 'fruit.txt');
+  assert.equal(await ok('{ echo a; echo b; } | sort -r'), 'b\na');
+  assert.equal(await ok('for i in b a; do echo $i; done | sort'), 'a\nb');
+  await fails('(echo a)', 'subshells are not supported');
   // Over several lines at the prompt; history gives it back as one line that still runs.
   await input().pressSequentially('for w in moss fern');
   await input().press('Enter');

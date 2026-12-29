@@ -12,8 +12,8 @@ const REDIRECTS = ['>', '>>', '<', '>&', '&>'];
 export const PROSE = new Set(['task', 'note', 'remind', 'notify']);
 const LETTER = /\p{L}/u;
 /** Words after which another command follows. */
-const OPENERS = new Set(['if', 'then', 'elif', 'else', 'while', 'do']);
-const CLOSERS = ['then', 'elif', 'else', 'fi', 'do', 'done'];
+const OPENERS = new Set(['if', 'then', 'elif', 'else', 'while', 'do', '{']);
+const CLOSERS = ['then', 'elif', 'else', 'fi', 'do', 'done', '}'];
 
 /** Index of the ")" that closes the "$(" whose body starts at `i`. */
 function closingParen(src, i) {
@@ -212,7 +212,7 @@ function assignment(parts) {
 /**
  * A line as a list of pipelines: [{ commands, sep: ';'|'&&'|'||' }]. `sep` is the operator after the
  * pipeline, which decides whether the next one runs. A command is { assigns, words, redirs }, or a
- * compound: { type: 'for'|'while'|'if', ..., redirs }.
+ * compound: { type: 'for'|'while'|'if'|'{', ..., redirs }.
  */
 export function parse(src, aliases) {
   const tokens = tokenize(src, aliases);
@@ -253,6 +253,9 @@ export function parse(src, aliases) {
       expect('do');
       node.body = block(['done']);
       expect('done');
+    } else if (node.type === '{') {
+      node.body = block(['}']);
+      expect('}');
     } else if (node.type === 'while') {
       node.test = block(['do']);
       expect('do');
@@ -276,7 +279,7 @@ export function parse(src, aliases) {
   };
 
   const command = () => {
-    if (isWord('for', 'while', 'if')) return compound();
+    if (isWord('for', 'while', 'if', '{')) return compound();
     if (isWord(...CLOSERS)) throw new SyntaxErr(`syntax error near '${tokens[i].plain}'`);
     const cmd = { assigns: [], words: [], redirs: [] };
     while (i < tokens.length) {

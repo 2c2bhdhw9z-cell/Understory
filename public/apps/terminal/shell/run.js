@@ -302,10 +302,11 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
     });
   }
 
-  /** for, while and if. */
+  /** for, while, if and { }. */
   async function runCompound(node, scope, io) {
     const expansion = expansionFor(scope, io);
     return redirected(node.redirs, expansion, scope, io, async (inner) => {
+      if (node.type === '{') return runList(node.body, scope, inner);
       if (node.type === 'if') {
         for (const { test, body } of node.branches) {
           if ((await runList(test, scope, inner, true)) === 0) return runList(body, scope, inner);
@@ -361,6 +362,10 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
         io.err(`${name}: ${friendly(e)}`);
         return e instanceof CmdError ? e.status : 1;
       }
+    }
+    if (name.startsWith('(') && !looksLikeSum(words.join(' '))) {
+      io.err('sh: ( ) subshells are not supported; use { a; b; } or put the lines in a script');
+      return 2;
     }
     if (name.includes('/') && !name.endsWith('/')) return runFile(name, args, scope, io);
     const line = words.join(' ');

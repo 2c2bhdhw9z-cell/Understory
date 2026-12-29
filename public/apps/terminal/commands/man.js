@@ -18,6 +18,7 @@ export const SYNTAX = `Shell syntax
   a ; b          run a, then b
   a && b         run b only if a worked (a || b: only if it failed)
   "..."  '...'   keep spaces; $variables still work inside "double" quotes
+  { a; b; } > f  treat several commands as one
   $NAME  $(cmd)  the value of a variable, or the output of a command
   *  ?  [ab]     match file names, as in *.txt
   !!  !3  !ls    run the last line, line 3 of history, or the last line starting with ls
