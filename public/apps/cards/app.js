@@ -94,7 +94,12 @@ function Deck({ ctx, deck, cards, log, today, now, focusCard, actions }) {
     await actions.addCard(card);
   };
   const keys = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) add(e); };
-  useEffect(() => { if (focusCard) document.getElementById('cards-row-' + focusCard)?.scrollIntoView({ block: 'center' }); }, [focusCard, mine.length]);
+  // Only the card list scrolls (scrollIntoView would nudge the window and desktop around it too).
+  useEffect(() => {
+    const row = focusCard && document.getElementById('cards-row-' + focusCard);
+    const pane = row?.closest('.cards-main');
+    if (pane) pane.scrollTop += row.getBoundingClientRect().top - pane.getBoundingClientRect().top - pane.clientHeight / 2;
+  }, [focusCard, mine.length]);
   const menu = (e, c) => {
     e.preventDefault();
     ctx.contextMenu(e, [
