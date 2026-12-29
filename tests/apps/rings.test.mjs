@@ -74,6 +74,17 @@ await withOS(async (os) => {
   await files.getByRole('button', { name: 'Close', exact: true }).click();
   await win.getByRole('tab', { name: 'Trunk' }).click();
 
+  // A file in the Trash says so, and the message leads to the Trash.
+  await os.api('PUT', '/api/fs/write?path=/Documents/old-list.md', { a: 2 });
+  await os.api('POST', '/api/fs/trash', { path: '/Documents/old-list.md' });
+  await win.getByRole('tab', { name: 'Timeline' }).click();
+  await expectText(win.locator('.rings-timeline .rings-item', { hasText: 'old-list.md' }), 'in the Trash');
+  await win.locator('.rings-timeline .rings-item', { hasText: 'old-list.md' }).click();
+  await page.locator('.toast', { hasText: 'is in the Trash' }).getByRole('button', { name: 'Show Trash' }).click();
+  await files.getByText('old-list.md').first().waitFor();
+  await files.getByRole('button', { name: 'Close', exact: true }).click();
+  await win.getByRole('tab', { name: 'Trunk' }).click();
+
   // The growth replay draws the tree day by day and ends on the whole tree.
   await win.getByRole('button', { name: 'Replay growth' }).click();
   await sleep(1500);

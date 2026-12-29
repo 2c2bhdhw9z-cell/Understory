@@ -9,12 +9,13 @@ const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const shortDay = (key) => parseDay(key).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
 
 function Item({ item, data, onOpen, onMenu, time = true }) {
-  return html`<button type="button" class=${cls('rings-item', !item.exists && 'gone')} title=${item.exists ? `Open ${item.title}` : `${item.title} no longer exists`}
+  const state = item.exists ? item.action : item.inTrash ? 'in the Trash' : `${item.action}, since deleted`;
+  return html`<button type="button" class=${cls('rings-item', !item.exists && 'gone')} title=${item.exists ? `Open ${item.title}` : item.inTrash ? `${item.title} is in the Trash` : `${item.title} no longer exists`}
     onClick=${() => onOpen(item)} onContextMenu=${(e) => onMenu?.(e, item)}>
     <span class="rings-dot" style=${`background:${colorOf(item.app)}`}></span>
     <img src=${appIcon(item.app)} alt="" />
     <span class="grow"><span class="rings-title ellipsis">${item.title}</span>
-      <span class="muted small ellipsis">${data.appNames[item.app] || item.app} · ${item.exists ? item.action : `${item.action}, since deleted`}</span></span>
+      <span class="muted small ellipsis">${data.appNames[item.app] || item.app} · ${state}</span></span>
     ${time && item.at && html`<span class="muted small">${fmt.time(item.at)}</span>`}
   </button>`;
 }
@@ -224,6 +225,7 @@ function App({ ctx }) {
   if (!data) return html`<div class="app"><${EmptyState} icon=${error ? 'alert-triangle' : 'sprout'} title=${error ? 'Rings could not load' : 'Counting rings…'} hint=${error} /></div>`;
 
   const onOpen = (it) => {
+    if (it.inTrash) return ctx.toast(`“${it.title}” is in the Trash.`, { action: 'Show Trash', onAction: () => ctx.openApp('files', { view: 'trash' }) });
     if (!it.exists) return ctx.toast(`“${it.title}” has been deleted.`);
     if (it.path) return ctx.openPath(it.path, { isDir: it.isDir });
     return ctx.openApp(it.app, { id: it.id, collection: it.collection });
@@ -251,7 +253,7 @@ function App({ ctx }) {
   function goTo(day) {
     setView('trunk');
     const age = Math.round((parseDay(today) - parseDay(day)) / 86_400_000);
-    if (age >= n) setRange(age < 30 ? 'month' : 'quarter');
+    if (age >= n && age < RANGES.quarter) setRange(age < RANGES.month ? 'month' : 'quarter');
     setSelected(day);
   }
 

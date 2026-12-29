@@ -20,9 +20,10 @@ export const longDay = (key) => parseDay(key).toLocaleDateString([], { weekday: 
 export async function loadData(ctx) {
   const apps = ctx.apps();
   const collections = apps.flatMap((a) => (a.collections || []).map((c) => ({ name: c.name, app: a.id, label: c.label || a.name, title: c.title || 'title' })));
-  const [log, files, ...lists] = await Promise.all([
+  const [log, files, trash, ...lists] = await Promise.all([
     ctx.api.get('/api/activity'),
     ctx.fs.all(),
+    ctx.fs.listTrash(),
     ...collections.map((c) => ctx.db(c.name).list()),
   ]);
 
@@ -73,12 +74,13 @@ export async function loadData(ctx) {
     if (f.modified - f.created > 60_000) add(`file:${f.id}`, f.modified, 'edited', fileInfo(f));
   }
 
+  const trashed = new Set(trash.map((f) => `file:${f.id}`));
   for (const e of log) {
     if (hidden.has(e.ref)) continue;
     let info = docs.get(e.ref);
     if (!info && e.ref.startsWith('file:') && byId.has(e.ref.slice(5))) info = fileInfo(byId.get(e.ref.slice(5)));
-    info ||= { app: e.app, label: apps.find((a) => a.id === e.app)?.name || e.app, title: e.title || '(untitled)', exists: false };
-    add(e.ref, e.at, VERB[e.action] || 'edited', info);
+    info ||= { app: e.app, label: apps.find((a) => a.id === e.app)?.name || e.app, title: e.title || '(untitled)', exists: false, inTrash: trashed.has(e.ref) };
+    add(e.ref, e.at, info.inTrash ? 'trashed' : VERB[e.action] || 'edited', info);
   }
 
   const out = new Map();
