@@ -66,6 +66,7 @@ function Book({ ctx, book, col, back, openPath }) {
   const content = useRef();
   const blocks = useRef([]);
   const topRef = useRef(rec.block || 0);
+  const within = useRef(rec.within); // how far into that block the page is scrolled, as a share of its height
   const shell = useRef();
   const findInput = useRef();
   const placed = useRef(false);
@@ -133,7 +134,7 @@ function Book({ ctx, book, col, back, openPath }) {
       lastSize = key;
       const i = placed.current ? topRef.current : live.current.block || 0;
       const b = blocks.current[i];
-      if (b) s.scrollTop = i === 0 ? 0 : topOf(b, s) - 8;
+      if (b) s.scrollTop = within.current === undefined ? (i === 0 ? 0 : topOf(b, s) - 8) : topOf(b, s) + within.current * b.offsetHeight;
       placed.current = true;
       // A text that fits on the screen has been seen whole.
       if (s.scrollHeight - s.clientHeight <= 4 && live.current.progress !== 1) patch({ progress: 1 });
@@ -151,9 +152,11 @@ function Book({ ctx, book, col, back, openPath }) {
     const i = topBlock(blocks.current, s);
     topRef.current = i;
     setTop(i);
+    const b = blocks.current[i];
+    within.current = b ? Math.round(((s.scrollTop - topOf(b, s)) / Math.max(1, b.offsetHeight)) * 1000) / 1000 : 0;
     const max = s.scrollHeight - s.clientHeight;
     const progress = max > 4 ? Math.round(Math.min(1, s.scrollTop / max) * 1000) / 1000 : 1;
-    if (i !== live.current.block || progress !== live.current.progress) patch({ block: i, progress });
+    if (i !== live.current.block || progress !== live.current.progress || within.current !== live.current.within) patch({ block: i, progress, within: within.current });
   };
 
   // ------------------------------------------------------------ highlights and bookmarks
