@@ -1,0 +1,25 @@
+## Slides
+- New deck from a template: open Slides, click Blank, Talk or Project update, name it and press Create; it is saved as a .deck file in Documents.
+- Deck shelf: the back arrow lists your decks with a picture of the first slide; the ⋯ button (or right-click) renames, duplicates or trashes a deck, with Undo.
+- Type on the slide: click any title, subtitle or bullet on the big slide and type; Enter moves to the next field or makes a new bullet, and it saves by itself.
+- Sub-bullets: in a bullet list press Tab to indent the line and Shift+Tab to bring it back.
+- Seven layouts: New slide offers Title, Bullets, Two columns, Image, Quote, Big number and Section previews; Layout changes the current slide.
+- Forest themes: click Theme and pick one of eight (Moss, Birch, Fern, Lake, Autumn, Mushroom, Dusk, Firefly).
+- Reorder slides: drag a thumbnail up or down, or right-click it and choose Move up or Move down.
+- Add, duplicate, delete: use the three buttons under the thumbnails (or, with a thumbnail selected, Ctrl+M, Ctrl+D, Delete); a deleted slide can be brought back with Undo in the message.
+- Undo and redo: the two arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
+- Pictures from Files: on an Image slide click "Choose a picture from Files" and pick one (upload one first if you have none); "Replace picture" and "Show whole picture" appear below the slide.
+- Upload or paste a picture: Picture > Upload from this computer, or drop or paste an image onto the slide; it is saved to Pictures.
+- Speaker notes: type in the box under the slide.
+- Present full screen: click Present; arrows, Space or click move, right-click goes back, Escape leaves.
+- Presenter notes and timer: while presenting press N for your notes, the next slide and the clock; the bar shows slide number and elapsed time (T resets).
+- Presenter extras: G shows all slides to jump to, typing a number then Enter jumps, B blacks the screen, L turns on a glowing firefly pointer.
+- Transitions: Transition sets Fade, Slide, Rise, Zoom or None for all slides or just this one.
+- Bullets one by one: on a bullet slide click One by one; presenting then reveals one line per click.
+- Skip a slide: right-click its thumbnail and choose Skip when presenting.
+- Export a web page: Export > Download as a web page gives one .html file that presents itself offline, pictures included.
+- Print: Export > Print or save as PDF (one slide per page) or Print with speaker notes.
+- Deck from a note: on the deck shelf click From a note and pick one; headings become slides, list items bullets, paragraphs beside a list speaker notes and "> quotes" their own slide.
+- Text size and centring: under the slide, A− and A+ shrink or grow the words and Centre centres them.
+- Slide numbers: press Numbers under the slide to number every slide, also while presenting and in exports.
+- Roots: under the notes, + Link ties the deck to a note, task, event or file.
