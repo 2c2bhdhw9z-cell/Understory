@@ -146,9 +146,56 @@ await withOS(async (os) => {
   await os.shot('rootbound-stats');
   await modal.getByRole('button', { name: 'Close' }).click();
 
+  step('reset statistics, help, mute');
+  await button('Statistics').first().click();
+  await modal.getByRole('button', { name: 'Reset statistics' }).click();
+  await page.locator('.modal').last().getByRole('button', { name: 'Reset', exact: true }).click();
+  await until(async () => !Object.keys((await prefs()).stats || {}).length, 'statistics reset');
+  await page.locator('.modal').waitFor({ state: 'detached' });
+  await button('How to play').click();
+  await expectText(page.locator('.modal'), 'more than half of all the water');
+  await page.keyboard.press('Escape');
+  await page.locator('.modal').waitFor({ state: 'detached' });
+  await button('Turn sounds off').click();
+  await until(async () => (await prefs()).muted === true, 'muted');
+  await button('Turn sounds on').click();
+
+  step('keys N, Space and E; a closed window comes back to the same game');
+  await button('New game').click();
+  await myTurn();
+  await page.keyboard.press('ArrowLeft'); // focus is back on the game after the dialog-free new game
+  for (const key of ['ArrowUp', 'ArrowLeft']) for (let i = 0; i < 9; i++) await page.keyboard.press(key);
+  await page.keyboard.press('ArrowDown');
+  await page.keyboard.press('ArrowRight');
+  await page.keyboard.press('Space');
+  await until(async () => (await state()).own[SEEDS[0] + W] === 1, 'grown with Space');
+  await myTurn();
+  await page.keyboard.press('e');
+  await myTurn();
+  await until(async () => (await state()).round === 3, 'turn ended with E');
+  await page.keyboard.press('n');
+  await page.locator('.modal').getByRole('button', { name: 'Cancel' }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
+  assert.equal((await state()).round, 3, 'cancel keeps the game');
+  await sleep(400);
+  const kept = await board();
+  await page.locator('.window[data-app="rootbound"] .titlebar').getByRole('button', { name: /close/i }).click();
+  await page.locator('.window[data-app="rootbound"]').waitFor({ state: 'detached' });
+  win = await os.open('rootbound');
+  assert.equal(await board(), kept, 'reopened on the same game');
+  await until(() => page.evaluate(() => document.activeElement.classList.contains('rootbound')), 'the game has the keyboard');
+  await page.keyboard.press('n');
+  await page.locator('.modal').getByRole('button', { name: 'New game' }).click();
+  await until(async () => (await prefs()).game.actions.length === 0, 'fresh game by key');
+  await page.locator('.modal').waitFor({ state: 'detached' });
+  await page.keyboard.press('e');
+  await until(async () => (await state()).round === 2, 'keys still work after the dialog');
+
   step('light theme, narrow window');
   await os.api('PATCH', '/api/settings', { theme: 'light' });
   await button('New game').click();
+  await page.locator('.modal').getByRole('button', { name: 'New game' }).click();
+  await page.locator('.modal').waitFor({ state: 'detached' });
   await page.evaluate(() => { const el = document.querySelector('.window[data-app="rootbound"]'); el.style.width = '440px'; el.style.height = '600px'; });
   await myTurn();
   await cell(SEEDS[0] + W).click();

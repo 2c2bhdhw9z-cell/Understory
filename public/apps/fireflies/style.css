@@ -3,6 +3,13 @@
 .fireflies-play, .fireflies-workshop { display: flex; flex-direction: column; flex: 1; min-height: 0; outline: none; }
 .fireflies-play .toolbar .title { min-width: 0; flex: 0 1 auto; }
 .fireflies-name { max-width: 240px; }
+.fireflies-play .toolbar { flex-wrap: nowrap; }
+.fireflies-play .toolbar .chip { flex: none; white-space: nowrap; }
+/* A narrow window keeps the toolbar on one line: the back button shows its arrow only. */
+@container (max-width: 640px) {
+  .fireflies-play .toolbar { gap: 2px; padding-left: 6px; padding-right: 6px; }
+  .fireflies-play .toolbar .btn { font-size: 0; gap: 0; padding-left: 8px; padding-right: 8px; }
+}
 
 /* ---- puzzle chooser ---- */
 .fireflies-home { overflow: auto; flex: 1; min-height: 0; padding: 0 18px 18px; }
