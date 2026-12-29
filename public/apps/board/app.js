@@ -466,8 +466,7 @@ function Board({ ctx }) {
       const box = s.sel.size > 1 && unionBounds(selected(), byId);
       const inBox = box && p.x >= box.x && p.y >= box.y && p.x <= box.x + box.w && p.y <= box.y + box.h;
       if (hit || inBox) {
-        if (hit && !s.sel.has(hit.id) && !inBox) s.sel = new Set([hit.id]);
-        else if (hit && !s.sel.has(hit.id)) s.sel = new Set([hit.id]);
+        if (hit && !s.sel.has(hit.id)) s.sel = new Set([hit.id]);
         s.drag = { ...base, kind: 'move' };
       } else {
         if (!e.shiftKey) s.sel = new Set();

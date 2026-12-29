@@ -169,3 +169,44 @@ await withOS(async (os) => {
   await os.page.locator('.window[data-app="notes"]').waitFor();
 });
 console.log('mycelium double-click ok');
+
+// Shift-drag to link, right-click menu to grow a path by clicking, unpin, open a task node
+await withOS(async (os) => {
+  await os.register('gus');
+  const n = [];
+  for (const title of ['Alder', 'Birch', 'Cedar']) n.push((await os.api('POST', '/api/db/notes', { title, body: '' })).data);
+  const ref = (i) => `doc:notes:${n[i].id}`;
+  await os.api('POST', '/api/links', { a: ref(0), b: ref(1) });
+  const win = await os.open('mycelium');
+  await win.getByRole('button', { name: 'Maximize' }).click().catch(() => {});
+  await win.getByText('Unlinked recent items').click();
+  await until(async () => (await win.locator('.mycelium-sr li').count()) >= 3, 'three');
+  await sleep(2500);
+  const point = (i) => win.locator('canvas').evaluate((c, r) => c.web.pointOf(r), ref(i));
+  let a = await point(1);
+  await os.page.keyboard.down('Shift');
+  await os.page.mouse.move(a.x, a.y); await os.page.mouse.down();
+  let b = await point(2);
+  await os.page.mouse.move(b.x, b.y, { steps: 10 });
+  b = await point(2);
+  await os.page.mouse.move(b.x, b.y); await os.page.mouse.up();
+  await os.page.keyboard.up('Shift');
+  await until(async () => (await os.api('GET', '/api/links')).data.links.length === 2, 'shift-drag linked');
+  await sleep(1500);
+  a = await point(0);
+  await os.page.mouse.click(a.x, a.y, { button: 'right' });
+  await os.page.getByRole('menuitem', { name: 'Grow a path from here' }).click();
+  await win.getByText('Click the item to grow a path to').waitFor();
+  b = await point(2);
+  await os.page.mouse.click(b.x, b.y);
+  await win.getByRole('status', { name: 'Path' }).getByText('2 steps').waitFor();
+  await os.page.keyboard.press('Escape');
+  await win.getByRole('status', { name: 'Path' }).waitFor({ state: 'detached' });
+  a = await point(0);
+  await os.page.mouse.move(a.x, a.y); await os.page.mouse.down(); await os.page.mouse.move(a.x + 80, a.y + 60, { steps: 6 }); await os.page.mouse.up();
+  await sleep(400);
+  b = await point(0);
+  await os.page.mouse.click(b.x, b.y, { button: 'right' });
+  await os.page.getByRole('menuitem', { name: 'Let it float again' }).click();
+});
+console.log('mycelium gestures ok');
