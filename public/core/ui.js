@@ -15,8 +15,10 @@ export const cls = (...a) => a.filter(Boolean).join(' ');
 export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // Markdown may come from anywhere (an import, an upload), so it must not borrow the OS's classes to fake a
-// lock screen or dialog. Only the classes the renderers themselves add survive, in every sanitize call.
-DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
+// lock screen or dialog. Only the classes the renderers themselves add survive. A caller that passes its own
+// allow-list (the Writer editor) filters for itself.
+DOMPurify.addHook('uponSanitizeAttribute', (node, data, config) => {
+  if (config?.ALLOWED_ATTR) return;
   if (data.attrName === 'class') {
     data.attrValue = data.attrValue.split(/\s+/).filter((c) => /^(language-|notes-)/.test(c)).join(' ');
     data.keepAttr = !!data.attrValue;

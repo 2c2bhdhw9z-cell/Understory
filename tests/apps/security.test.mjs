@@ -248,6 +248,12 @@ async function browserTests() {
       assert.match(html, /language-js/, name);
       assert.match(html, /type="checkbox"/, name);
     }
+    const written = await page.evaluate(async () => {
+      const box = document.createElement('div');
+      box.append((await import('/apps/writer/doc.js')).sanitize('<ul class="checklist"><li class="gate">x</li></ul>'));
+      return box.innerHTML;
+    });
+    assert.equal(written, '<ul class="checklist"><li>x</li></ul>', 'an app with its own allow-list is left alone');
     assert.match(notes, /notes-wiki/);
     assert.match(notes, /notes-tag/);
 
