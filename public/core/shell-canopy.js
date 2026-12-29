@@ -65,6 +65,8 @@ export function Canopy({ wm, close }) {
     if (document.querySelector('.modal-back')) return;
     const card = root.current.querySelector(`.canopy-open[data-win="${selected}"]`) || root.current.querySelector('.canopy-open');
     (card || root.current).focus({ preventScroll: true });
+    // In a full clearing the chosen card may be further down: Delete must never hit a card out of sight.
+    card?.scrollIntoView({ block: 'nearest' });
   }, [signature]);
 
   const startDrag = (e, win) => {
