@@ -130,7 +130,7 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Replay growth' }).waitFor({ timeout: 10000 });
 
   await win.getByLabel('Find in the web').fill('lonely');
-  await win.getByRole('option', { name: /Lonely idea/ }).click();
+  await win.getByLabel('Find in the web').press('Enter');
   await win.getByRole('heading', { name: 'Lonely idea' }).waitFor();
   await win.getByText('Not linked yet').waitFor();
   await win.getByRole('complementary').getByRole('button', { name: 'Link to…' }).click();

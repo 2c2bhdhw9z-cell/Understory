@@ -214,6 +214,11 @@ function Mycelium({ ctx }) {
     setSelected(null);
     setQuery('');
   };
+  const goTo = (r) => {
+    setQuery('');
+    if (hidden.includes(r.label)) setHidden(hidden.filter((x) => x !== r.label));
+    select(r.ref, true);
+  };
   const linkTwo = async () => {
     const pair = await ctx.modal(({ close }) => html`<${TwoItems} items=${[...known.values()]} title="Link two items" ok="Link them" from=${selected} close=${close} />`);
     if (pair) link(...pair);
@@ -291,14 +296,10 @@ function Mycelium({ ctx }) {
 
   return html`<div ref=${root} class=${cls('mycelium', narrow && 'mycelium-narrow')}>
     <div class="mycelium-head">
-      <div class="mycelium-find">
+      <div class="mycelium-find" onKeyDown=${(e) => { if (e.key === 'Enter' && e.target.tagName === 'INPUT' && results[0]) { e.preventDefault(); goTo(results[0]); } }}>
         <${SearchBox} value=${query} onInput=${setQuery} placeholder="Find in the web" />
         ${needle && html`<div class="mycelium-results" role="listbox" aria-label="Search results">
-          ${results.map((r) => html`<button type="button" role="option" class="list-item" key=${r.ref} onClick=${() => {
-            setQuery('');
-            if (hidden.includes(r.label)) setHidden(hidden.filter((x) => x !== r.label));
-            select(r.ref, true);
-          }}><${Dot} label=${r.label} /><span class="grow ellipsis">${r.title}</span><span class="chip">${r.label}</span></button>`)}
+          ${results.map((r) => html`<button type="button" role="option" class="list-item" key=${r.ref} onClick=${() => goTo(r)}><${Dot} label=${r.label} /><span class="grow ellipsis">${r.title}</span><span class="chip">${r.label}</span></button>`)}
           ${!results.length && html`<div class="muted small pad">Nothing is called that.</div>`}
         </div>`}
       </div>

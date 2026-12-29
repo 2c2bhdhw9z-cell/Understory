@@ -65,7 +65,7 @@ function ItemPicker({ ctx, not, close }) {
     return () => { alive = false; clearTimeout(t); };
   }, [q]);
   return html`<h3>Put an item on the board</h3>
-    <input ref=${input} class="input" aria-label="Search for an item" placeholder="Search notes, tasks, events, files…" value=${q} onInput=${(e) => setQ(e.target.value)} />
+    <input ref=${input} class="input" aria-label="Search for an item" placeholder="Search notes, tasks, events, files…" value=${q} onInput=${(e) => setQ(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' && found?.[0]) { e.preventDefault(); close(found[0]); } }} />
     <div class="file-picker">
       ${(found || []).map((r) => html`<button type="button" class="list-item" key=${r.type + r.id} onClick=${() => close(r)}><span class="grow ellipsis">${r.title}</span><span class="chip">${r.label}</span></button>`)}
       ${!found && html`<p class="muted pad">Type a few letters. The card stays linked to this board, so it shows up in Mycelium too.</p>`}
