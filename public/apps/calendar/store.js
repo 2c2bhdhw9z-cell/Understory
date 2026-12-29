@@ -1,7 +1,7 @@
 // Live data (events, tasks, contacts), every change with Undo, repeating tasks, and the reminders on the server.
 import { useEffect, useRef, useMemo, useCollection } from '@os/ui';
 import { normalize, plannedReminders } from './model.js';
-import { toISO } from './dates.js';
+import { diffDays, toISO } from './dates.js';
 
 export const newId = () => `e${Date.now().toString(36)}${Math.random().toString(36).slice(2, 8)}`;
 const clean = ({ id, createdAt, updatedAt, ...doc }) => doc;
@@ -12,7 +12,7 @@ export function useCalendarStore(ctx) {
   const [contacts] = useCollection(ctx, 'contacts');
   const events = useMemo(() => eventDocs && eventDocs.map(normalize).filter(Boolean), [eventDocs]);
 
-  const s = useRef({ latest: new Map(), chain: Promise.resolve(), undo: [] }).current;
+  const s = useRef({ latest: new Map(), chain: Promise.resolve(), undo: [], silenced: new Map() }).current;
   useMemo(() => { if (eventDocs) s.latest = new Map(eventDocs.map((d) => [d.id, d])); }, [eventDocs]);
 
   /** Server writes happen one after another, in the order they were asked for. */
@@ -62,6 +62,29 @@ export function useCalendarStore(ctx) {
     });
   }
 
+  /**
+   * The Tasks app keeps a reminder per task on the server. A change made here must not leave it ringing
+   * for a finished task or on the old day, even while Tasks is closed.
+   */
+  async function taskReminder(taskId, change) {
+    const rid = `task:${taskId}`;
+    try {
+      const r = (await ctx.reminders.list()).find((x) => x.id === rid);
+      if (change.done === true && r) {
+        s.silenced.set(taskId, r);
+        await ctx.reminders.remove(rid);
+      } else if (change.done === false && !r) {
+        const old = s.silenced.get(taskId);
+        if (old && old.at > Date.now()) await ctx.reminders.set(rid, old);
+      } else if (change.days && r) {
+        const at = new Date(r.at);
+        at.setDate(at.getDate() + change.days);
+        if (at.getTime() > Date.now()) await ctx.reminders.set(rid, { ...r, at: at.getTime() });
+        else await ctx.reminders.remove(rid);
+      }
+    } catch (e) { console.warn('Task reminder:', e.message); }
+  }
+
   /** Ticks or unticks a task. A repeating task leaves its next occurrence, as the Tasks app does. */
   async function toggleTask(task) {
     const done = !task.done;
@@ -86,19 +109,25 @@ export function useCalendarStore(ctx) {
     } catch (e) {
       return void ctx.toast('Could not save: ' + e.message);
     }
+    await taskReminder(task.id, { done });
     offerUndo(done ? `Completed “${task.title || 'Untitled task'}”` : `Reopened “${task.title || 'Untitled task'}”`, async () => {
       try {
         if (made) await taskCol.remove(made).catch(() => {});
         if (dropped) await taskCol.put(dropped.id, clean(dropped));
         await taskCol.update(task.id, { done: task.done, doneAt: task.doneAt ?? null, spawned: task.spawned ?? null });
+        await taskReminder(task.id, { done: !!task.done });
       } catch (e) { ctx.toast('Could not undo: ' + e.message); }
     });
   }
 
   /** A task dragged to another day gets that due date. */
   async function moveTask(task, due, message) {
-    try { await taskCol.update(task.id, { due }); } catch (e) { return void ctx.toast('Could not save: ' + e.message); }
-    offerUndo(message, () => taskCol.update(task.id, { due: task.due }).catch((e) => ctx.toast('Could not undo: ' + e.message)));
+    const move = async (from, to) => {
+      await taskCol.update(task.id, { due: to });
+      await taskReminder(task.id, { days: diffDays(to, from) });
+    };
+    try { await move(task.due, due); } catch (e) { return void ctx.toast('Could not save: ' + e.message); }
+    offerUndo(message, () => move(due, task.due).catch((e) => ctx.toast('Could not undo: ' + e.message)));
   }
 
   return { events, tasks: taskDocs, contacts, apply, undoLast, toggleTask, moveTask };

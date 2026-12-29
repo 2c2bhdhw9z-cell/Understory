@@ -340,14 +340,19 @@ await withOS(async (os) => {
 
   // ---------------------------------------------------------------- tasks and birthdays in the grid
   await cell(D(15)).waitFor();
+  const invoice = (await os.api('GET', '/api/db/tasks')).data.find((t) => t.title === 'Send invoice');
+  const taskRing = async () => (await os.api('GET', '/api/reminders')).data.find((r) => r.id === `task:${invoice.id}`);
+  await os.api('PUT', `/api/reminders/task:${invoice.id}`, { app: 'tasks', at: new Date(`${D(15)}T09:00`).getTime(), title: 'Send invoice' });
   await win.getByRole('checkbox', { name: 'Mark done: Send invoice' }).click();
   await until(async () => (await os.api('GET', '/api/db/tasks')).data.find((t) => t.title === 'Send invoice').done, 'ticked');
+  await until(async () => !(await taskRing()), 'a finished task no longer rings');
   await win.locator('.cal-chip.task.done', { hasText: 'Send invoice' }).waitFor();
   await win.getByRole('checkbox', { name: 'Mark not done: Send invoice' }).click();
   await until(async () => !(await os.api('GET', '/api/db/tasks')).data.find((t) => t.title === 'Send invoice').done, 'unticked');
   await expectText(chip('Grace Hopper'), `(${Number(D(20).slice(0, 4)) - 1906})`);
   await drag(await center(chip('Send invoice')), await center(cell(D(16))));
   await until(async () => (await os.api('GET', '/api/db/tasks')).data.find((t) => t.title === 'Send invoice').due === D(16), 'task moved');
+  await until(async () => (await taskRing())?.at === new Date(`${D(16)}T09:00`).getTime(), 'its reminder moved with it');
   await win.locator('.cal-show').getByLabel('Due tasks').click();
   await until(async () => (await chip('Send invoice').count()) === 0, 'tasks hidden');
   await win.locator('.cal-show').getByLabel('Due tasks').click();
