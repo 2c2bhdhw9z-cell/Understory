@@ -32,7 +32,7 @@
 .tasks-top { gap: 6px; }
 /* One steady row where it surely fits, so the list does not jump while the pane opens. */
 .tasks-top:not(.wraps) { flex-wrap: nowrap; overflow: hidden; }
-.tasks-top .title { max-width: 180px; flex: 0 1 auto; min-width: 0; }
+.tasks-top .title { max-width: 180px; flex: 0 1 auto; min-width: 56px; }
 .tasks-top .search { flex: 0 1 190px; min-width: 90px; }
 .tasks-sort { font-weight: 500; color: var(--text-2); }
 .tasks-filterchip { cursor: pointer; font: 600 12px var(--font-ui); background: var(--accent); color: var(--on-accent); border-color: transparent; }
