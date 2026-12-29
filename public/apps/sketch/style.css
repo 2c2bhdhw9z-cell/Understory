@@ -46,3 +46,28 @@
   .sketch .toolbar .sep { margin: 4px 2px; }
   .sketch .toolbar .sketch-sym { max-width: 132px; }
 }
+
+/* Phone: the picture gets the screen, the tools sit under it, colours and layers slide up over them. */
+.sketch-textbar { position: absolute; right: 8px; top: 8px; z-index: 5; }
+.sketch-dot { display: block; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--text-2); }
+html.phone .sketch .toolbar { flex-wrap: nowrap; gap: 2px; padding-block: 3px; }
+html.phone .sketch .toolbar > .iconbtn, html.phone .sketch .toolbar > .btn { width: 40px; height: 40px; justify-content: center; flex: none; }
+html.phone .sketch .toolbar > .btn.sketch-zoom { width: 56px; font-size: 13px; }
+html.phone .sketch > .app-row { flex-direction: column; }
+html.phone .sketch .statusbar { display: none; }
+html.phone .sketch-tools { order: 2; width: auto; grid-template-columns: repeat(7, 1fr); padding: 4px; gap: 2px; border-right: 0; border-top: 1px solid var(--border); }
+html.phone .sketch-tools .iconbtn { width: 100%; height: 40px; }
+html.phone .sketch-current { grid-column: auto; width: 36px; height: 32px; margin: 4px 0 0; }
+html.phone .sketch-side.floating { top: auto; left: 0; width: auto; max-height: 62%; border-left: 0; border-top: 1px solid var(--border); border-radius: 14px 14px 0 0; }
+html.phone .sketch-sheethead { display: flex; align-items: center; gap: 6px; padding-top: 6px; position: sticky; top: -4px; background: var(--surface-2); z-index: 1; }
+html.phone .sketch-sheethead .sketch-sym { min-width: 0; min-height: 36px; }
+html.touch .sketch-slider input { height: 36px; }
+html.touch .sketch-side .btn-small { min-height: 36px; }
+html.touch .sketch-layerbar .iconbtn { width: 40px; height: 40px; }
+html.touch .sketch-layer .iconbtn { width: 38px; height: 38px; }
+html.touch .sketch-layername { min-height: 38px; }
+@media (orientation: landscape) {
+  html.phone .sketch > .app-row { flex-direction: row; }
+  html.phone .sketch-tools { order: 0; width: 132px; grid-template-columns: repeat(3, 1fr); border-top: 0; border-right: 1px solid var(--border); }
+  html.phone .sketch-side.floating { left: auto; top: 0; width: 300px; max-height: none; border-radius: 0; border-top: 0; border-left: 1px solid var(--border); }
+}

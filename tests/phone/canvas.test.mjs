@@ -1,0 +1,89 @@
+/** One finger flow for each drawing and game app. `node tests/phone/canvas.test.mjs sketch` runs just one. */
+import { withOS, PHONE, assert, until, sleep } from '../harness.mjs';
+
+/** Fingers, sent through the browser's own input pipeline. */
+async function hands(page) {
+  const cdp = await page.context().newCDPSession(page);
+  const send = (type, points = []) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points.map(([x, y], id) => ({ x, y, id })) });
+  const between = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t];
+  return {
+    send,
+    // Paced like a real finger: instant moves read as a fling, and Chrome then eats the next tap.
+    async drag(from, to, steps = 8) {
+      await send('touchStart', [from]);
+      for (let i = 1; i <= steps; i++) { await sleep(16); await send('touchMove', [between(from, to, i / steps)]); }
+      await sleep(80);
+      await send('touchEnd');
+    },
+    /** Two fingers from [a, b] to [c, d]: apart or together zooms, side by side pans. */
+    async two([a, b], [c, d], steps = 8) {
+      await send('touchStart', [a]);
+      await send('touchStart', [a, b]);
+      for (let i = 1; i <= steps; i++) { await sleep(16); await send('touchMove', [between(a, c, i / steps), between(b, d, i / steps)]); }
+      await sleep(80);
+      await send('touchEnd');
+    },
+    async tapAt(x, y) { await send('touchStart', [[x, y]]); await send('touchEnd'); },
+    async hold(x, y, ms = 800) { await send('touchStart', [[x, y]]); await sleep(ms); await send('touchEnd'); },
+  };
+}
+const unscrolled = (page) => page.evaluate(() => scrollX === 0 && scrollY === 0 && [...document.querySelectorAll('.app-root')].every((e) => e.scrollTop === 0));
+
+const flows = {
+  async sketch(os, hand) {
+    const { page } = os;
+    const win = await os.open('sketch');
+    const canvas = win.getByLabel('Drawing');
+    await until(async () => (await canvas.boundingBox())?.width > 100, 'a picture to draw on');
+    const colourAt = (x, y) => canvas.evaluate((c, [px, py]) => {
+      const r = c.getBoundingClientRect();
+      return [...c.getContext('2d').getImageData(Math.floor(((px - r.left) * c.width) / r.width), Math.floor(((py - r.top) * c.height) / r.height), 1, 1).data].slice(0, 3).join();
+    }, [x, y]);
+    const b = await canvas.boundingBox();
+    const [x, y] = [b.x + b.width / 2, b.y + b.height / 2];
+
+    await hand.drag([x - 80, y], [x + 80, y]);
+    await until(async () => (await colourAt(x, y)) !== '255,255,255', 'a stroke under the finger');
+    assert.ok(await unscrolled(page), 'drawing scrolled the page');
+
+    const zoom = win.locator('.sketch-zoom');
+    const before = parseInt(await zoom.innerText(), 10);
+    await hand.two([[x - 30, y - 40], [x + 30, y - 40]], [[x - 120, y - 40], [x + 120, y - 40]]);
+    await until(async () => parseInt(await zoom.innerText(), 10) > before * 2, 'pinch zooms in');
+    const wide = await canvas.boundingBox();
+    await hand.two([[x - 40, y], [x + 40, y]], [[x - 40, y + 70], [x + 40, y + 70]]);
+    await until(async () => (await canvas.boundingBox()).y > wide.y + 50, 'two fingers pan');
+    // Neither gesture painted anything: one Undo still empties the history.
+    await win.getByRole('button', { name: 'Undo', exact: true }).tap();
+    await until(() => win.getByRole('button', { name: 'Undo', exact: true }).isDisabled(), 'the stroke was the only step');
+    await zoom.tap();
+
+    await win.getByRole('button', { name: 'Colours and layers' }).tap();
+    await win.getByRole('button', { name: 'Colour #c6486f' }).tap();
+    await os.shot('phone-sketch-panel');
+    await win.getByRole('button', { name: 'Add layer' }).tap();
+    await win.getByRole('button', { name: 'Close colours and layers' }).tap();
+    await win.getByRole('button', { name: /^Text/ }).tap();
+    const c = await canvas.boundingBox();
+    await hand.tapAt(c.x + 40, c.y + 40);
+    await win.getByLabel('Text to add').fill('MMMM');
+    await win.getByRole('button', { name: 'Done' }).tap();
+    await until(() => win.getByRole('button', { name: 'Undo', exact: true }).isEnabled(), 'text placed');
+    await win.getByRole('button', { name: /^Fill/ }).tap();
+    await hand.tapAt(c.x + c.width - 20, c.y + c.height - 20);
+    await until(async () => (await colourAt(c.x + c.width - 20, c.y + c.height - 20)) === '198,72,111', 'tap fills');
+    await sleep(500);
+    await os.shot('phone-sketch-flow');
+  },
+};
+
+const only = process.argv.slice(2);
+for (const [name, flow] of Object.entries(flows)) {
+  if (only.length && !only.includes(name)) continue;
+  const viewport = { width: Number(process.env.PHONE_W) || PHONE.viewport.width, height: Number(process.env.PHONE_H) || PHONE.viewport.height };
+  await withOS(async (os) => {
+    await os.register('pia');
+    await flow(os, await hands(os.page));
+  }, { ...PHONE, viewport });
+  console.log(`phone ${name} ok`);
+}
