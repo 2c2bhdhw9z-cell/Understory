@@ -1,0 +1,11 @@
+{
+  "name": "Code",
+  "description": "Write code in projects, run JavaScript safely and preview pages",
+  "category": "Make",
+  "order": 20,
+  "icon": "icon.svg",
+  "window": { "width": 1120, "height": 700, "minWidth": 460, "minHeight": 360 },
+  "single": true,
+  "opens": [".js", ".mjs", ".ts", ".json", ".html", ".css", ".py", ".xml"],
+  "openPriority": 10
+}

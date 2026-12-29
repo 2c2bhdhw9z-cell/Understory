@@ -19,7 +19,7 @@ export { foldGutter, foldKeymap, bracketMatching, indentOnInput, syntaxHighlight
   foldCode, unfoldCode, syntaxTree, ensureSyntaxTree, indentRange } from '@codemirror/language';
 export { autocompletion, completionKeymap, closeBrackets, closeBracketsKeymap, completeAnyWord, startCompletion } from '@codemirror/autocomplete';
 export { linter, lintGutter, lintKeymap, forceLinting } from '@codemirror/lint';
-export { javascript, javascriptLanguage, typescriptLanguage } from '@codemirror/lang-javascript';
+export { javascript, javascriptLanguage, typescriptLanguage, scopeCompletionSource } from '@codemirror/lang-javascript';
 export { json, jsonLanguage, jsonParseLinter } from '@codemirror/lang-json';
 export { html, htmlLanguage } from '@codemirror/lang-html';
 export { css, cssLanguage } from '@codemirror/lang-css';

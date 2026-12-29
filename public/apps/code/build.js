@@ -1,0 +1,128 @@
+// Turns project files into something a sandbox can run: relative imports, stylesheets, scripts and images
+// are inlined, because a sandboxed page cannot read the user's files itself.
+import { parentOf, nameOf, extOf, ROOT } from './tree.js';
+import { pageBridge } from './sandbox.js';
+
+export const isLocal = (ref) => !!ref && !/^([a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(ref.trim());
+
+/** Path in the user's files that `ref`, written inside the file `from`, points to. "/x" means the project root. */
+export function resolveRef(ref, from) {
+  const clean = ref.trim().split(/[?#]/)[0];
+  const project = from.startsWith(ROOT + '/') ? from.split('/').slice(0, 3).join('/') : parentOf(from);
+  const base = clean.startsWith('/') ? project : parentOf(from);
+  const parts = base.split('/').filter(Boolean);
+  for (const seg of clean.split('/')) {
+    if (!seg || seg === '.') continue;
+    if (seg === '..') parts.pop();
+    else { try { parts.push(decodeURIComponent(seg)); } catch { parts.push(seg); } }
+  }
+  return '/' + parts.join('/');
+}
+
+const base64 = (bytes) => {
+  let s = '';
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+  return btoa(s);
+};
+
+const IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)(['"])(\.{0,2}\/[^'"\n]*)\2/gm;
+export const isModuleCode = (code) => /^\s*(import\b(?!\s*[(.])|export\b)/m.test(code);
+
+/** The module as a data: URL with its relative imports rewritten to data: URLs too. */
+async function moduleUrl(path, code, read, files, stack, cache) {
+  let out = code;
+  for (const m of [...code.matchAll(IMPORT)].reverse()) {
+    const target = resolveRef(m[3], path);
+    if (target === path || stack.includes(target)) throw new Error(`Circular import: ${nameOf(path)} and ${nameOf(target)} import each other.`);
+    let url = cache.get(target);
+    if (!url) {
+      let source;
+      try { source = await read(target); } catch { throw new Error(`Cannot find “${m[3]}”, imported by ${nameOf(path)}.`); }
+      if (extOf(target) === '.json') source = `export default ${source}`;
+      files.push(nameOf(target));
+      url = await moduleUrl(target, source, read, files, [...stack, path], cache);
+      cache.set(target, url);
+    }
+    out = out.slice(0, m.index) + m[1] + m[2] + url + m[2] + out.slice(m.index + m[0].length);
+  }
+  return `data:text/javascript;base64,${base64(new TextEncoder().encode(`${out}\n//# sourceURL=${nameOf(path)}`))}`;
+}
+
+export async function buildJob(path, read) {
+  const code = await read(path);
+  const files = [nameOf(path)];
+  const url = await moduleUrl(path, code, read, files, [], new Map());
+  return { code, url, name: nameOf(path), module: isModuleCode(code), files };
+}
+
+const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2' };
+const safe = (code, tag) => code.replace(new RegExp(`</(${tag})`, 'gi'), '<\\/$1');
+
+/** One self-contained HTML document from a page and the local files it names. */
+export async function buildPage(path, source, read, readBytes) {
+  const doc = new DOMParser().parseFromString(source, 'text/html');
+  const deps = new Set();
+  const missing = [];
+  const load = async (ref, from, fn) => {
+    const target = resolveRef(ref, from);
+    deps.add(target);
+    try { return await fn(target); } catch { missing.push(ref); return null; }
+  };
+  const dataUrl = async (ref, from) => {
+    const bytes = await load(ref, from, readBytes);
+    return bytes && `data:${MIME[extOf(resolveRef(ref, from))] || 'application/octet-stream'};base64,${base64(bytes)}`;
+  };
+  const inlineCss = async (css, from) => {
+    let out = css;
+    for (const m of [...css.matchAll(/url\(\s*(['"]?)([^'")]+)\1\s*\)/g)].reverse()) {
+      if (!isLocal(m[2])) continue;
+      const url = await dataUrl(m[2], from);
+      if (url) out = out.slice(0, m.index) + `url("${url}")` + out.slice(m.index + m[0].length);
+    }
+    return out;
+  };
+
+  for (const link of doc.querySelectorAll('link[rel~="stylesheet"][href]')) {
+    const href = link.getAttribute('href');
+    if (!isLocal(href)) continue;
+    const css = await load(href, path, read);
+    if (css == null) continue;
+    const style = doc.createElement('style');
+    if (link.media) style.media = link.media;
+    style.textContent = safe(await inlineCss(css, resolveRef(href, path)), 'style');
+    link.replaceWith(style);
+  }
+  for (const style of doc.querySelectorAll('style')) style.textContent = safe(await inlineCss(style.textContent, path), 'style');
+  const later = [];
+  for (const script of doc.querySelectorAll('script')) {
+    const src = script.getAttribute('src');
+    const module = script.type === 'module';
+    if (src !== null && !isLocal(src)) continue;
+    const from = src === null ? path : resolveRef(src, path);
+    let code = src === null ? script.textContent : await load(src, path, read);
+    if (code == null) { script.remove(); continue; }
+    if (module) {
+      const url = await moduleUrl(from, code, read, [], [], new Map());
+      for (const m of code.matchAll(IMPORT)) deps.add(resolveRef(m[3], from));
+      script.removeAttribute('src');
+      script.textContent = `import ${JSON.stringify(url)};`;
+    } else if (src !== null) {
+      script.removeAttribute('src');
+      script.textContent = `${safe(code, 'script')}\n//# sourceURL=${nameOf(from)}`;
+      // An inline script cannot be deferred, so a deferred one moves to the end of the page.
+      if (script.hasAttribute('defer')) later.push(script);
+    }
+  }
+  for (const script of later) doc.body.append(script);
+  for (const el of doc.querySelectorAll('img[src], audio[src], video[src], source[src], link[rel~="icon"][href]')) {
+    const attr = el.tagName === 'LINK' ? 'href' : 'src';
+    const ref = el.getAttribute(attr);
+    if (!isLocal(ref)) continue;
+    const url = await dataUrl(ref, path);
+    if (url) el.setAttribute(attr, url);
+  }
+  const bridge = doc.createElement('script');
+  bridge.textContent = `(${pageBridge})();`;
+  doc.head.prepend(bridge);
+  return { doc: `<!doctype html>\n${doc.documentElement.outerHTML}`, deps, missing };
+}
