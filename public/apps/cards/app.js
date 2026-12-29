@@ -6,6 +6,7 @@ import {
 import {
   RATINGS, STARTERS, fresh, answer, nextLabel, dueLabel, items, waiting, nextItem, cardsFromCSV, toCSV, dayStart,
 } from './model.js';
+import { isPhone, isTouch } from '/core/device.js';
 
 const tidy = (s) => s.normalize('NFC').toLowerCase().replace(/[.,;:!?¡¿"']/g, '').replace(/\s+/g, ' ').trim();
 const bare = (s) => tidy(s).normalize('NFD').replace(/\p{M}/gu, '');
@@ -97,7 +98,7 @@ function Deck({ ctx, deck, cards, log, today, now, focusCard, actions }) {
   const keys = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) add(e); };
   // A deck with no cards yet: the person can start typing the first one at once.
   useEffect(() => {
-    if (mine.length) return undefined;
+    if (mine.length || isPhone()) return undefined; // a phone's keyboard waits to be asked
     const t = setTimeout(() => frontRef.current?.focus({ preventScroll: true }), 50);
     return () => clearTimeout(t);
   }, [deck.id]);
@@ -125,7 +126,7 @@ function Deck({ ctx, deck, cards, log, today, now, focusCard, actions }) {
       <textarea ref=${frontRef} class="input" rows="2" aria-label="Front" placeholder="Front, e.g. a question" value=${front} onInput=${(e) => setFront(e.target.value)} onKeyDown=${keys}></textarea>
       <textarea class="input" rows="2" aria-label="Back" placeholder="Back, the answer" value=${back} onInput=${(e) => setBack(e.target.value)} onKeyDown=${keys}></textarea>
       <div class="row wrap"><label class="cards-check grow"><input type="checkbox" checked=${reverse} onChange=${(e) => setReverse(e.target.checked)} /> Also study reversed</label>
-        <span class="muted small">Ctrl+Enter adds</span><button class="btn btn-primary" disabled=${!ready}>Add card</button></div>
+        ${!isTouch() && html`<span class="muted small">Ctrl+Enter adds</span>`}<button class="btn btn-primary" disabled=${!ready}>Add card</button></div>
     </form>
     ${mine.length > 0 && html`<${SearchBox} value=${query} onInput=${setQuery} placeholder="Search this deck" />`}
     ${!mine.length ? html`<${EmptyState} icon="layers" title="This deck is empty" hint="Add the first card above, or import a CSV file from the Deck menu." />` : html`
@@ -226,7 +227,7 @@ function Study({ ctx, deck, cards, log, today, cardCol, logCol, editCard, done }
         ${shown && typing && typed.trim() && html`<div class=${cls('cards-verdict', 'cards-' + judge(typed, reply))} role="status"><b>${VERDICT[judge(typed, reply)]}</b> You typed: ${typed}</div>`}
       </div>
       ${typing && !shown && html`<form class="cards-typed" onSubmit=${(e) => { e.preventDefault(); setShown(true); }}>
-        <input ref=${answerBox} type="text" class="input" aria-label="Your answer" placeholder="Type the answer, then press Enter" autocomplete="off" spellcheck="false" value=${typed} onInput=${(e) => setTyped(e.target.value)} /></form>`}
+        <input ref=${answerBox} type="text" class="input" aria-label="Your answer" placeholder=${isTouch() ? 'Type the answer' : 'Type the answer, then press Enter'} enterkeyhint="done" autocomplete="off" spellcheck="false" value=${typed} onInput=${(e) => setTyped(e.target.value)} /></form>`}
       <div class="cards-answers">
         ${!shown ? html`<button type="button" class="btn btn-primary cards-show" onClick=${() => setShown(true)}>Show answer ${!typing && html`<kbd>Space</kbd>`}</button>`
           : RATINGS.map((r) => html`<button type="button" key=${r.v} class=${cls('btn cards-rate', 'cards-rate' + r.v)} onClick=${() => rate(r.v)}>

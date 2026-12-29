@@ -1,6 +1,7 @@
 // Slides: a shelf of .deck files and an editor where you type straight onto the slide.
 import { html, render, useState, useEffect, useRef, useLayoutEffect, useAutosave, SaveState, Button, IconButton, Icon, EmptyState, cls, fmt, downloadBlob } from '@os/ui';
 import { Roots } from '/core/roots.js';
+import { isPhone } from '/core/device.js';
 import { THEMES, LAYOUTS, TRANSITIONS, TEMPLATES, blankSlide, parseDeck, serialize, uid, clampSize, slidesFromNote } from './model.js';
 import { slideHTML, readList, readText, ensureSlideCss, imageUrls, fitStyle, themeStyle } from './view.js';
 import { present } from './present.js';
@@ -160,6 +161,30 @@ function chooser(ctx, title, options, current) {
 }
 
 // ---------------------------------------------------------------- editor
+
+// The words of each layout, for the ordinary text fields a phone gets under the slide. true = several lines.
+const PHONE_FIELDS = {
+  title: [['title', 'Title'], ['subtitle', 'Subtitle', true]],
+  bullets: [['title', 'Slide title'], ['body', 'Bullet points, one per line', true]],
+  columns: [['title', 'Slide title'], ['head1', 'Left heading'], ['body', 'Left points', true], ['head2', 'Right heading'], ['body2', 'Right points', true]],
+  image: [['title', 'Slide title'], ['caption', 'Caption', true]],
+  quote: [['quote', 'Quotation', true], ['author', 'Who said it']],
+  number: [['number', 'Number'], ['title', 'What it counts'], ['subtitle', 'A detail', true]],
+  section: [['kicker', 'Part'], ['title', 'Section name'], ['subtitle', 'Subtitle', true]],
+};
+
+/** A slide drawn at phone width has tiny text, so the same words can be typed here at reading size. */
+function PhoneText({ slide, onInput }) {
+  const box = useRef();
+  useLayoutEffect(() => {
+    for (const el of box.current.querySelectorAll('[name]')) if (el !== document.activeElement) el.value = slide[el.name] || '';
+  }, [slide]);
+  return html`<div class="slides-fields" ref=${box} role="group" aria-label="Slide text">
+    ${PHONE_FIELDS[slide.layout].map(([field, label, long]) => html`<label key=${slide.id + field}>${label}
+      ${long ? html`<textarea class="input" name=${field} rows=${field.startsWith('body') ? 4 : 2} onInput=${(e) => onInput(field, e.target.value)}></textarea>`
+        : html`<input class="input" name=${field} autocomplete="off" onInput=${(e) => onInput(field, e.target.value)} />`}</label>`)}
+  </div>`;
+}
 
 function Editor({ ctx, initialPath, onClose }) {
   const [path, setPath] = useState(initialPath);
@@ -451,8 +476,8 @@ function Editor({ ctx, initialPath, onClose }) {
       { label: 'Duplicate', icon: 'layers', hint: 'Ctrl+D', onClick: () => duplicate(i) },
       { label: 'Copy', icon: 'copy', hint: 'Ctrl+C', onClick: () => copy(i) },
       { label: 'Paste after', icon: 'clipboard', hint: 'Ctrl+V', disabled: !clip.current, onClick: () => insert({ ...clip.current, id: uid() }, i) },
-      { label: 'Move up', icon: 'arrow-up', disabled: i === 0, onClick: () => move(i, i - 1) },
-      { label: 'Move down', icon: 'arrow-down', disabled: i === deck.slides.length - 1, onClick: () => move(i, i + 1) },
+      { label: isPhone() ? 'Move earlier' : 'Move up', icon: isPhone() ? 'arrow-left' : 'arrow-up', disabled: i === 0, onClick: () => move(i, i - 1) },
+      { label: isPhone() ? 'Move later' : 'Move down', icon: isPhone() ? 'arrow-right' : 'arrow-down', disabled: i === deck.slides.length - 1, onClick: () => move(i, i + 1) },
       { label: 'Skip when presenting', checked: s.skip, onClick: () => patch(i, { skip: !s.skip }) },
       { label: 'Present from here', icon: 'play', onClick: () => start(i) },
       'separator',
@@ -502,10 +527,30 @@ function Editor({ ctx, initialPath, onClose }) {
     onDragEnd: () => { dragFrom.current = null; setDrop(null); },
   });
 
+  /** A phone's top bar keeps New slide and Present; the rest of the buttons live here. */
+  const phoneMore = (e) => {
+    const at = { currentTarget: e.currentTarget };
+    ctx.contextMenu(e, [
+      { label: 'Layout…', icon: 'layout-grid', onClick: () => chooseLayout(false) },
+      { label: 'Theme…', icon: 'brush', onClick: chooseTheme },
+      { label: 'Transition…', icon: 'sparkles', onClick: () => transitionMenu(at) },
+      { label: 'Picture from Files…', icon: 'image', onClick: pickPicture },
+      { label: 'Upload a picture…', icon: 'upload', onClick: () => upload.current.click() },
+      'separator',
+      { label: 'Redo', icon: 'redo-2', disabled: !future.current.length, onClick: redo },
+      { label: 'Export and print…', icon: 'download', onClick: () => exportMenu(at) },
+    ]);
+  };
+  const phone = isPhone();
+
   return html`<div class="app slides-app">
     <div class="toolbar slides-toolbar">
       <${IconButton} icon="arrow-left" title="Back to your decks" onClick=${async () => { await saver.flush(); onClose(); }} />
       <${NameBox} name=${deckName(path)} onRename=${rename} />
+      ${phone ? html`
+        <${IconButton} icon="undo-2" title="Undo" disabled=${!past.current.length} onClick=${undo} />
+        <${IconButton} icon="plus" title="New slide" onClick=${() => chooseLayout(true)} />
+        <${IconButton} icon="more-horizontal" title="More: layout, theme, picture, export" onClick=${phoneMore} />` : html`
       <span class="slides-group">
         <${Button} icon="plus" title="New slide (Ctrl+M)" onClick=${() => chooseLayout(true)}><span class="slides-label">New slide</span><//>
         <${Button} icon="layout-grid" title="Change the layout of this slide" onClick=${() => chooseLayout(false)}><span class="slides-label">Layout</span><//>
@@ -520,7 +565,7 @@ function Editor({ ctx, initialPath, onClose }) {
       <${IconButton} icon="redo-2" title="Redo (Ctrl+Shift+Z)" disabled=${!future.current.length} onClick=${redo} />
       <span class="spacer"></span>
       <span class="slides-save"><${SaveState} status=${saver.status} /></span>
-      <${Button} icon="download" title="Export and print" onClick=${exportMenu}><span class="slides-label">Export</span><//>
+      <${Button} icon="download" title="Export and print" onClick=${exportMenu}><span class="slides-label">Export</span><//>`}
       <${Button} icon="play" variant="primary" title="Present full screen from this slide (Ctrl+Enter)" onClick=${() => start()}>Present<//>
     </div>
     ${gone && html`<div class="slides-banner" role="alert">This deck was moved to the trash. Changes are not being saved.
@@ -556,6 +601,7 @@ function Editor({ ctx, initialPath, onClose }) {
             <${Button} small onClick=${pickPicture}>Replace picture<//>
             <${Button} small title="Switch between filling the frame and showing the whole picture" onClick=${() => patch(index, { fit: slide.fit === 'cover' ? 'contain' : 'cover' })}>${slide.fit === 'cover' ? 'Show whole picture' : 'Fill the frame'}<//>`}
         </div>
+        ${phone && html`<${PhoneText} slide=${slide} onInput=${(field, value) => patch(curRef.current, { [field]: value }, { tag: `${slide.id}:${field}` })} />`}
         <${Notes} slide=${slide} rev=${rev} onInput=${(value) => patch(curRef.current, { notes: value }, { tag: `${slide.id}:notes`, redraw: false })} />
         ${fileId.current && html`<${Roots} ctx=${ctx} item=${`file:${fileId.current}`} class="slides-roots" />`}
       </div>
@@ -575,7 +621,7 @@ function NameBox({ name, onRename }) {
 function Notes({ slide, rev, onInput }) {
   const ref = useRef();
   useLayoutEffect(() => { if (ref.current.value !== slide.notes) ref.current.value = slide.notes; }, [slide.id, rev]);
-  return html`<textarea ref=${ref} class="slides-notes input" aria-label="Speaker notes" placeholder="Speaker notes: only you see these (press N while presenting)" onInput=${(e) => onInput(e.target.value)}></textarea>`;
+  return html`<textarea ref=${ref} class="slides-notes input" aria-label="Speaker notes" placeholder=${isPhone() ? 'Speaker notes: only you see these' : 'Speaker notes: only you see these (press N while presenting)'} onInput=${(e) => onInput(e.target.value)}></textarea>`;
 }
 
 /** The slide being edited. Its DOM is written only when `rev` or the slide changes, never while you type. */
@@ -588,7 +634,8 @@ function Canvas({ ctx, slide, theme, rev, number, stageRef, onField, onPick, onU
   useLayoutEffect(() => {
     const fit = () => {
       const { clientWidth: w, clientHeight: h } = area.current;
-      if (w && h) setScale(Math.max(0.1, Math.min((w - 28) / 1280, (h - 24) / 720)));
+      const edge = isPhone() ? 8 : 28;
+      if (w && h) setScale(Math.max(0.1, Math.min((w - edge) / 1280, (h - (isPhone() ? 8 : 24)) / 720)));
     };
     fit();
     const ro = new ResizeObserver(fit);

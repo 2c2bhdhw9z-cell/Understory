@@ -1,6 +1,7 @@
 /** Quick settings: theme, accent, wallpaper, garden and sounds, one click from the top bar. */
 import { html, useRef, Button, Segmented, Switch } from '@os/ui';
 import { apps } from './apps.js';
+import { isTouch } from './device.js';
 import { bus } from './bus.js';
 import { toast } from './dialogs.js';
 import { useOutside, useSettings } from './shell-common.js';
@@ -34,7 +35,7 @@ export function QuickSettings({ close }) {
     <div class="quick-row"><span class="quick-label">Sounds<small class="muted">Soft chimes for windows and alerts</small></span>
       <${Switch} checked=${current.sounds !== false} onChange=${(v) => set('sounds', v)} label=${html`<span class="sr-only">Sounds</span>`} /></div>
     <div class="quick-foot">
-      <${Button} small variant="ghost" icon="info" onClick=${() => bus.emit('shell:shortcuts')}>Shortcuts<//>
+      <${Button} small variant="ghost" icon="info" onClick=${() => bus.emit('shell:shortcuts')}>${isTouch() ? 'Touch moves' : 'Shortcuts'}<//>
       <span class="spacer"></span>
       ${apps.get('settings') && html`<${Button} small icon="settings" onClick=${() => { close(); apps.open('settings'); }}>All settings<//>`}
     </div>

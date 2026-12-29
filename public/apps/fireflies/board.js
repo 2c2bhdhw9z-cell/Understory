@@ -1,6 +1,7 @@
 // The night garden: squares are buttons, fireflies glide above them, light beams are drawn in SVG.
 import { html, cls } from '@os/ui';
 import { flash } from './engine.js';
+import { isTouch } from '/core/device.js';
 
 const NAMES = { '.': 'grass', T: 'tree', '~': 'pond', m: 'moss' };
 const COLOR = { a: 'amber', b: 'blue' };
@@ -9,14 +10,17 @@ export const Tree = () => html`<svg viewBox="0 0 40 40" aria-hidden="true"><path
 export const Bloom = ({ color }) => html`<svg class=${`fireflies-bloom ${COLOR[color]}`} viewBox="0 0 40 40" aria-hidden="true">
   ${[0, 72, 144, 216, 288].map((r) => html`<ellipse cx="20" cy="10" rx="5.500" ry="9" transform=${`rotate(${r} 20 20)`} />`)}<circle cx="20" cy="20" r="5" /></svg>`;
 
-export function Board({ p, pos, effect, hint, cursor, look, onCell, onHover }) {
+export function Board({ p, pos, effect, hint, cursor, look, onCell, onHover, onHold }) {
   const { w, h } = p;
   const at = (i) => ({ x: (i % w) + 0.5, y: Math.floor(i / w) + 0.5 });
   const percent = (i) => `left:${(at(i).x / w) * 100}%;top:${(at(i).y / h) * 100}%;--cell:${100 / w}cqw`;
   // What would happen if the lantern were lit where the pointer or cursor is.
   const preview = look === null || look === undefined ? null : flash(p, pos, look);
 
-  return html`<div class="fireflies-board" role="grid" aria-label="Night garden" style=${`--w:${w};--h:${h}`} onPointerLeave=${() => onHover?.(null)}>
+  // A finger cannot hover: it holds a square to see where the fireflies would go, and taps to light it.
+  const mouse = (e, to) => { if (e.pointerType !== 'touch') onHover?.(to); };
+  const hold = (e, i) => { if (isTouch()) { e.preventDefault(); onHold?.(i); } };
+  return html`<div class="fireflies-board" role="grid" aria-label="Night garden" style=${`--w:${w};--h:${h}`} onPointerLeave=${(e) => mouse(e, null)}>
     <div class="fireflies-cells">
       ${p.terrain.map((t, i) => {
         const bloom = p.blooms.find((b) => b.at === i);
@@ -24,7 +28,7 @@ export function Board({ p, pos, effect, hint, cursor, look, onCell, onHover }) {
         const label = `Row ${Math.floor(i / w) + 1}, column ${(i % w) + 1}: ${[fly >= 0 && `${COLOR[p.flies[fly].color]} firefly`, bloom && `${COLOR[bloom.color]} bloom`, !bloom && fly < 0 && NAMES[t], (bloom || fly >= 0) && t !== '.' && NAMES[t]].filter(Boolean).join(' on ')}`;
         return html`<button type="button" tabindex="-1" data-cell=${i} aria-label=${label}
           class=${cls('fireflies-cell', `t-${NAMES[t]}`, (i + Math.floor(i / w)) % 2 && 'odd', i === cursor && 'cursor', i === hint && 'hint')}
-          onMouseDown=${(e) => e.preventDefault()} onPointerEnter=${() => onHover?.(i)} onClick=${() => onCell(i)}>
+          onMouseDown=${(e) => e.preventDefault()} onPointerEnter=${(e) => mouse(e, i)} onClick=${() => onCell(i)} onContextMenu=${(e) => hold(e, i)}>
           ${t === 'T' && html`<${Tree} />`}${bloom && html`<${Bloom} color=${bloom.color} />`}
         </button>`;
       })}

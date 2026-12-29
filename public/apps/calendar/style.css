@@ -195,3 +195,33 @@
 .cal-scope .btn { padding: 9px 12px; }
 .cal-import-list { display: flex; flex-direction: column; gap: 4px; max-height: 300px; overflow: auto; }
 .cal-import-list .muted { flex: none; min-width: 130px; }
+
+/* ---------------------------------------------------------------- finger */
+/* Swipes scroll the grids; dragging events is for the mouse. */
+html.touch .cal-tg-col, html.touch .cal-week, html.touch .cal-chip { touch-action: auto; }
+html.touch .cal-resize { display: none; }
+html.touch .cal .cal-mini-head .iconbtn, html.touch .cal-popover .iconbtn, html.touch .cal .toolbar .iconbtn, html.touch .cal-editor-head .iconbtn { width: 36px; height: 36px; }
+html.touch .cal-mini-grid button { height: 36px; }
+html.touch .cal :is(.toolbar .btn, .segmented button, .cal-quick .btn, .cal-quick .input, .cal-editor .btn, .cal-editor .input, .cal-next-item, .cal-row, .cal-popover .cal-chip) { min-height: 36px; }
+html.touch .cal-weekpick button { width: 40px; height: 40px; }
+html.touch .cal-swatches button { width: 32px; height: 32px; }
+html.touch .cal-check { position: relative; width: 16px; height: 16px; }
+html.touch .cal-row .cal-check::before, html.touch .cal-popover .cal-check::before { content: ''; position: absolute; inset: -10px; }
+html.phone .cal.compact .toolbar { gap: 4px; }
+html.phone .cal.compact .cal-title { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+html.phone .cal.compact .toolbar .btn-primary { order: 1; }
+html.phone .cal.compact .toolbar .spacer { order: 2; }
+html.phone .cal.compact .toolbar :is(.search, .segmented, .iconbtn[title='Calendar options']) { order: 3; }
+html.phone .cal.compact .toolbar .search { min-width: 80px; }
+/* Landscape phone: little height. One toolbar row, no quick-add line, and the month scrolls. */
+@media (max-height: 500px) and (min-width: 640px) {
+  html.phone .cal .toolbar { flex-wrap: nowrap; padding-block: 4px; }
+  html.phone .cal .toolbar .search { width: auto; flex: 1; min-width: 60px; }
+  html.phone .cal .toolbar .spacer { display: none; }
+  html.phone .cal-quick { display: none; }
+  html.phone .cal-tg-day { flex-wrap: nowrap; padding-block: 2px; }
+}
+@media (max-height: 500px) {
+  html.phone .cal-weeks { overflow-y: auto; }
+  html.phone .cal-weeks > .cal-week { flex: 1 0 46px; }
+}

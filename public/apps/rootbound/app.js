@@ -2,7 +2,8 @@
 import { html, render, useState, useEffect, useRef, useMemo, usePref, Button, IconButton, Segmented, cls } from '@os/ui';
 import { replay, legal, frontier, costOf, sip, neighbours, W, H, STONE, WATER, CLAY, MAX_ROUNDS } from './engine.js';
 import { chooseTurn, LEVELS } from './ai.js';
-import { Soil } from './board.js';
+import { Soil, cellLabel } from './board.js';
+import { isPhone, isTouch } from '/core/device.js';
 import { chime } from './sound.js';
 
 const SEEDS_START = W + 1; // the keyboard cursor starts just under your seedling
@@ -35,15 +36,17 @@ function showHelp(ctx) {
     <h3>How to play Rootbound</h3>
     <div class="body rootbound-help">
       <p>Your seedling is top left (<b>Y</b>), the computer's top right (<b>C</b>). Drink <b>more than half of all the water</b> to win.</p>
-      <p>Each turn you have <b>2 growth</b> (only 1 on the very first turn, because you go first). Click a dashed square beside your roots:</p>
+      <p>Each turn you have <b>2 growth</b> (only 1 on the very first turn, because you go first). ${isTouch() ? 'Tap' : 'Click'} a dashed square beside your roots:</p>
       <ul>
         <li><b>Loam</b> costs 1, <b>clay</b> (striped) costs 2.</li>
         <li><b>Compost</b> costs 1 and gives 2 back.</li>
         <li><b>Stone</b>, water and the other roots block the way, so you can fence the computer off.</li>
       </ul>
       <p>When your turn ends, every water pocket beside your roots gives you <b>1 drop</b>, or <b>2</b> if two of your squares touch it. Pockets run out, so get there first.</p>
-      <p>The turn ends by itself when growth runs out, or press <b>End turn</b>.</p>
-      <p><b>Keys:</b> arrows move, Enter or Space grows, E ends the turn, U or Ctrl+Z undoes, H hints, N starts a new game.</p>
+      <p>The turn ends by itself when growth runs out, or ${isTouch() ? 'tap' : 'press'} <b>End turn</b>.</p>
+      ${isTouch()
+        ? html`<p><b>Fingers:</b> tap any other square to read what is there.</p>`
+        : html`<p><b>Keys:</b> arrows move, Enter or Space grows, E ends the turn, U or Ctrl+Z undoes, H hints, N starts a new game.</p>`}
     </div>
     <div class="actions"><${Button} variant="primary" onClick=${() => close()}>Got it<//></div>`);
 }
@@ -141,7 +144,13 @@ function Rootbound({ ctx }) {
   };
   const grow = (cell) => {
     if (!yours) return;
-    if (!legal(full.state).includes(cell)) { setMessage(whyNot(full.state, cell)); sound([130], { type: 'triangle' }); return; }
+    if (!legal(full.state).includes(cell)) {
+      // What a square holds is otherwise only in its hover title.
+      const what = isTouch() ? cellLabel(full.state, cell).replace(/^.*?: /, '').replace(/^./, (c) => c.toUpperCase()) + '. ' : '';
+      setMessage(what + whyNot(full.state, cell));
+      sound([130], { type: 'triangle' });
+      return;
+    }
     act(cell);
   };
   const endTurn = () => { if (yours) act(-1); };
@@ -169,7 +178,8 @@ function Rootbound({ ctx }) {
     setShown(0);
     setPeek(false);
     setHint([]);
-    setMessage('');
+    const picked = LEVELS.find((l) => l.id === nextLevel);
+    setMessage(isTouch() && nextLevel !== current.level ? `${picked.name}. ${picked.blurb}.` : '');
     setCursor(SEEDS_START);
     root.current?.focus();
   };
@@ -208,22 +218,33 @@ function Rootbound({ ctx }) {
     const got = Object.values(t.drank).reduce((a, b) => a + b, 0);
     return `${p ? 'Computer' : 'You'} grew ${t.grew.length} and drank ${got}.`;
   };
+  const touch = isTouch();
+  const phone = isPhone();
+  const press = touch ? 'tap' : 'press';
   const say = message || (s.over ? 'Game over.' : animating || thinking ? 'The computer is growing…'
-    : !legal(s).length ? (frontier(s, 0).length ? 'Not enough growth for that clay: press End turn.' : 'Your roots have no room left: press End turn.')
-      : s.round === 1 ? `Click a dashed square beside your roots. You go first, so only 1 growth. Roots next to a blue pool drink it.`
-        : `Your turn (${s.growth} growth): click a dashed square beside your roots. Roots next to a blue pool drink it.`);
+    : !legal(s).length ? (frontier(s, 0).length ? `Not enough growth for that clay: ${press} End turn.` : `Your roots have no room left: ${press} End turn.`)
+      : s.round === 1 ? `${touch ? 'Tap' : 'Click'} a dashed square beside your roots. You go first, so only 1 growth. Roots next to a blue pool drink it.`
+        : `Your turn (${s.growth} growth): ${touch ? 'tap' : 'click'} a dashed square beside your roots. Roots next to a blue pool drink it.`);
+  const stats_ = async () => { await showStats(ctx, stats, () => setStats({})); back(); };
+  const help = async () => { await showHelp(ctx); back(); };
+  const moreMenu = (e) => ctx.contextMenu(e, [
+    { label: 'How to play', icon: 'help-circle', onClick: help },
+    { label: 'Statistics', icon: 'bar-chart-3', onClick: stats_ },
+    { label: muted ? 'Turn sounds on' : 'Turn sounds off', icon: muted ? 'volume-x' : 'volume-2', onClick: () => setMuted(!muted) },
+  ]);
 
   return html`<div class="app rootbound" ref=${root} tabindex="0" onKeyDown=${onKey}>
     <div class="toolbar">
-      <${Button} icon="refresh-cw" onClick=${() => start()}>New game<//>
+      <${Button} icon="refresh-cw" title="New game" aria-label="New game" onClick=${() => start()}>${phone ? '' : 'New game'}<//>
       <${Segmented} options=${LEVELS.map((l) => ({ value: l.id, label: l.name, title: l.blurb }))} value=${current.level}
         onChange=${(id) => { if (id !== current.level) start(id); }} />
       <div class="spacer"></div>
       <${IconButton} icon="undo-2" title="Undo (U)" disabled=${!canUndo} onClick=${() => { undo(); back(); }} />
       <${IconButton} icon="sparkles" title="Hint (H)" disabled=${!yours} onClick=${() => { askHint(); back(); }} />
-      <${IconButton} icon="bar-chart-3" title="Statistics" onClick=${async () => { await showStats(ctx, stats, () => setStats({})); back(); }} />
+      ${phone ? html`<${IconButton} icon="more-horizontal" title="More: how to play, statistics, sound" onClick=${moreMenu} />` : html`
+      <${IconButton} icon="bar-chart-3" title="Statistics" onClick=${stats_} />
       <${IconButton} icon=${muted ? 'volume-x' : 'volume-2'} title=${muted ? 'Turn sounds on' : 'Turn sounds off'} onClick=${() => { setMuted(!muted); back(); }} />
-      <${IconButton} icon="help-circle" title="How to play" onClick=${async () => { await showHelp(ctx); back(); }} />
+      <${IconButton} icon="help-circle" title="How to play" onClick=${help} />`}
     </div>
     <div class="rootbound-row">
       <div class="rootbound-stage">

@@ -5,6 +5,7 @@ import { CHAPTERS, LEVELS } from './levels.js';
 import { chime } from './sound.js';
 import { Board } from './board.js';
 import { Workshop, freeName } from './workshop.js';
+import { isTouch } from '/core/device.js';
 
 const DAILY = { w: 6, h: 6, trees: 4, ponds: 2, moss: 1, a: 2, b: 1, minPar: 5, maxPar: 7 };
 // Drawn, not typed: not every computer's fonts have star characters.
@@ -33,12 +34,15 @@ function dailyLevel(day) {
   return dayCache.get(day);
 }
 
+/** The tips were written for a mouse. */
+const tapWords = (text) => (isTouch() ? text.replace(/\bClick\b/g, 'Tap').replace(/\bclick\b/g, 'tap') : text);
+
 function showHelp(ctx) {
   return ctx.modal(({ close }) => html`
     <h3>How to play Fireflies</h3>
     <div class="body fireflies-help">
       <p><b>Goal:</b> get every firefly to rest on a bloom of its colour.</p>
-      <p>Click a free square to light your lantern there. It shines up, down, left and right. The <b>first firefly on each beam</b> sees it and flies straight toward it.</p>
+      <p>${isTouch() ? 'Tap' : 'Click'} a free square to light your lantern there. It shines up, down, left and right. The <b>first firefly on each beam</b> sees it and flies straight toward it.</p>
       <p>If <b>one</b> firefly sees the light, it lands on the lantern. If <b>two or more</b> see it, they all stop one square short.</p>
       <ul>
         <li><b>Tree:</b> blocks light and flight.</li>
@@ -46,7 +50,9 @@ function showHelp(ctx) {
         <li><b>Moss:</b> a firefly flying onto it stops there.</li>
       </ul>
       <p><b>Stars:</b> three for the fewest possible lanterns (without a hint), two for up to two more, one for finishing.</p>
-      <p><b>Keys:</b> arrows move, Enter or Space lights, U or Ctrl+Z undoes, R restarts, H hints, N next puzzle.</p>
+      ${isTouch()
+        ? html`<p><b>Fingers:</b> tap a square to light it. Touch and hold one first to see where the fireflies would fly.</p>`
+        : html`<p><b>Keys:</b> arrows move, Enter or Space lights, U or Ctrl+Z undoes, R restarts, H hints, N next puzzle.</p>`}
     </div>
     <div class="actions"><${Button} variant="primary" onClick=${() => close()}>Got it<//></div>`);
 }
@@ -79,8 +85,16 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
     return () => frame.removeEventListener('focus', give);
   }, []);
 
+  const preview = (at) => {
+    if (done || thinking) return;
+    const f = flash(p, pos, at);
+    setHint(null);
+    setHover(at);
+    setMessage(f?.moved ? 'This is where they would fly. Tap the square to light it.' : 'Nothing would move from that square.');
+  };
   const light = (at) => {
     if (done || thinking) return;
+    if (isTouch()) setHover(null);
     const f = flash(p, pos, at);
     if (!f) {
       setMessage(p.terrain[at] === 'T' ? 'A tree stands there.' : p.terrain[at] === '~' ? 'A lantern cannot hang over water.' : 'A firefly is sitting there.');
@@ -148,7 +162,7 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
       <div class="spacer"></div>
       <span class="chip fireflies-moves" aria-live="polite">Lanterns ${moves.length}</span>
       <span class="chip fireflies-par">Best possible ${puzzle.level.par}</span>
-      <${IconButton} icon="undo-2" title="Undo (U)" disabled=${!moves.length} onClick=${() => { undo(); root.current.focus(); }} />
+      <${IconButton} class="fireflies-act" icon="undo-2" title="Undo (U)" disabled=${!moves.length} onClick=${() => { undo(); root.current.focus(); }} />
       <${IconButton} icon="rotate-ccw" title="Restart (R)" disabled=${!moves.length} onClick=${() => { restart(); root.current.focus(); }} />
       <${IconButton} icon="sparkles" title="Hint (H)" disabled=${done} onClick=${() => { askHint(); root.current.focus(); }} />
       <${IconButton} icon=${muted ? 'volume-x' : 'volume-2'} title=${muted ? 'Turn sounds on' : 'Turn sounds off'} onClick=${() => { setMuted(!muted); root.current.focus(); }} />
@@ -156,7 +170,7 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
     </div>
     <div class="fireflies-stage">
       <${Board} p=${p} pos=${pos} effect=${effect} hint=${hint} cursor=${keys ? cursor : null} look=${done ? null : look}
-        onCell=${(at) => { setKeys(false); setCursor(at); root.current.focus(); light(at); }} onHover=${setHover} />
+        onCell=${(at) => { setKeys(false); setCursor(at); root.current.focus(); light(at); }} onHover=${setHover} onHold=${preview} />
       ${done && moves.length > 0 && html`<div class="fireflies-win" role="dialog" aria-label="Puzzle solved">
         <div class="fireflies-bigstars"><${Stars} n=${won} size=${38} /></div>
         <h2>All home</h2>
@@ -168,7 +182,7 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
         </div>
       </div>`}
     </div>
-    <div class="statusbar fireflies-say" role="status">${message || puzzle.level.tip || 'Bring every firefly to a flower of its colour: click a square to light your lantern there.'}</div>
+    <div class="statusbar fireflies-say" role="status">${message || tapWords(puzzle.level.tip || 'Bring every firefly to a flower of its colour: click a square to light your lantern there.')}</div>
   </div>`;
 }
 

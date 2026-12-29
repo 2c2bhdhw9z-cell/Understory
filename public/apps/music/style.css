@@ -47,3 +47,33 @@
 .music-upnext { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-top: 8px; }
 .music-track.over { box-shadow: inset 0 2px 0 var(--accent); }
 .music-side .side-item.over { outline: 2px dashed var(--accent); outline-offset: -2px; }
+
+/* ---------------------------------------------------------------- touch */
+html.touch .music .side-item { min-height: 40px; flex: none; }
+html.touch .music-play { min-height: 50px; }
+html.touch .music-track .iconbtn { width: 44px; height: 44px; flex: none; }
+html.touch .music-head .iconbtn, html.touch .music-buttons .iconbtn, html.touch .music-volume .iconbtn { width: 42px; height: 42px; }
+html.touch .music-head .btn, html.touch .music-upnext .btn { min-height: 36px; }
+html.touch .music-head .segmented button { min-height: 34px; }
+html.touch .music-bar input[type='range'] { height: 30px; }
+/* Portrait phone: the side column becomes a strip of tabs, so songs get the full width. */
+@media (max-width: 700px) {
+  html.phone .music .app-row { flex-direction: column; }
+  html.phone .music .music-side { width: 100%; flex: none; flex-direction: row; gap: 4px; overflow-x: auto; overflow-y: hidden; padding: 4px 8px; border-right: 0; border-bottom: 1px solid var(--border); }
+  html.phone .music-side .side-item { width: auto; max-width: 180px; }
+  html.phone .music-side .side-item .grow { flex: 0 1 auto; }
+  html.phone .music-side .side-title { display: none; }
+  html.phone .music-main { padding: 8px 8px; }
+  html.phone .music-num { width: 22px; }
+  html.phone .music-bar { grid-template-columns: minmax(0, 1fr) auto; row-gap: 2px; padding: 4px 8px calc(4px + env(safe-area-inset-bottom)); }
+  html.phone .music-viz-button .music-viz { height: 14px; }
+  html.phone .music-buttons { gap: 12px; }
+  html.phone .music-main-button { width: 48px; height: 48px; }
+  html.phone .music-volume input { width: 90px; }
+}
+/* Landscape: the lit tab already names the view, so the head fits one row and more songs show. */
+@media (max-height: 500px) {
+  html.phone .music-head h2 { display: none; }
+  html.phone .music-side { width: 150px; }
+  html.phone .music-main { padding-top: 6px; gap: 4px; }
+}

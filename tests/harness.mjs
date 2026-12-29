@@ -59,17 +59,21 @@ export async function startServer({ dataDir, port, env = {} }) {
   return child;
 }
 
-export async function withOS(fn, { viewport = { width: 1366, height: 820 } } = {}) {
+/** A phone: touch screen, finger-sized viewport. Use locator.tap() so the page sees real touches. */
+export const PHONE = { viewport: { width: 390, height: 740 }, context: { hasTouch: true, isMobile: true, deviceScaleFactor: 2 } };
+
+export async function withOS(fn, { viewport = { width: 1366, height: 820 }, context = {} } = {}) {
   const dataDir = mkdtempSync(path.join(tmpdir(), 'understory-'));
   const port = await freePort();
   let server = await startServer({ dataDir, port });
   const browser = await chromium.launch({ args: ['--no-sandbox', '--autoplay-policy=no-user-gesture-required', '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream'] });
+  const contextDefaults = context;
   const errors = [];
   const base = `http://127.0.0.1:${port}`;
 
   /** A new browser context = a different browser. Pass {context} of an existing page for a second tab. */
-  async function newPage({ context } = {}) {
-    const ctx = context || (await browser.newContext({ viewport, acceptDownloads: true }));
+  async function newPage({ context: shared } = {}) {
+    const ctx = shared || (await browser.newContext({ viewport, acceptDownloads: true, ...contextDefaults }));
     const page = await ctx.newPage();
     page.setDefaultTimeout(8000);
     page.on('pageerror', (e) => errors.push('pageerror: ' + e.message));

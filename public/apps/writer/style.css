@@ -97,3 +97,37 @@
   .writer-templates { gap: 6px; }
   .writer-sheet { width: 68px; height: 88px; }
 }
+
+/* ---- phones: one short top bar, one scrolling row of formatting, a page that uses the width ---- */
+html.phone .writer-bar { flex-wrap: nowrap; gap: 2px; padding: 4px 6px; }
+html.phone .writer-title.input { flex: 1; min-width: 0; width: auto; }
+html.phone .writer-bar .spacer { display: none; }
+html.phone .writer-state { min-width: 0; }
+html.phone .writer-format { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding: 4px 6px; }
+html.phone .writer-format > * { flex: none; }
+html.phone .writer-format .writer-select.input { height: 36px; max-width: 140px; }
+html.phone .writer-format .writer-size.input { width: 74px; }
+/* Bold, italic and the rest come before the two font lists, which a phone needs least. */
+html.phone .writer-format .writer-select:is([aria-label='Font'], [aria-label='Font size']) { order: 1; }
+html.phone .writer-canvas { padding: 6px 6px 70px; }
+html.phone .writer-page { padding: 22px 16px; min-height: 58vh; }
+/* Table, link and picture tools: one row that scrolls, so the text stays in view. */
+html.phone .writer-context { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; width: calc(100% - 12px); max-width: calc(100% - 12px); }
+html.phone .writer-context > * { flex: none; }
+/* 16px is the least a phone can edit without zooming; a larger document size still shows. */
+html.phone .writer-canvas .writer-page[contenteditable='true'] { font-size: max(16px, var(--doc-size, 16px)) !important; }
+html.phone .writer-page ul.checklist > li { padding-left: 32px; }
+html.phone .writer-page ul.checklist > li::before { width: 18px; height: 18px; top: .2em; }
+html.phone .writer-page ul.checklist > li[data-checked='true']::before { font: 700 14px/18px sans-serif; }
+html.phone .writer-find .input { flex: 1 1 130px; width: auto; }
+html.phone .writer-find .iconbtn { width: 36px; height: 36px; }
+html.phone .writer-find .btn-small, html.phone .writer-context .btn-small, html.phone .writer-banner .btn-small { min-height: 36px; }
+html.phone .writer-context .iconbtn { width: 36px; height: 36px; }
+html.phone .writer-case { min-height: 36px; }
+html.phone .writer .writer-outline, html.phone .writer-history { width: min(280px, 85%); }
+html.phone .writer-outline .side-item, html.phone .writer-history .side-item { min-height: 42px; }
+html.phone .writer-outline .iconbtn, html.phone .writer-history .iconbtn { width: 40px; height: 40px; }
+html.phone .writer-status { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
+html.phone .writer-status > span:nth-child(2), html.phone .writer-goal { display: none; }
+html.phone .writer-status .btn-small { min-height: 30px; }
+html.phone .writer-banner > .grow { flex: 1 0 100%; } /* the message on its own line, not a narrow column */

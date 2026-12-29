@@ -90,3 +90,26 @@
 .ledger-legend button:disabled:hover { background: transparent; }
 /* Below a form the empty state follows the content instead of overflowing it. */
 .ledger-main > * + .empty { height: auto; padding-top: 40px; }
+
+/* Finger: larger controls. */
+html.touch .ledger :is(.btn, .input, .ledger-legend button) { min-height: 36px; }
+html.touch .ledger .segmented { height: auto; }
+html.touch .ledger .segmented button { min-height: 34px; }
+html.touch .ledger .iconbtn { width: 38px; height: 38px; }
+html.touch .ledger label.row { min-height: 36px; }
+html.touch .ledger-colour { width: 34px; height: 34px; }
+
+/* Phone: nothing wider than the screen. */
+html.phone .ledger .toolbar > .segmented { width: 100%; }
+html.phone .ledger .toolbar > .segmented button { flex: 1 1 auto; justify-content: center; padding: 0 3px; }
+html.phone .ledger .toolbar .spacer, html.phone .ledger-word { display: none; }
+html.phone .ledger-monthnav { flex: 1; min-width: 0; }
+html.phone .ledger-monthnav strong { min-width: 0; flex: 1; }
+html.phone .ledger-main { padding: 10px 10px 24px; }
+html.phone .ledger-main :is(.ledger-panels, .ledger-manage) { grid-template-columns: minmax(0, 1fr); }
+html.phone .ledger-manage .ledger-opening, html.phone .ledger-managerow > .input.ledger-opening { width: 84px; }
+html.phone .ledger-bal { width: 80px; }
+html.phone .ledger-gap { width: 38px; }
+html.phone .ledger-manage section > form.ledger-managerow { flex-wrap: wrap; }
+html.phone .ledger-manage form > .input:first-child { flex-basis: 100%; }
+html.phone .ledger-manage form > select.input { flex: 1; }

@@ -46,3 +46,22 @@
 .board-narrow .board-bar:not(.board-style) .iconbtn { width: 28px; }
 .board-narrow .board-bar:not(.board-style) .board-sep { margin: 0 1px; }
 .board-narrow .board-bar:not(.board-style) > .btn { font-size: 0; gap: 0; padding: 6px 7px; }
+
+/* Phone: two even rows of finger-sized tools, then the style bar. */
+html.phone .board-bar:not(.board-style) { display: grid; grid-template-columns: repeat(9, 1fr); width: 100%; gap: 0; padding: 3px; }
+html.phone .board-bar:not(.board-style) .iconbtn, html.phone .board-bar:not(.board-style) > .btn { width: 100%; height: 40px; justify-content: center; }
+html.phone .board-bar:not(.board-style) .board-sep { display: none; }
+html.phone .board-bar:not(.board-style) > .btn { font-size: 0; gap: 0; padding: 0; }
+html.phone .board-style { gap: 4px; padding: 4px; }
+html.phone .board-style .iconbtn, html.phone .board-style .btn { min-width: 36px; height: 36px; justify-content: center; }
+html.phone .board-swatch { width: 30px; height: 30px; }
+html.phone .board-sep { display: none; }
+html.phone .board-pill .iconbtn { width: 38px; height: 38px; }
+html.phone .board-name { max-width: 110px; }
+html.phone .board-side { width: min(280px, 82%); }
+html.phone .board-item .iconbtn { width: 40px; height: 40px; }
+html.phone .board-item-name { min-height: 44px; }
+@media (orientation: landscape) {
+  html.phone .board-bar:not(.board-style) { grid-template-columns: repeat(18, 1fr); }
+  html.phone .board-side { width: 280px; }
+}

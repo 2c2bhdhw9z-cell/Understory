@@ -1,5 +1,6 @@
 // The month grid: weeks of day cells, with as many bars per day as the window has room for.
 import { html, useRef } from '@os/ui';
+import { isPhone } from '/core/device.js';
 import { addDays, addMonths, startOfMonth, startOfWeek } from './dates.js';
 import { DayRow, dayName, useDayDrag, useSize, weekDates } from './rows.js';
 
@@ -17,7 +18,8 @@ export function MonthView({ cursor, weekStart, items, today, selected, clock24, 
   const size = useSize(ref);
   const weeks = monthWeeks(cursor, weekStart);
   const max = Math.max(1, Math.floor((size.height / weeks.length - 27) / 20));
-  const drag = useDayDrag(ref, on);
+  // A phone's day cells are too small to edit in: a tap opens that day.
+  const drag = useDayDrag(ref, isPhone() ? { ...on, tapDay: on.showDay } : on);
   const narrow = size.width < 620;
   return html`<div class="cal-month">
     <div class="cal-weekdays">${weeks[0].map((d) => html`<div key=${d}>${dayName(d, { weekday: narrow ? 'narrow' : 'short' })}</div>`)}</div>

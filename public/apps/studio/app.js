@@ -6,6 +6,7 @@ import { NOTE_NAMES, SCALES, PATTERNS, MAX_SLOTS, inScale, noteName, emptyPatter
 import { renderSong, encodeWav } from './render.js';
 import { DrumGrid, MelodyGrid, Mixer, Keys, keyToMidi } from './grids.js';
 import { SoundPanel, SongPanel, ForestPanel, duration } from './panels.js';
+import { isPhone, isTouch } from '/core/device.js';
 
 const TABS = [['drums', 'Drums', 'circle'], ['melody', 'Melody', 'music'], ['sound', 'Sound', 'sliders-horizontal'], ['song', 'Arrange', 'list'], ['forest', 'Forest', 'trees']];
 const hasContent = (song) => PATTERNS.some((id) => !isEmptyPattern(song.patterns[id]));
@@ -294,12 +295,15 @@ function Studio({ ctx }) {
     el.addEventListener('keydown', down);
     el.addEventListener('keyup', up);
     el.addEventListener('pointerdown', wake);
+    const unlock = (e) => { if (e.pointerType === 'touch') engine.unlock(); };
+    el.addEventListener('pointerup', unlock, true);
     addEventListener('blur', away);
     addEventListener('keyup', letGo);
     return () => {
       el.removeEventListener('keydown', down);
       el.removeEventListener('keyup', up);
       el.removeEventListener('pointerdown', wake);
+      el.removeEventListener('pointerup', unlock, true);
       removeEventListener('blur', away);
       removeEventListener('keyup', letGo);
     };
@@ -418,7 +422,17 @@ function Studio({ ctx }) {
     });
     const later = (x) => (x + 1) % steps;
     const sooner = (x) => (x + steps - 1) % steps;
+    // Mute, solo and volume have no room beside a phone's grid, so they are in the hold menu.
+    const t = song.tracks[drum.id];
+    const mix = isTouch() ? [
+      { label: t.mute ? `Unmute ${drum.name}` : `Mute ${drum.name}`, icon: 'volume-x', onClick: () => onTrack(drum.id, { mute: !t.mute }) },
+      { label: t.solo ? 'Stop solo' : `Solo ${drum.name}`, onClick: () => onTrack(drum.id, { solo: !t.solo }) },
+      { label: 'Louder', icon: 'volume-2', disabled: t.volume >= 1, onClick: () => onTrack(drum.id, { volume: Math.min(1, t.volume + 0.15) }) },
+      { label: 'Quieter', disabled: t.volume <= 0, onClick: () => onTrack(drum.id, { volume: Math.max(0, t.volume - 0.15) }) },
+      'separator',
+    ] : [];
     ctx.contextMenu(e, [
+      ...mix,
       ...(hit ? [
         { label: 'Accent this hit', icon: 'chevron-up', disabled: level === 'accent', onClick: setLevel('accent') },
         { label: 'Soften this hit', icon: 'chevron-down', disabled: level === 'soft', onClick: setLevel('soft') },
@@ -489,17 +503,30 @@ function Studio({ ctx }) {
     if (v >= 50 && v <= 220) change((s) => { s.tempo = Math.round(v); }, 'tempo');
   };
 
+  const phone = isPhone();
+  const touch = isTouch();
+  const fileMenu = (e) => ctx.contextMenu(e, [
+    { label: 'New song', icon: 'file-plus', onClick: newOne },
+    { label: 'Open…', icon: 'folder-open', onClick: open },
+    { label: 'Save', icon: 'save', onClick: save },
+    { label: 'Save as…', icon: 'save', onClick: saveAs },
+    { label: busy ? 'Rendering…' : 'Export WAV', icon: 'download', disabled: busy, onClick: exportWav },
+    'separator',
+    { label: keysShown ? 'Hide keys and pads' : 'Show keys and pads', icon: 'music', onClick: () => setKeysShown(!keysShown) },
+  ]);
+
   return html`<div class="app studio" data-playing=${playing ? '1' : '0'} data-step=${pos ? pos.step : ''} data-pattern=${pos ? pos.pattern : ''} data-recording=${recording ? '1' : '0'}>
     <div class="toolbar">
-      <${Button} small icon="file-plus" onClick=${newOne}>New<//>
+      ${!phone && html`<${Button} small icon="file-plus" onClick=${newOne}>New<//>
       <${Button} small icon="folder-open" onClick=${open} title="Open a song (Ctrl+O)">Open<//>
       <${Button} small icon="save" onClick=${save} title="Save (Ctrl+S)">Save<//>
       <${Button} small onClick=${saveAs}>Save as<//>
-      <${Button} small icon="download" onClick=${exportWav} disabled=${busy}>${busy ? 'Rendering…' : 'Export WAV'}<//>
+      <${Button} small icon="download" onClick=${exportWav} disabled=${busy}>${busy ? 'Rendering…' : 'Export WAV'}<//>`}
       <input class="input studio-title" type="text" aria-label="Song name" value=${song.name} maxlength="60"
         onInput=${(e) => change((s) => { s.name = e.target.value; }, 'name')} onKeyDown=${(e) => { if (e.key === 'Enter') e.target.blur(); }} />
       <${IconButton} icon="undo-2" title="Undo (Ctrl+Z)" disabled=${!h.past.length} onClick=${undo} />
       <${IconButton} icon="redo-2" title="Redo (Ctrl+Shift+Z)" disabled=${!h.future.length} onClick=${redo} />
+      ${phone && html`<${IconButton} icon="more-horizontal" title="Song file: new, open, save, export" onClick=${fileMenu} />`}
     </div>
     <div class="toolbar studio-transport">
       <${Button} variant="primary" small icon=${playing ? 'square' : 'play'} onClick=${toggle} title="Play or stop (Space)">${playing ? 'Stop' : 'Play'}<//>
@@ -520,9 +547,9 @@ function Studio({ ctx }) {
     </div>
     <div class="studio-bar">
       <div class="studio-patterns" role="group" aria-label="Patterns">
-        ${PATTERNS.map((id) => html`<button type="button" class=${cls('studio-pattern', id === patternId && 'active', pos?.pattern === id && 'play', !isEmptyPattern(song.patterns[id]) && 'full')} aria-pressed=${id === patternId} aria-label=${`Pattern ${id}`} title=${`Pattern ${id} (right-click to copy or clear)`} onClick=${() => setPatternId(id)} onContextMenu=${(e) => patternMenu(e, id)}>${id}</button>`)}
+        ${PATTERNS.map((id) => html`<button type="button" class=${cls('studio-pattern', id === patternId && 'active', pos?.pattern === id && 'play', !isEmptyPattern(song.patterns[id]) && 'full')} aria-pressed=${id === patternId} aria-label=${`Pattern ${id}`} title=${`Pattern ${id} (${touch ? 'hold' : 'right-click'} to copy or clear)`} onClick=${() => setPatternId(id)} onContextMenu=${(e) => patternMenu(e, id)}>${id}</button>`)}
       </div>
-      <${Segmented} value=${pattern.steps} onChange=${setSteps} options=${[{ value: 16, label: '16 steps' }, { value: 32, label: '32 steps' }]} />
+      <${Segmented} value=${pattern.steps} onChange=${setSteps} options=${[{ value: 16, label: phone ? '16' : '16 steps' }, { value: 32, label: phone ? '32' : '32 steps' }]} />
       <${IconButton} icon="copy" title="Copy pattern" onClick=${copy} />
       <${IconButton} icon="clipboard" title="Paste over this pattern" disabled=${!clipboard.current} onClick=${paste} />
       <${IconButton} icon="eraser" title="Clear pattern" disabled=${isEmptyPattern(pattern)} onClick=${clear} />
@@ -533,7 +560,7 @@ function Studio({ ctx }) {
     </div>
     <div class="app-main studio-main">
       ${tab === 'drums' && html`
-        ${!hasContent(song) && html`<div class="studio-hint">Click the squares to place sounds, then press Play.
+        ${!hasContent(song) && html`<div class="studio-hint">${touch ? 'Tap the squares to place sounds, then tap Play.' : 'Click the squares to place sounds, then press Play.'}
           <${Button} small icon="sparkles" onClick=${() => { change((s) => Object.assign(s, starterSong(s))); setSongMode(true); }}>Load a starter groove<//></div>`}
         <${DrumGrid} song=${song} pattern=${pattern} playStep=${playStep} onStep=${onStep} onTrack=${onTrack} onAudition=${hit} onMenu=${drumMenu} />`}
       ${tab === 'melody' && html`
@@ -552,7 +579,7 @@ function Studio({ ctx }) {
             <span class="small">From ${NOTE_NAMES[song.root]}${gridOctave}</span>
             <${IconButton} icon="chevron-up" title="Show higher notes" size=${15} onClick=${() => setGridOctave((o) => Math.min(5, o + 1))} />
           </div>
-          <span class="studio-sound muted small">${song.preset} · drag right for long notes</span>
+          <span class="studio-sound muted small">${song.preset} · ${touch ? 'hold a note to lengthen it' : 'drag right for long notes'}</span>
           <${Mixer} id="synth" name="Synth" track=${song.tracks.synth} onTrack=${onTrack} />
         </div>
         <${MelodyGrid} song=${song} pattern=${pattern} octave=${gridOctave} playStep=${playStep} onAdd=${addNote} onLength=${noteLength} onRemove=${removeNote} onMenu=${noteMenu} />`}

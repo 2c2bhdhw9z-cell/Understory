@@ -31,7 +31,7 @@ Apps: Files, Notes, Tasks, Calendar, Contacts, Habits, Ledger, Clock, Cards, Wri
 
 ## Not tried
 
-- Firefox and Safari, phones and touch screens. All testing used headless Chromium.
+- Firefox, Safari and real phones. All testing used headless Chromium; the phone layout (added after the 8-hour run, on the `mobile` branch) was tried in its phone emulation only.
 - Sound (Studio, Music, games, alarms) was checked as audio data and never heard.
 - A real print dialog, and dragging files in from a real computer desktop (both simulated).
 - MP3, OGG, FLAC and AAC playback; how emoji look.

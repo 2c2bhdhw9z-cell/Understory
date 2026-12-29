@@ -2,6 +2,7 @@
 import { html, cls, Button, IconButton, Segmented, Switch } from '@os/ui';
 import { PRESETS } from './synth.js';
 import { MAX_SLOTS, PATTERNS, lengthOf } from './model.js';
+import { isTouch } from '/core/device.js';
 
 export const duration = (s) => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
 
@@ -24,7 +25,7 @@ export function SoundPanel({ song, onPreset, onSynth, onFx, onTest }) {
       <div class="studio-presets" role="group" aria-label="Presets">
         ${Object.keys(PRESETS).map((name) => html`<${Button} small active=${song.preset === name} aria-pressed=${song.preset === name} onClick=${() => onPreset(name)}>${name}<//>`)}
       </div>
-      <div class="muted small">${edited ? `${song.preset}, edited. Click the preset to reset it.` : 'Change any control to make the sound your own. It is saved with the song.'}</div>
+      <div class="muted small">${edited ? `${song.preset}, edited. ${isTouch() ? 'Tap' : 'Click'} the preset to reset it.` : 'Change any control to make the sound your own. It is saved with the song.'}</div>
       <${Segmented} value=${s.wave} onChange=${synth('wave')} options=${[{ value: 'sine', label: 'Sine' }, { value: 'triangle', label: 'Triangle' }, { value: 'square', label: 'Square' }, { value: 'sawtooth', label: 'Saw' }]} />
       <${Button} small icon="play" onClick=${onTest}>Test sound<//>
     </section>

@@ -5,6 +5,7 @@ import {
   Stroke, applyBuffer, constrain, drawShape, floodFill, rgbToHex,
 } from './engine.js';
 import { draftStore } from './draft.js';
+import { isPhone, isTouch } from '/core/device.js';
 
 const IMAGES = ['.png', '.jpg', '.jpeg', '.webp', '.gif'];
 const MAX_SIDE = 3000;
@@ -494,10 +495,45 @@ function Sketch({ ctx }) {
     if (a) setColor(rgbToHex(r, gr, b));
   };
 
+  // Two fingers on the picture zoom and pan it; whatever the first finger had begun is dropped.
+  const fingers = (S.fingers ||= new Map());
+  const pinchState = () => {
+    const [a, b] = [...fingers.values()];
+    const box = stageRef.current.getBoundingClientRect();
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2 - box.left, y: (a.y + b.y) / 2 - box.top };
+  };
+  const startPinch = () => {
+    const drag = S.drag;
+    S.drag = null;
+    if (drag?.kind === 'stroke' || drag?.kind === 'shape') S.live = null;
+    else if (drag?.kind === 'select') S.sel = null;
+    else if (drag?.kind === 'move') changed();
+    const p = pinchState();
+    const v = live.current.view;
+    S.pinch = { d: p.d, z: v.z, x: (p.x - v.x) / v.z, y: (p.y - v.y) / v.z };
+    S.fitted = false;
+    if (cursorRef.current) cursorRef.current.style.display = 'none';
+    repaint();
+    refresh();
+  };
+  const pinchMove = () => {
+    const p = pinchState();
+    const z = Math.min(32, Math.max(0.05, (S.pinch.z * p.d) / S.pinch.d));
+    setView({ z, x: p.x - S.pinch.x * z, y: p.y - S.pinch.y * z });
+  };
+
   const down = (e) => {
     if (!S.doc || e.target.closest('textarea, .sketch-textbar')) return;
     if (e.button !== 0 && e.button !== 1) return;
     e.preventDefault();
+    if (e.pointerType === 'touch') {
+      if (e.isPrimary) { fingers.clear(); S.pinch = null; }
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size > 1) {
+        if (fingers.size === 2) startPinch();
+        return;
+      }
+    }
     stageRef.current.focus({ preventScroll: true });
     const o = live.current;
     if (e.button === 1 || o.tool === 'hand' || S.space) {
@@ -521,13 +557,11 @@ function Sketch({ ctx }) {
         const buf = makeCanvas(S.doc.w, S.doc.h);
         S.live = { buf, op: 'source-over', opacity: o.opacity / 100 };
         S.drag = { kind: 'shape', a: p, b: p, buf, maps: maps() };
+      } else if (e.pointerType === 'touch' && (o.tool === 'fill' || o.tool === 'text')) {
+        // Wait for the finger to lift: it may be the first of two, and the keyboard only opens then.
+        S.drag = { kind: 'tap', tool: o.tool, p, x: e.clientX, y: e.clientY };
       } else if (o.tool === 'fill') {
-        if (!canPaint()) return;
-        const seeds = maps().map((m) => m.transformPoint({ x: p.x, y: p.y }));
-        if (p.x < 0 || p.y < 0 || p.x >= S.doc.w || p.y >= S.doc.h) return;
-        const area = floodFill(flatten(S.doc), seeds, o.color, o.tolerance);
-        change((g, c) => applyBuffer(c, area, o.opacity / 100));
-        useColour();
+        fillAt(p);
         return;
       } else if (o.tool === 'text') {
         openText({ x: p.x, y: p.y, value: '' });
@@ -553,6 +587,16 @@ function Sketch({ ctx }) {
     try { stageRef.current.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
   };
 
+  const fillAt = (p) => {
+    const o = live.current;
+    if (!canPaint()) return;
+    const seeds = maps().map((m) => m.transformPoint({ x: p.x, y: p.y }));
+    if (p.x < 0 || p.y < 0 || p.x >= S.doc.w || p.y >= S.doc.h) return;
+    const area = floodFill(flatten(S.doc), seeds, o.color, o.tolerance);
+    change((g, c) => applyBuffer(c, area, o.opacity / 100));
+    useColour();
+  };
+
   const showCursor = (e) => {
     const ring = cursorRef.current;
     if (!ring || !S.doc) return;
@@ -568,6 +612,10 @@ function Sketch({ ctx }) {
 
   const move = (e) => {
     if (!S.doc) return;
+    if (e.pointerType === 'touch' && fingers.has(e.pointerId)) {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (S.pinch) { if (fingers.size > 1) pinchMove(); return; }
+    }
     showCursor(e);
     const drag = S.drag;
     if (!drag) return;
@@ -604,11 +652,20 @@ function Sketch({ ctx }) {
     repaint();
   };
 
-  const up = () => {
+  const up = (e) => {
+    if (e.pointerType === 'touch') {
+      fingers.delete(e.pointerId);
+      if (cursorRef.current) cursorRef.current.style.display = 'none';
+      if (S.pinch) { if (fingers.size < 2) S.pinch = null; return; }
+    }
     const drag = S.drag;
     S.drag = null;
     if (!drag || !S.doc) return;
-    if (drag.kind === 'stroke') {
+    if (drag.kind === 'tap') {
+      if (e.type !== 'pointerup' || Math.hypot(e.clientX - drag.x, e.clientY - drag.y) > 12) return;
+      if (drag.tool === 'fill') fillAt(drag.p);
+      else openText({ x: drag.p.x, y: drag.p.y, value: '' });
+    } else if (drag.kind === 'stroke') {
       drag.stroke.finish();
       const { buf, op, opacity: a } = S.live;
       S.live = null;
@@ -643,7 +700,8 @@ function Sketch({ ctx }) {
   const selectAll = () => { setTool('select'); S.sel = { x: 0, y: 0, w: S.doc.w, h: S.doc.h }; refresh(); };
   const canvasMenu = (e) => {
     e.preventDefault();
-    if (!S.doc || e.target.closest('textarea')) return;
+    // A finger held still on the picture is painting, not asking for a menu.
+    if (!S.doc || e.target.closest('textarea') || (isTouch() && fingers.size)) return;
     ctx.contextMenu(e, [
       { label: 'Undo', icon: 'undo-2', hint: 'Ctrl+Z', disabled: !S.undo.length, onClick: undo },
       { label: 'Redo', icon: 'redo-2', hint: 'Ctrl+Shift+Z', disabled: !S.redo.length, onClick: redo },
@@ -705,7 +763,7 @@ function Sketch({ ctx }) {
     const root = rootRef.current;
     const resize = new ResizeObserver(() => {
       if (!root.isConnected) return;
-      setNarrow(root.clientWidth < 720);
+      setNarrow(isPhone() || root.clientWidth < 720);
       if (S.fitted) fit();
     });
     resize.observe(root);
@@ -823,17 +881,24 @@ function Sketch({ ctx }) {
 
   const swatch = (c) => html`<button type="button" key=${c} class=${cls('sketch-swatch', c === color && 'active')} style=${`background:${c}`} title=${c} aria-label=${'Colour ' + c} onClick=${() => { setColor(c); setHexText(null); }}></button>`;
 
+  const symmetrySelects = () => html`<select class="input sketch-sym" aria-label="Symmetry" title="Symmetry drawing" value=${sym.mode} onChange=${(e) => { setSym({ ...sym, mode: e.target.value }); stageRef.current.focus({ preventScroll: true }); }}>${SYMMETRY.map((s) => html`<option value=${s.value}>${s.label}</option>`)}</select>
+      ${sym.mode === 'mandala' && html`<select class="input sketch-sym" aria-label="Mandala petals" value=${sym.segments} onChange=${(e) => { setSym({ ...sym, segments: +e.target.value }); stageRef.current.focus({ preventScroll: true }); }}>${[3, 4, 5, 6, 8, 10, 12, 16].map((n) => html`<option value=${n}>${n} petals</option>`)}</select>`}`;
+  const phone = isPhone();
+  const touch = isTouch();
+
   const panel = html`<div class=${cls('sketch-side', narrow && 'floating')} onPointerUp=${backToText} onChange=${backToText}>
+    ${phone && html`<div class="sketch-sheethead">${symmetrySelects()}<div class="spacer"></div><${IconButton} icon="x" title="Close colours and layers" onClick=${() => setDrawer(false)} /></div>`}
     <div class="side-title">${TOOLS.find((t) => t[0] === tool)?.[2]}</div>
     ${SIZED.includes(tool) && html`<label class="sketch-slider"><span>Size</span><input type="range" aria-label="Size" min="1" max="200" value=${size} onInput=${(e) => setSizes({ ...sizes, [tool]: +e.target.value })} /><output>${size}</output></label>`}
     ${!['select', 'hand', 'eyedropper'].includes(tool) && html`<label class="sketch-slider"><span>Opacity</span><input type="range" aria-label="Opacity" min="1" max="100" value=${opacity} onInput=${(e) => setOpacity(+e.target.value)} /><output>${opacity}%</output></label>`}
     ${(tool === 'rect' || tool === 'ellipse') && html`<label class="switch"><input type="checkbox" checked=${filled} onChange=${(e) => setFilled(e.target.checked)} /><span>Filled shape</span></label>`}
-    ${SHAPES.includes(tool) && html`<div class="muted small">Hold Shift for straight angles, squares and circles.</div>`}
+    ${!touch && SHAPES.includes(tool) && html`<div class="muted small">Hold Shift for straight angles, squares and circles.</div>`}
     ${tool === 'fill' && html`<label class="sketch-slider"><span>Tolerance</span><input type="range" aria-label="Tolerance" min="0" max="150" value=${tolerance} onInput=${(e) => setTolerance(+e.target.value)} /><output>${tolerance}</output></label>`}
     ${tool === 'text' && html`<label class="sketch-slider"><span>Text size</span><input type="range" aria-label="Text size" min="12" max="240" value=${font.size} onInput=${(e) => setFont({ ...font, size: +e.target.value })} /><output>${font.size}</output></label>
       <select class="input" aria-label="Font" value=${font.family} onChange=${(e) => { setFont({ ...font, family: e.target.value }); fontChosen(); }}>${FONTS.map(([v, label]) => html`<option value=${v}>${label}</option>`)}</select>
-      <div class="muted small">Click the picture, type, press Enter. Shift+Enter starts a new line.</div>`}
-    ${tool === 'select' && html`<div class="muted small">Drag a box, then drag inside it to move those pixels. Arrows nudge, Delete clears, Esc drops.</div>
+      <div class="muted small">${touch ? 'Tap the picture, type, then tap Done.' : 'Click the picture, type, press Enter. Shift+Enter starts a new line.'}</div>`}
+    ${tool === 'select' && touch && html`<div class="row wrap"><${Button} small onClick=${selectAll}>Select all<//><${Button} small disabled=${!S.sel} onClick=${copy}>Copy<//><${Button} small disabled=${!S.sel} onClick=${cut}>Cut<//><${Button} small disabled=${!S.clip} onClick=${() => place(S.clip, 'Pasted')}>Paste<//></div>`}
+    ${tool === 'select' && html`<div class="muted small">${touch ? 'Drag a box, then drag inside it to move those pixels.' : 'Drag a box, then drag inside it to move those pixels. Arrows nudge, Delete clears, Esc drops.'}</div>
       <div class="row"><${Button} small disabled=${!S.sel} onClick=${clearSelection}>Delete selection<//><${Button} small disabled=${!S.sel} onClick=${deselect}>Deselect<//></div>`}
 
     <div class="side-title">Colour</div>
@@ -861,15 +926,31 @@ function Sketch({ ctx }) {
     <div class="sketch-layers">${d && d.layers.slice().reverse().map((l) => html`
       <div class=${cls('sketch-layer', l.key === d.active && 'active')} key=${l.key} data-layer=${l.name} onContextMenu=${(e) => layerMenu(e, l)}>
         <${IconButton} icon=${l.visible ? 'eye' : 'eye-off'} title=${l.visible ? 'Hide layer' : 'Show layer'} onClick=${() => toggleLayer(l.key)} />
-        <button type="button" class="sketch-layername" onClick=${() => { settle(); S.sel = null; d.active = l.key; saver.queue(true); refresh(); }} onDblClick=${() => renameLayer(l)} title="Click to draw on it, double-click to rename">
+        <button type="button" class="sketch-layername" onClick=${() => { settle(); S.sel = null; d.active = l.key; saver.queue(true); refresh(); }} onDblClick=${() => renameLayer(l)} title=${touch ? 'Tap to draw on it, double-tap to rename' : 'Click to draw on it, double-click to rename'}>
           <canvas width="44" height="32" ref=${(c) => { if (!c) return; const g = c.getContext('2d'); g.clearRect(0, 0, 44, 32); const k = Math.min(44 / d.w, 32 / d.h); g.drawImage(l.canvas, (44 - d.w * k) / 2, (32 - d.h * k) / 2, d.w * k, d.h * k); }}></canvas>
           <span class="ellipsis">${l.name}</span>
         </button>
       </div>`)}</div>
   </div>`;
 
-  return html`<div class="app sketch" ref=${rootRef}>
-    <div class="toolbar">
+  const moreMenu = (e) => ctx.contextMenu(e, [
+    { label: 'New drawing…', icon: 'file-plus', onClick: askNew },
+    { label: 'Open a picture…', icon: 'folder-open', onClick: pickOpen },
+    { label: 'Save as a new file…', icon: 'copy', onClick: () => save(true) },
+    { label: 'Download PNG', icon: 'download', onClick: download },
+    'separator',
+    { label: 'Canvas size…', icon: 'crop', onClick: askResize },
+    { label: 'Actual size', icon: 'zoom-in', onClick: () => zoomTo(1) },
+  ]);
+  const phoneBar = () => html`
+      <${IconButton} icon="undo-2" title="Undo" disabled=${!S.undo.length} onClick=${undo} />
+      <${IconButton} icon="redo-2" title="Redo" disabled=${!S.redo.length} onClick=${redo} />
+      <button type="button" class="btn btn-small btn-ghost sketch-zoom" title="Fit to screen" onClick=${fit}>${Math.round(view.z * 100)}%</button>
+      <div class="spacer"></div>
+      <button type="button" class=${cls('iconbtn', drawer && 'active')} title="Colours and layers" aria-label="Colours and layers" onClick=${() => setDrawer(!drawer)}><span class="sketch-dot" style=${`background:${color}`}></span></button>
+      <${Button} icon="save" small variant="primary" onClick=${() => save(false)} title="Save as PNG">Save<//>
+      <${IconButton} icon="more-horizontal" title="More" onClick=${moreMenu} />`;
+  const desktopBar = () => html`
       <${Button} icon="file-plus" small onClick=${askNew} title="New drawing">New<//>
       <${Button} icon="folder-open" small onClick=${pickOpen} title="Open a picture">Open<//>
       <${Button} icon="save" small variant="primary" onClick=${() => save(false)} title="Save as PNG (Ctrl+S)">Save<//>
@@ -879,8 +960,7 @@ function Sketch({ ctx }) {
       <${IconButton} icon="undo-2" title="Undo (Ctrl+Z)" disabled=${!S.undo.length} onClick=${undo} />
       <${IconButton} icon="redo-2" title="Redo (Ctrl+Shift+Z)" disabled=${!S.redo.length} onClick=${redo} />
       <div class="sep"></div>
-      <select class="input sketch-sym" aria-label="Symmetry" title="Symmetry drawing" value=${sym.mode} onChange=${(e) => { setSym({ ...sym, mode: e.target.value }); stageRef.current.focus({ preventScroll: true }); }}>${SYMMETRY.map((s) => html`<option value=${s.value}>${s.label}</option>`)}</select>
-      ${sym.mode === 'mandala' && html`<select class="input sketch-sym" aria-label="Mandala petals" value=${sym.segments} onChange=${(e) => { setSym({ ...sym, segments: +e.target.value }); stageRef.current.focus({ preventScroll: true }); }}>${[3, 4, 5, 6, 8, 10, 12, 16].map((n) => html`<option value=${n}>${n} petals</option>`)}</select>`}
+      ${symmetrySelects()}
       <div class="spacer"></div>
       <${IconButton} icon="zoom-out" title="Zoom out" onClick=${() => zoomTo((z) => z / 1.25)} />
       <button type="button" class="btn btn-small btn-ghost sketch-zoom" title="Actual size" onClick=${() => zoomTo(1)}>${Math.round(view.z * 100)}%</button>
@@ -888,13 +968,16 @@ function Sketch({ ctx }) {
       <${IconButton} icon="maximize-2" title="Fit to window" onClick=${fit} />
       <${IconButton} icon="crop" title="Canvas size" onClick=${askResize} />
       ${narrow && html`<${IconButton} icon="sliders-horizontal" title="Colours and layers" active=${drawer} onClick=${() => setDrawer(!drawer)} />`}
-    </div>
+`;
+
+  return html`<div class="app sketch" ref=${rootRef}>
+    <div class="toolbar">${phone ? phoneBar() : desktopBar()}</div>
     <div class="app-row">
       <div class="sketch-tools" role="toolbar" aria-label="Tools">
         ${TOOLS.map(([id, icon, label, key]) => html`<${IconButton} key=${id} icon=${icon} title=${`${label} (${key.toUpperCase()})`} active=${tool === id} onClick=${() => setTool(id)} />`)}
-        <span class="sketch-current" style=${`background:${color}`} title=${'Current colour ' + color}></span>
+        <span class="sketch-current" style=${`background:${color}`} title=${'Current colour ' + color} onClick=${() => { if (isTouch()) setDrawer(!drawer); }}></span>
       </div>
-      <div class=${cls('sketch-stage', 'tool-' + tool)} ref=${stageRef} tabindex="0" onPointerDown=${down}
+      <div class=${cls('sketch-stage', 'tool-' + tool)} ref=${stageRef} tabindex="0" data-no-longpress onPointerDown=${down}
         onDragOver=${(e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); } }}
         onDrop=${(e) => { e.preventDefault(); e.stopPropagation(); const f = e.dataTransfer.files[0]; if (f && S.doc) placeFile(f, f.name.replace(/\.[^.]+$/, '')); }} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
         onPointerLeave=${() => { if (cursorRef.current) cursorRef.current.style.display = 'none'; }} onContextMenu=${canvasMenu}>
@@ -904,6 +987,7 @@ function Sketch({ ctx }) {
             ${S.sel && html`<rect class="sketch-sel under" x=${S.sel.x} y=${S.sel.y} width=${S.sel.w} height=${S.sel.h} /><rect class="sketch-sel" x=${S.sel.x} y=${S.sel.y} width=${S.sel.w} height=${S.sel.h} />`}</svg>`}
         </div>
         <div class="sketch-ring" ref=${cursorRef}></div>
+        ${touch && text && html`<div class="sketch-textbar"><button type="button" class="btn btn-primary" onClick=${placeText}>Done</button></div>`}
         <textarea class="sketch-text" ref=${textBox} aria-label="Text to add" rows="1" spellcheck="false"
           style=${text ? `display:block;left:${view.x + text.x * view.z}px;top:${view.y + text.y * view.z}px;font:${font.size * view.z}px/1.25 ${font.family};color:${color}` : 'display:none'}
           onInput=${(e) => { if (!S.text) return; S.text = { ...S.text, value: e.target.value }; sizeBox(e.target); saver.queue(true); }}

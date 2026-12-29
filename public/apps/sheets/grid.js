@@ -3,6 +3,7 @@ import { html, useState, useEffect, useRef, useLayoutEffect, cls } from '@os/ui'
 import { cellName, colName } from './formula.js';
 import { COL_W, ROW_H, display, rect, extent } from './model.js';
 import { ChartCard } from './charts.js';
+import { isTouch } from '/core/device.js';
 
 export const HEAD_W = 46;
 export const HEAD_H = 24;
@@ -43,6 +44,8 @@ export function Grid({ ctx, ctl }) {
   const [view, setView] = useState({ top: 0, left: 0, w: 900, h: 500 });
   const [resizing, setResizing] = useState(null);
   const [preview, setPreview] = useState(null);
+  const byTouch = useRef(false);
+  const touch = isTouch();
   const x = offsets(sheet, resizing);
   const width = x[sheet.ncols];
   const height = sheet.rows * ROW_H;
@@ -56,7 +59,8 @@ export function Grid({ ctx, ctl }) {
   useLayoutEffect(() => {
     dom.scroll = scroller.current;
     measure();
-    const watch = new ResizeObserver(measure);
+    // When the on-screen keyboard shrinks the grid, the cell being typed in stays in view.
+    const watch = new ResizeObserver(() => { if (touch && S.edit) dom.reveal = true; measure(); });
     watch.observe(scroller.current);
     return () => watch.disconnect();
   }, []);
@@ -147,7 +151,11 @@ export function Grid({ ctx, ctl }) {
   };
 
   const cellsDown = (e) => {
+    byTouch.current = e.pointerType === 'touch';
     if (e.button !== 0 || e.target.closest('.sheets-chart')) return;
+    // A finger on a cell may be starting a scroll, so it selects on the tap (below). While a formula
+    // waits for a reference, holding on to the focus keeps the keyboard up.
+    if (byTouch.current) { if (ctl.canPoint() && e.target !== dom.editor) e.preventDefault(); return undefined; }
     if (e.target.closest('.sheets-handle')) return startFill(e);
     if (e.target === dom.editor && S.edit) return undefined; // placing the caret
     const at = cellAt(e);
@@ -167,8 +175,38 @@ export function Grid({ ctx, ctl }) {
       if (p.r !== S.sel.r2 || p.c !== S.sel.c2) ctl.selectArea(S.sel.r, S.sel.c, p.r, p.c);
     });
   };
+  const tap = (e) => {
+    if (!byTouch.current || e.target.closest('.sheets-chart, .sheets-grip') || (S.edit && e.target === dom.editor)) return;
+    const at = cellAt(e);
+    if (ctl.canPoint()) { ctl.pointAt(at.r, at.c); return; }
+    // Tapping the selected cell again opens it, with the keyboard.
+    if (!S.edit && !S.chart && S.sel.r === at.r && S.sel.c === at.c && S.sel.r2 === at.r && S.sel.c2 === at.c) {
+      dom.editor.focus({ preventScroll: true });
+      ctl.startEdit('edit');
+      return;
+    }
+    ctl.commit();
+    S.tabStart = null;
+    ctl.select(at.r, at.c);
+    dom.reveal = false;
+    ctl.focusGrid();
+  };
+  /** The dots at the corners of a selection: drag one to stretch the range from the opposite corner. */
+  const stretch = (r, c) => (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    byTouch.current = true;
+    ctl.commit();
+    drag((ev) => { const p = cellAt(ev); ctl.selectArea(r, c, p.r, p.c); });
+  };
+  const stretchPoint = (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    drag((ev) => { const p = cellAt(ev); ctl.pointAt(p.r, p.c, true); });
+  };
   const doubleClick = (e) => {
-    if (e.target.closest('.sheets-chart') || e.target.closest('.sheets-handle') || (S.edit && (e.target === dom.editor || S.edit.point))) return;
+    if (byTouch.current) return; // tap() handles a finger
+    if (e.target.closest('.sheets-chart, .sheets-handle, .sheets-grip') || (S.edit && (e.target === dom.editor || S.edit.point))) return;
     const at = cellAt(e);
     ctl.commit();
     ctl.select(at.r, at.c);
@@ -215,11 +253,24 @@ export function Grid({ ctx, ctl }) {
     e.preventDefault();
     const at = cellAt(e);
     if (!inside(at.r, at.c)) { ctl.commit(); ctl.select(at.r, at.c); dom.reveal = false; } else ctl.commit();
-    ctx.contextMenu(e, [...clipItems, 'separator', ...rowItems(), ...colItems(), 'separator', ...sortItems(), 'separator', ...clearItems]);
+    const a = rect(S.sel);
+    const fills = !touch ? [] : [
+      ...(a.r2 > a.r1 ? [{ label: 'Fill down', icon: 'copy', onClick: ctl.fillDown }] : []),
+      ...(a.c2 > a.c1 ? [{ label: 'Fill right', icon: 'copy', onClick: () => ctl.fillDrag({ ...a, c2: a.c1 }, a) }] : []),
+    ];
+    ctx.contextMenu(e, [...clipItems, ...fills, 'separator', ...rowItems(), ...colItems(), 'separator', ...sortItems(), 'separator', ...clearItems]);
   };
 
+  const headerTap = (axis, i) => () => {
+    if (!byTouch.current) return;
+    ctl.commit();
+    if (axis === 'c') ctl.selectArea(0, i, sheet.rows - 1, i);
+    else ctl.selectArea(i, 0, i, sheet.ncols - 1);
+    ctl.focusGrid();
+  };
   const headerDown = (axis, i) => (e) => {
-    if (e.button !== 0) return;
+    byTouch.current = e.pointerType === 'touch';
+    if (e.button !== 0 || byTouch.current) return;
     e.preventDefault();
     ctl.commit();
     S.tabStart = null;
@@ -312,13 +363,13 @@ export function Grid({ ctx, ctl }) {
   const cols = [];
   for (let c = c0; c <= c1; c++) {
     cols.push(html`<div key=${c} class=${cls('sheets-colh', c >= sel.c1 && c <= sel.c2 && 'on')} role="columnheader" aria-label=${'Column ' + colName(c)}
-      style=${{ left: HEAD_W + x[c] + 'px', width: x[c + 1] - x[c] + 'px' }} onPointerDown=${headerDown('c', c)} onContextMenu=${headerMenu('c', c)}>
+      style=${{ left: HEAD_W + x[c] + 'px', width: x[c + 1] - x[c] + 'px' }} onPointerDown=${headerDown('c', c)} onClick=${headerTap('c', c)} onContextMenu=${headerMenu('c', c)}>
       ${colName(c)}<span class="sheets-resize" title="Drag to resize, double-click to fit" onPointerDown=${resizeDown(c)} onDblClick=${(e) => { e.stopPropagation(); autofit(c); }}></span></div>`);
   }
   const rows = [];
   for (let r = r0; r <= r1; r++) {
     rows.push(html`<div key=${r} class=${cls('sheets-rowh', r >= sel.r1 && r <= sel.r2 && 'on')} role="rowheader" aria-label=${'Row ' + (r + 1)}
-      style=${{ top: r * ROW_H + 'px' }} onPointerDown=${headerDown('r', r)} onContextMenu=${headerMenu('r', r)}>${r + 1}</div>`);
+      style=${{ top: r * ROW_H + 'px' }} onPointerDown=${headerDown('r', r)} onClick=${headerTap('r', r)} onContextMenu=${headerMenu('r', r)}>${r + 1}</div>`);
   }
 
   return html`<div class="sheets-scroll" ref=${scroller} onScroll=${measure}>
@@ -330,14 +381,17 @@ export function Grid({ ctx, ctl }) {
       </div>
       <div class="sheets-side" style=${{ height: height + 'px' }}>${rows}</div>
       <div class="sheets-cells" ref=${layer} role="grid" style=${{ width: width + 'px', height: height + 'px' }}
-        onPointerDown=${cellsDown} onDblClick=${doubleClick} onContextMenu=${cellMenu}>
+        onPointerDown=${cellsDown} onClick=${tap} onDblClick=${doubleClick} onContextMenu=${cellMenu}>
         ${cells}
         ${!single && html`<div class="sheets-range" style=${box(sel)}></div>`}
         <div class="sheets-active" style=${box({ r1: S.sel.r, c1: S.sel.c, r2: S.sel.r, c2: S.sel.c })}></div>
         ${clip && html`<div class="sheets-marquee" style=${box(clip)}></div>`}
         ${point && html`<div class="sheets-point" style=${box(point)}></div>`}
         ${preview && html`<div class="sheets-preview" style=${box(preview)}></div>`}
-        ${!edit && html`<div class="sheets-handle" title="Drag to fill" style=${{ left: x[Math.min(sel.c2, sheet.ncols - 1) + 1] - 5 + 'px', top: (sel.r2 + 1) * ROW_H - 5 + 'px' }} onDblClick=${(e) => { e.stopPropagation(); fillToEnd(); }}></div>`}
+        ${touch && !edit && [[sel.c1, sel.r1, stretch(sel.r2, sel.c2), 'Stretch selection from the start'], [sel.c2 + 1, sel.r2 + 1, stretch(sel.r1, sel.c1), 'Stretch selection']].map(([cx, cy, down, label]) => html`
+          <div class="sheets-grip" aria-label=${label} role="button" data-no-longpress style=${{ left: x[Math.min(cx, sheet.ncols)] + 'px', top: cy * ROW_H + 'px' }} onPointerDown=${down}></div>`)}
+        ${touch && point && html`<div class="sheets-grip" aria-label="Stretch reference" role="button" data-no-longpress style=${{ left: x[Math.min(point.c2 + 1, sheet.ncols)] + 'px', top: (point.r2 + 1) * ROW_H + 'px' }} onPointerDown=${stretchPoint}></div>`}
+        ${!edit && !touch && html`<div class="sheets-handle" title="Drag to fill" style=${{ left: x[Math.min(sel.c2, sheet.ncols - 1) + 1] - 5 + 'px', top: (sel.r2 + 1) * ROW_H - 5 + 'px' }} onDblClick=${(e) => { e.stopPropagation(); fillToEnd(); }}></div>`}
         <textarea class=${cls('sheets-editor', edit && 'on')} aria-label="Cell editor" spellcheck="false" autocomplete="off" wrap="off" rows="1"
           ref=${(el) => { dom.editor = el; }} value=${draft}
           style=${{ left: x[at.c] + 'px', top: at.r * ROW_H + 'px', width: editorWidth + 'px', height: (lineCount > 1 ? lineCount * 18 + 8 : ROW_H) + 'px', fontWeight: style.b ? 700 : 400, fontStyle: style.i ? 'italic' : 'normal' }}

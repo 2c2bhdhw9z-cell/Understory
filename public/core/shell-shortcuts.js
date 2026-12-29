@@ -1,5 +1,6 @@
 /** Ctrl+/: every keyboard shortcut and mouse gesture of the shell, in one sheet. */
 import { html, useLayoutEffect, useRef, Fragment, IconButton } from '@os/ui';
+import { isPhone, isTouch } from './device.js';
 
 // Keys are written as they are pressed; "+" joins keys held together, spaces separate alternatives.
 const SHEET = [
@@ -47,6 +48,27 @@ const SHEET = [
   ]],
 ];
 
+/** What a finger does instead: a phone has no Ctrl key and no mouse. */
+const touchSheet = () => [
+  ['Anywhere', [
+    ['Tap', 'Open or choose'],
+    ['Touch and hold', 'A menu for what is under your finger: the desktop, a file, a plant, a dock icon'],
+    ['Double-tap', 'Open an item'],
+  ]],
+  ['Top bar', [
+    ['Layers', 'Open apps and clearings'],
+    ['Magnifier', 'Forage: search, calculate, run commands'],
+    ['Sliders', 'Quick settings'],
+    ['Bell', 'Notifications'],
+    ['Your initial', 'Lock, settings, sign out'],
+  ]],
+  ['Apps', [
+    isPhone() && ['‹', 'Back to the home screen'],
+    ['×', 'Close the app'],
+    ['Grid in the dock', 'All apps'],
+  ].filter(Boolean)],
+];
+
 const Keys = ({ text }) => (text.includes('Drag') || text.includes('click')
   ? html`<span class="keys">${text}</span>`
   : html`<span class="keys">${text.split(' ').map((combo, i) => html`<${Fragment} key=${i}>${i > 0 && ' '}<kbd>${combo}</kbd><//>`)}</span>`);
@@ -54,16 +76,18 @@ const Keys = ({ text }) => (text.includes('Drag') || text.includes('click')
 export function ShortcutSheet({ close }) {
   const ref = useRef();
   useLayoutEffect(() => ref.current.focus(), []);
+  const touch = isTouch();
+  const name = touch ? 'Touch moves' : 'Keyboard shortcuts';
   return html`<div class="sheet-back" onPointerDown=${(e) => e.target === e.currentTarget && close()}>
-    <div class="sheet" ref=${ref} tabindex="-1" role="dialog" aria-label="Keyboard shortcuts">
-      <header class="row"><h2 class="grow">Keyboard shortcuts</h2><${IconButton} icon="x" title="Close shortcuts (Esc)" onClick=${close} /></header>
+    <div class="sheet" ref=${ref} tabindex="-1" role="dialog" aria-label=${name}>
+      <header class="row"><h2 class="grow">${name}</h2><${IconButton} icon="x" title=${touch ? 'Close' : 'Close shortcuts (Esc)'} onClick=${close} /></header>
       <div class="sheet-groups">
-        ${SHEET.map(([group, rows]) => html`<section key=${group}>
+        ${(touch ? touchSheet() : SHEET).map(([group, rows]) => html`<section key=${group}>
           <h4>${group}</h4>
-          <dl>${rows.map(([keys, what]) => html`<div class="sheet-row" key=${keys + what}><dt><${Keys} text=${keys} /></dt><dd>${what}</dd></div>`)}</dl>
+          <dl>${rows.map(([keys, what]) => html`<div class="sheet-row" key=${keys + what}><dt>${touch ? html`<strong>${keys}</strong>` : html`<${Keys} text=${keys} />`}</dt><dd>${what}</dd></div>`)}</dl>
         </section>`)}
       </div>
-      <p class="muted small">Apps add their own shortcuts; look in their tooltips and menus.</p>
+      <p class="muted small">${touch ? 'Inside apps, touch and hold an item to see what you can do with it.' : 'Apps add their own shortcuts; look in their tooltips and menus.'}</p>
     </div>
   </div>`;
 }

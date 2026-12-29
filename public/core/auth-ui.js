@@ -3,6 +3,7 @@ import { html, render, useState, useEffect, useRef, Button, fmt } from '@os/ui';
 import { api } from './api.js';
 import { settings } from './state.js';
 import { createScene } from './garden-scene.js';
+import { isTouch } from './device.js';
 
 const Logo = () => html`<img src="/favicon.svg" alt="" width="64" height="64" />`;
 
@@ -30,7 +31,7 @@ export function showAuth(root, onDone) {
     const [error, setError] = useState('');
     const [busy, setBusy] = useState(false);
     const userRef = useRef();
-    useEffect(() => userRef.current.focus(), []);
+    useEffect(() => { if (!isTouch()) userRef.current.focus(); }, []); // no keyboard unasked
     const run = async (fn) => {
       setError('');
       setBusy(true);
@@ -80,7 +81,7 @@ export function showLock(host, user, { onUnlock }) {
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
     const ref = useRef();
-    useEffect(() => { ref.current.focus(); }, []);
+    useEffect(() => { if (!isTouch()) ref.current.focus(); }, []);
     const submit = async (e) => {
       e.preventDefault();
       try {

@@ -3,6 +3,7 @@ import {
   html, render, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, Icon, EmptyState, SearchBox, fmt, cls,
 } from '@os/ui';
 import { EmojiPicker, Message, Composer, Avatar } from './parts.js';
+import { isPhone, isTouch } from '/core/device.js';
 
 const upsert = (list, m) => (list.some((x) => x.id === m.id) ? list.map((x) => (x.id === m.id ? m : x)) : [...list, m]);
 const dayName = (t) => {
@@ -31,6 +32,8 @@ function Chat({ ctx }) {
   const [picker, setPicker] = useState(null);
   const [flash, setFlash] = useState(null);
   const [below, setBelow] = useState(false);
+  // A phone shows the conversation list or one conversation, never both.
+  const [pane, setPane] = useState(() => (ctx.args?.room || ctx.args?.user ? 'convo' : 'list'));
   const root = useRef();
   const list = useRef();
   const stick = useRef(true);
@@ -38,10 +41,11 @@ function Chat({ ctx }) {
   const marked = useRef({});
   const want = useRef({ rid, limit: 200, around: null });
   const live = useRef({});
-  live.current = { rid, chat, query };
+  live.current = { rid, chat, query, pane };
 
   const fail = (e) => ctx.toast(e.message);
-  const looking = () => ctx.window.isFocused() && document.visibilityState === 'visible' && !document.body.classList.contains('locked') && !live.current.query;
+  const looking = () => ctx.window.isFocused() && document.visibilityState === 'visible' && !document.body.classList.contains('locked') && !live.current.query
+    && !(isPhone() && live.current.pane === 'list');
 
   const refresh = () => ctx.api.get('/api/chat').then(setData).catch(() => {});
   const soonTimer = useRef();
@@ -55,11 +59,12 @@ function Chat({ ctx }) {
       want.current.limit = r.limit;
       setChat((old) => ({ ...r, readAt: old?.room === room ? old.readAt : r.readAt }));
     } catch (e) {
-      if (e.status === 404 && room !== 'general') go('general');
+      if (e.status === 404 && room !== 'general') go('general', null, false);
     }
   };
 
-  const go = (room, around = null) => {
+  const go = (room, around = null, show = true) => {
+    if (show) { setPane('convo'); live.current.pane = 'convo'; }
     setQuery('');
     setPicker(null);
     if (room !== want.current.rid) {
@@ -79,6 +84,8 @@ function Chat({ ctx }) {
     setFlash(around);
     load();
   };
+
+  const toList = () => { setPicker(null); setPane('list'); live.current.pane = 'list'; ctx.remember({}); };
 
   const openDm = async (userId) => {
     try {
@@ -107,7 +114,8 @@ function Chat({ ctx }) {
       }
       if (ev.gone && ev.gone === live.current.rid) {
         ctx.toast(`#${ev.name} was deleted by the person who made it.`);
-        go('general');
+        setPane('list');
+        go('general', null, false);
       }
       if (ev.message && ev.room === live.current.rid) {
         const watched = ev.kind === 'message' && looking() && stick.current;
@@ -146,7 +154,7 @@ function Chat({ ctx }) {
     return () => { off(); clearInterval(beat); ctx.api.post('/api/chat/viewing', { room: null }).catch(() => {}); };
   }, []);
 
-  useEffect(markRead, [chat, query]);
+  useEffect(markRead, [chat, query, pane]);
 
   useEffect(() => {
     if (!query.trim()) { setResults(null); return undefined; }
@@ -163,7 +171,7 @@ function Chat({ ctx }) {
     if (flash) el.querySelector(`[data-mid="${CSS.escape(flash)}"]`)?.scrollIntoView({ block: 'center' });
     else if (stick.current || (arrived && last.from === me)) el.scrollTop = el.scrollHeight;
     else if (arrived) setBelow(true);
-  }, [chat, flash, query]);
+  }, [chat, flash, query, pane]);
 
   useEffect(() => {
     if (!flash) return undefined;
@@ -186,7 +194,8 @@ function Chat({ ctx }) {
   const otherId = (r) => r.members.find((u) => u !== me);
   const nameOf = (r) => (!r ? '' : r.type === 'dm' ? people.get(otherId(r))?.displayName || 'Deleted account' : `#${r.name}`);
   const totalUnread = rooms.reduce((n, r) => n + r.unread, 0);
-  useEffect(() => { ctx.setTitle([current && nameOf(current), totalUnread && `(${totalUnread})`].filter(Boolean).join(' ')); }, [current?.id, data, totalUnread]);
+  const listing = isPhone() && pane === 'list'; // the title names a conversation only while one is on screen
+  useEffect(() => { ctx.setTitle([!listing && current && nameOf(current), totalUnread && `(${totalUnread})`].filter(Boolean).join(' ')); }, [current?.id, data, totalUnread, listing]);
 
   const act = (promise) => promise.then((m) => setChat((c) => (c ? { ...c, messages: upsert(c.messages, m) } : c))).catch(fail);
   const base = () => `/api/chat/rooms/${live.current.rid}`;
@@ -221,6 +230,7 @@ function Chat({ ctx }) {
     const anchor = { currentTarget: e.currentTarget };
     ctx.contextMenu(e, [
       { label: 'Reply', icon: 'reply', onClick: () => startReply(m) },
+      isTouch() && { label: 'Thumbs up 👍', icon: 'thumbs-up', onClick: () => react(m, '👍') },
       { label: 'Add reaction…', icon: 'smile', onClick: () => openPicker(anchor, (emoji) => react(m, emoji)) },
       { label: 'Copy text', icon: 'copy', onClick: () => navigator.clipboard.writeText(m.text).then(() => ctx.toast('Copied'), () => ctx.toast('The browser did not allow copying.')) },
       m.from === me && 'separator',
@@ -249,7 +259,7 @@ function Chat({ ctx }) {
     if (!(await ctx.confirm(`#${r.name} and every message in it will be removed for everyone.`, { title: 'Delete this room?', ok: 'Delete room', danger: true }))) return;
     try {
       await ctx.api.del(`/api/chat/rooms/${r.id}`);
-      if (live.current.rid === r.id) go('general');
+      if (live.current.rid === r.id) { go('general', null, false); setPane('list'); }
       refresh();
     } catch (e) { fail(e); }
   };
@@ -280,7 +290,7 @@ function Chat({ ctx }) {
     onClick=${onClick} onContextMenu=${onMenu} title=${label}>${icon}<span class="grow ellipsis">${label}</span>${unread > 0 && html`<span class="badge" aria-label=${`${unread} unread`}>${unread > 99 ? '99+' : unread}</span>`}</button>`;
 
   let previous = null;
-  return html`<div class="app chat" ref=${root}>
+  return html`<div class=${cls('app chat', pane, query && 'searching')} ref=${root}>
     <div class="app-row">
       <nav class="sidebar">
         <${SearchBox} value=${query} onInput=${setQuery} placeholder="Search messages" />
@@ -303,12 +313,13 @@ function Chat({ ctx }) {
             </div>`
           : html`
             <div class="chat-header">
+              <${IconButton} icon="arrow-left" title="Back to conversations" class="chat-back" onClick=${toList} />
               ${peer ? html`<${Avatar} p=${peer} size=${28} online=${peer.online} />` : ''}
               <div class="grow chat-title"><strong>${nameOf(current)}</strong>
                 <span class="muted small ellipsis">${gone ? 'This account was deleted' : peer ? `@${peer.username} · ${peer.online ? 'Online' : 'Offline'}`
                   : current ? `${current.topic ? `${current.topic} · ` : 'Public room · '}${onlineCount} online` : ''}</span></div>
               ${current?.type === 'room' && html`<${Button} small variant="ghost" icon=${current.following ? 'bell' : 'bell-off'} aria-pressed=${current.following}
-                title=${current.following ? 'Stop notifications for this room' : 'Notify me about new messages'} onClick=${() => follow(current)}>${current.following ? 'Notifying' : 'Notify me'}<//>`}
+                title=${current.following ? 'Stop notifications for this room' : 'Notify me about new messages'} onClick=${() => follow(current)}>${isPhone() ? '' : current.following ? 'Notifying' : 'Notify me'}<//>`}
               ${current && owns(current) && html`<${IconButton} icon="trash-2" title="Delete room" onClick=${() => removeRoom(current)} />`}
             </div>
             <div class="chat-scroll" ref=${list} onScroll=${(e) => {

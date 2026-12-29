@@ -18,7 +18,11 @@ import { QuickSettings } from './shell-quick.js';
 import { recents } from './shell-recent.js';
 import { ShortcutSheet } from './shell-shortcuts.js';
 import { sound, actedWithin } from './shell-sound.js';
+import { isPhone, isTouch } from './device.js';
 import { Tour, startTour } from './shell-tour.js';
+
+/** The server's welcome message speaks of a keyboard; a finger has a magnifier. */
+const words = (text) => (isTouch() ? String(text).replace('Press Ctrl+K to search everything', 'Tap the magnifier to search everything') : text);
 
 export async function startShell(root) {
   await Promise.all([settings.load(), shellPrefs.load(), recents.load(), apps.load()]);
@@ -34,6 +38,8 @@ export async function startShell(root) {
   const wm = createWindowManager(layer);
   apps.use(wm);
   mountWallpaper(root.querySelector('.wallpaper'), { user: session.user, surface: root.querySelector('.desktop-surface') });
+  // On a phone the open app gets the whole screen; the dock belongs to the home screen.
+  wm.onChange(() => desktop.classList.toggle('app-open', wm.all().some((w) => !w.minimized && w.clearing === wm.clearing())));
   connectEvents();
 
   let locked = false;
@@ -92,7 +98,7 @@ export async function startShell(root) {
     const n = ev.notification;
     // No shell chime for what you just did in the app you are using: that app gives its own feedback.
     if (!(n.app && wm.top()?.appId === n.app && actedWithin(1500))) sound('notify');
-    toast(n.body, { title: n.title, action: n.app ? 'Open' : undefined, onAction: () => apps.open(n.app, n.args || {}), duration: 6000 });
+    toast(words(n.body), { title: n.title, action: n.app ? 'Open' : undefined, onAction: () => apps.open(n.app, n.args || {}), duration: 6000 });
   });
 
   render(html`<${Chrome} wm=${wm} lock=${lock} logout=${logout} />`, root.querySelector('.chrome'));
@@ -190,8 +196,11 @@ async function restoreSession(wm, layer) {
     clearTimeout(timer);
     timer = null;
     const running = new Map(apps.running().map((r) => [r.windowId, r]));
+    const before = shellPrefs.get('windows', []);
+    // A phone's full-screen size must not become the window size on a computer.
+    const rectOf = (w) => (isPhone() ? before.find((b) => b.appId === w.appId)?.rect : w.rect);
     shellPrefs.set('windows', wm.all().sort((a, b) => a.z - b.z).map((w) => ({
-      appId: w.appId, args: running.get(w.id)?.args || {}, rect: w.rect, maximized: w.maximized, snapped: w.snapped, minimized: w.minimized, clearing: w.clearing,
+      appId: w.appId, args: running.get(w.id)?.args || {}, rect: rectOf(w), maximized: w.maximized, snapped: w.snapped, minimized: w.minimized, clearing: w.clearing,
     })));
     shellPrefs.set('clearing', wm.clearing());
   };
@@ -290,7 +299,7 @@ function TopBar({ wm, panel, show, toggle, close, lock, logout }) {
       'separator',
       { label: 'Settings', icon: 'settings', onClick: () => (apps.get('settings') ? apps.open('settings') : show('quick')) },
       { label: light ? 'Dusk theme' : 'Mist theme', icon: light ? 'moon' : 'sun', onClick: () => settings.set('theme', light ? 'dark' : 'light').catch((err) => toast(err.message)) },
-      { label: 'Keyboard shortcuts', icon: 'info', hint: 'Ctrl+/', onClick: () => show('shortcuts') },
+      { label: isTouch() ? 'Touch moves' : 'Keyboard shortcuts', icon: 'info', hint: 'Ctrl+/', onClick: () => show('shortcuts') },
       { label: 'Welcome tour', icon: 'compass', onClick: startTour },
       'separator',
       { label: 'Lock screen', icon: 'lock', hint: 'Alt+L', onClick: lock },
@@ -347,7 +356,7 @@ function Notifications({ notes, close }) {
     <div class="notif-list">
       ${!notes.length && html`<p class="muted">Nothing new. Reminders and messages appear here.</p>`}
       ${notes.map((n) => html`<div class=${cls('notif', !n.read && 'unread')} key=${n.id}>
-        <button type="button" class="notif-main" onClick=${() => open(n)}><strong>${n.title}</strong><span>${n.body}</span><small class="muted">${fmt.ago(n.createdAt)}</small></button>
+        <button type="button" class="notif-main" onClick=${() => open(n)}><strong>${n.title}</strong><span>${words(n.body)}</span><small class="muted">${fmt.ago(n.createdAt)}</small></button>
         <${IconButton} icon="x" title="Remove notification" size=${13} onClick=${() => api.del(`/api/notifications/${n.id}`)} />
       </div>`)}
     </div>

@@ -4,6 +4,7 @@ import {
   Button, IconButton, Icon, EmptyState, SearchBox, SaveState, Switch, cls, downloadBlob,
 } from '@os/ui';
 import { Roots, docRef } from '/core/roots.js';
+import { isPhone } from '/core/device.js';
 import * as M from './model.js';
 
 const BDAY = 'contact-bday:';
@@ -343,6 +344,17 @@ function Contacts({ ctx }) {
     return ctx.onArgs(take);
   }, []);
 
+  // A phone has no room for every button: the rarer ones share one menu.
+  const moreMenu = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    const at = { x: r.left, y: r.bottom + 4 };
+    ctx.contextMenu(at, [
+      { label: 'Find duplicates', icon: 'copy', onClick: dedupe },
+      { label: 'Import…', icon: 'upload', onClick: () => importMenu(at) },
+      { label: 'Export…', icon: 'download', onClick: () => exportMenu(at, shown.map((c) => c.id), 'contacts.vcf') },
+    ]);
+  };
+
   const rowMenu = (e, c) => ctx.contextMenu(e, [
     { label: 'Open', icon: 'users', onClick: () => select(c.id) },
     { label: c.favorite ? 'Remove from favourites' : 'Add to favourites', icon: 'star', onClick: () => toggleFav(c) },
@@ -364,12 +376,15 @@ function Contacts({ ctx }) {
   const showList = !narrow || !current;
   const showDetail = !narrow || !!current;
 
-  return html`<div class=${cls('app contacts', narrow && 'narrow')} ref=${root}>
+  const phone = isPhone();
+  return html`<div class=${cls('app contacts', narrow && 'narrow', current && 'reading')} ref=${root}>
     <div class="toolbar">
       <${Button} icon="plus" variant="primary" onClick=${create}>New contact<//>
+      ${phone ? html`<${IconButton} icon="more-horizontal" title="Import, export, duplicates" class="contacts-more" onClick=${moreMenu} />` : html`
       <${Button} icon="upload" variant="ghost" onClick=${importMenu}>Import<//>
       <${Button} icon="download" variant="ghost" onClick=${(e) => exportMenu(e, shown.map((c) => c.id), 'contacts.vcf')}>Export<//>
-      <${Button} icon="copy" variant="ghost" onClick=${dedupe}>Find duplicates<//>
+      <${Button} icon="copy" variant="ghost" onClick=${dedupe}>Find duplicates<//>`}
+      ${phone && html`<span class="contacts-break"></span>`}
       <${Button} icon="list-checks" variant="ghost" active=${!!picked} onClick=${() => setPicked(picked ? null : [])}>Select<//>
       <div class="spacer"></div>
       <${SearchBox} value=${query} onInput=${setQuery} placeholder="Search contacts" />

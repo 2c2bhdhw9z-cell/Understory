@@ -4,6 +4,7 @@ import {
   SearchBox, Segmented, Sidebar, SideItem, fmt, cls,
 } from '@os/ui';
 import { marked } from 'marked';
+import { isTouch } from '/core/device.js';
 import DOMPurify from 'dompurify';
 
 const FILES_DRAG = 'application/x-understory-files'; // what the Files app puts on a drag
@@ -130,7 +131,8 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
   const change = (patch) => { Object.assign(latest.current, patch); saver.queue(stamped()); };
 
   useLayoutEffect(() => {
-    if (draft.to.length) { area.current?.focus(); area.current?.setSelectionRange(0, 0); }
+    // On a touch screen, opening a draft to read it must not push the keyboard up.
+    if (draft.to.length && !isTouch()) { area.current?.focus(); area.current?.setSelectionRange(0, 0); }
   }, []);
   useEffect(() => {
     saved.current = JSON.stringify(payload());
@@ -349,7 +351,7 @@ function Mail({ ctx }) {
       <${SearchBox} value=${query} onInput=${setQuery} placeholder="Search mail" style="flex:1;max-width:320px;min-width:120px" />
       <span class="grow"></span>
       ${folder === 'trash' && shown.length > 0 && html`<${Button} variant="danger" small onClick=${emptyTrash}>Empty trash<//>`}
-      ${shown.some((m) => !m.read) && html`<${Button} variant="ghost" small icon="check" onClick=${markAll}>Mark all read<//>`}
+      ${shown.some((m) => !m.read) && html`<${Button} variant="ghost" small icon="check" class="mail-markall" title="Mark all read" onClick=${markAll}>Mark all read<//>`}
     </div>
     <div class="app-row">
       <${Sidebar}>${FOLDERS.map(([id, label, icon]) => html`<${SideItem} key=${id} icon=${icon} label=${label} title=${label} active=${folder === id && !query}

@@ -1,6 +1,7 @@
 // Bar, line and pie charts drawn as SVG from a block of cells, so they change as the cells do.
 import { html, useState, IconButton, cls } from '@os/ui';
 import { DateVal, cellName, general, textOf } from './formula.js';
+import { isTouch, isPhone } from '/core/device.js';
 import { rectName, display } from './model.js';
 
 const COLORS = ['var(--accent)', '#5b9bd5', '#e8a23d', '#d6739b', '#9b85d0', '#d9795d', '#4fb3a0', '#b8a63f'];
@@ -122,6 +123,8 @@ export function ChartCard({ ctx, ctl, chart }) {
   const { S } = ctl;
   const [live, setLive] = useState(null);
   const box = { ...chart, ...live };
+  // On a phone a chart is never drawn wider than the screen, or its buttons could not be reached.
+  if (isPhone() && ctl.dom.scroll) box.w = Math.min(box.w, ctl.dom.scroll.clientWidth - 54);
   const sheet = ctl.sheet();
   const data = chartData(ctl.values(), sheet, chart.range);
   const title = chart.title || (data.series.length === 1 && data.series[0].name !== 'Series 1' ? data.series[0].name : `Chart of ${rectName(chart.range)}`);
@@ -169,7 +172,7 @@ export function ChartCard({ ctx, ctl, chart }) {
         <${IconButton} icon="x" size=${14} title="Delete chart" onClick=${() => ctl.removeChart(chart.id)} />
       </span>
     </figcaption>
-    <${ChartSvg} data=${data} type=${chart.type} w=${box.w - 14} h=${box.h - 42} />
+    <${ChartSvg} data=${data} type=${chart.type} w=${box.w - 14} h=${box.h - (isTouch() ? 52 : 42)} />
     <span class="sheets-grow" title="Drag to resize" onPointerDown=${grab('size')}></span>
   </figure>`;
 }

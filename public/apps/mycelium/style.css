@@ -37,3 +37,27 @@
 .mycelium-conn .list-item { display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; }
 .mycelium-narrow .mycelium-find { flex-basis: 120px; }
 .mycelium-narrow .mycelium-head { gap: 6px; }
+
+/* Phone: filters on one swipeable row, finger-sized buttons. */
+html.phone .mycelium-types { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.phone .mycelium-type { flex: none; min-height: 36px; }
+html.phone .mycelium-head .btn { min-height: 38px; }
+html.phone .mycelium-banner { bottom: 108px; }
+html.phone .mycelium-tip { font-size: 12px; }
+html.touch .mycelium-pill .iconbtn { width: 40px; height: 40px; }
+html.touch .mycelium-results .list-item, html.touch .mycelium-options .list-item { min-height: 40px; }
+html.touch .mycelium-card .btn, html.touch .mycelium-banner .btn, html.touch .mycelium-conn .list-item { min-height: 38px; }
+html.touch .mycelium-card .iconbtn, html.touch .mycelium-banner .iconbtn, html.touch .mycelium-chosen .iconbtn { width: 38px; height: 38px; }
+html.phone .mycelium-head .btn { padding-inline: 10px; }
+html.phone .mycelium-head { flex-wrap: wrap; }
+html.phone .mycelium-head .btn .icon { display: none; }
+html.phone .mycelium-find { flex-basis: 100%; max-width: none; }
+@media (orientation: landscape) {
+  /* One row of controls, so the web keeps most of the short screen. */
+  html.phone .mycelium-head { flex-wrap: nowrap; padding-block: 4px; }
+  html.phone .mycelium-find { flex: 1 1 140px; }
+  html.phone .mycelium-types { padding-block: 3px; }
+  html.phone .mycelium-type { min-height: 32px; }
+  html.phone .mycelium-tip { display: none; }
+  html.phone .mycelium-banner { bottom: 52px; }
+}

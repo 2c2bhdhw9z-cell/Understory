@@ -1,3 +1,4 @@
+import './device.js';
 import { api } from './api.js';
 import { session, settings, applyTheme } from './state.js';
 import { showAuth, showLock } from './auth-ui.js';

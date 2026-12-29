@@ -118,3 +118,61 @@
   .studio .toolbar:not(.studio-transport) { gap: 2px; padding-inline: 6px; }
   .studio .toolbar:not(.studio-transport) .btn-small { padding-inline: 6px; }
 }
+
+/* Phone: one row per bar, a grid of finger-sized squares that scrolls, one octave of wide keys. */
+html.phone .studio .toolbar:not(.studio-transport) { flex-wrap: nowrap; }
+html.phone .studio .toolbar:not(.studio-transport) .iconbtn { flex: none; width: 40px; height: 40px; }
+html.phone .studio-title { max-width: none; margin-left: 0; }
+html.phone .studio .studio-transport { flex-wrap: nowrap; overflow-x: auto; gap: 8px; padding-inline: 8px; scrollbar-width: none; }
+html.phone .studio-transport > * { flex: none; order: 1; }
+html.phone .studio-transport > .btn, html.phone .studio-transport > .iconbtn, html.phone .studio-transport > .studio-field:has(.studio-tempo) { order: 0; }
+html.phone .studio-transport .btn { min-height: 38px; }
+html.phone .studio-transport .iconbtn { width: 38px; height: 38px; }
+html.phone .studio-bar { gap: 3px; padding: 3px 4px; }
+html.phone .studio-bar .spacer { display: none; }
+html.phone .studio-tabs { order: -1; width: 100%; }
+html.phone .studio .studio-tabs button { flex: 1; justify-content: center; min-height: 36px; padding: 4px 2px; }
+html.phone .studio .studio-tabs button span { display: inline; }
+html.phone .studio .studio-tabs button .icon { display: none; }
+html.phone .studio .statusbar { display: none; }
+html.phone .studio-patterns .studio-pattern { width: 34px; height: 36px; }
+html.phone .studio-bar .iconbtn { width: 34px; height: 36px; }
+html.phone .studio-main { padding: 4px 6px 8px; }
+html.phone .studio-grid { --head: 60px; --cell: 36px; }
+html.phone .studio-grid.studio-melody { --head: 38px; }
+html.phone .studio-head { left: -6px; }
+html.phone .studio-numbers .studio-head { font-size: 10px; }
+html.phone .studio-grid .studio-mix, html.phone .studio-name kbd { display: none; }
+html.phone .studio-name { align-self: stretch; line-height: 1.15; }
+html.phone .studio-name .ellipsis { white-space: normal; }
+html.phone .studio-cell { height: 40px; }
+html.phone .studio-melody .studio-cell { height: 34px; }
+html.phone .studio-keys { padding: 2px 6px calc(4px + env(safe-area-inset-bottom)); }
+html.phone .studio-keys kbd { display: none; }
+html.phone .studio-keys-bar { flex-wrap: wrap; justify-content: center; }
+html.phone .studio-keys-bar { margin-bottom: 3px; row-gap: 1px; }
+html.phone .studio-keys-bar .iconbtn { width: 44px; height: 30px; }
+html.phone .studio-pads { flex-basis: 100%; margin-left: 0; display: grid; grid-template-columns: repeat(8, 1fr); overflow: visible; }
+html.phone .studio .studio-pad { min-width: 0; height: 38px; padding: 0; font-size: 10px; touch-action: none; }
+html.phone .studio .studio-pad span { display: inline; }
+html.phone .studio-board { height: 74px; }
+html.phone .studio-key { font-size: 12px; padding-bottom: 6px; }
+html.phone .studio-board.piano { display: grid; grid-template-columns: repeat(16, 1fr); grid-template-rows: 44px 48px; height: auto; }
+html.phone .studio-board.piano .studio-key.black { height: auto; border-radius: 6px; }
+html.touch .studio-slot .iconbtn { width: 34px; height: 34px; }
+html.touch .studio-slot .studio-letter { min-height: 40px; }
+html.touch .studio-slider input { height: 32px; }
+html.touch .studio-presets .btn, html.touch .studio-line .btn { min-height: 36px; }
+@media (orientation: landscape) {
+  /* Too short for fixed bars: the whole app scrolls and the grid keeps a usable height. */
+  html.phone .studio { overflow-y: auto; }
+  html.phone .studio .studio-main { flex: none; max-height: 100%; min-height: 200px; }
+  html.phone .studio > :not(.studio-main) { flex: none; }
+  html.phone .studio-tabs { order: 0; width: auto; margin-left: auto; }
+  html.phone .studio .studio-tabs button { padding-inline: 8px; }
+  html.phone .studio-keys-bar .studio-pads { display: none; }
+  html.phone .studio-keys { display: flex; gap: 6px; align-items: center; }
+  html.phone .studio-keys-bar { flex-direction: column; margin: 0; }
+  html.phone .studio-board { flex: 1; height: 64px; }
+}
+html.touch .studio-cell:hover:not(.on) { border-color: var(--border); }

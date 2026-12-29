@@ -4,6 +4,7 @@ import {
   SaveState, Button, IconButton, Icon, EmptyState, Segmented, Sep, Spacer, cls, fmt, downloadBlob,
 } from '@os/ui';
 import { docRef as noteRef, fileRef } from '/core/roots.js';
+import { isPhone } from '/core/device.js';
 import { Editor, FormatBar } from './editor.js';
 import { NoteList, sortNotes, editedAt } from './sidebar.js';
 import { SidePanel, History } from './panels.js';
@@ -18,6 +19,7 @@ const VIEWS = [
   { value: 'preview', label: 'Preview', icon: 'eye' },
 ];
 const SMALL_VIEWS = VIEWS.map((v) => ({ ...v, label: '', title: v.label }));
+const PHONE_VIEWS = VIEWS.filter((v) => v.value !== 'split'); // a phone has room for one pane
 
 const tagCache = new WeakMap();
 const tagsFor = (note) => { let t = tagCache.get(note); if (!t) tagCache.set(note, (t = tagsOf(note.body))); return t; };
@@ -46,7 +48,7 @@ function useWidth(ref) {
 function Notes({ ctx }) {
   const root = useRef();
   const width = useWidth(root);
-  const narrow = width < 720; // the list becomes a drawer (also a half-screen window)
+  const narrow = width < 720 || isPhone(); // the list becomes a drawer (also a half-screen window, and a phone on its side)
   const medium = width < 900; // the side panel floats over the text
   const stacked = width < 560; // Split puts the preview below the text
 
@@ -55,7 +57,13 @@ function Notes({ ctx }) {
   notesRef.current = notes;
   const [doc, setDoc] = useState(null); // the open note or file: {key, type, id, title, body, seq}
   const docRef = useRef(null);
-  const [view, setView] = usePref(ctx, 'view', 'split');
+  const phone = isPhone(); // list and note are separate screens, and the note is either text or preview
+  const [wideView, setWideView] = usePref(ctx, 'view', 'split');
+  const [phoneView, setPhoneView] = usePref(ctx, 'phoneView', 'edit');
+  const view = phone ? phoneView : wideView;
+  const setView = phone ? setPhoneView : setWideView;
+  /** Leaving Preview to type something. */
+  const showText = () => setView((v) => (v === 'preview' ? (isPhone() ? 'edit' : 'split') : v));
   const [sort, setSort] = usePref(ctx, 'sort', 'edited');
   const [panel, setPanel] = usePref(ctx, 'panel', true);
   const [list, setList] = useState('notes');
@@ -219,7 +227,7 @@ function Notes({ ctx }) {
     setDrawer(false);
     if (opts.focus) {
       wantFocus.current = { key: 'note:' + id, ...opts };
-      if (opts.focus === 'body') setView((v) => (v === 'preview' ? 'split' : v));
+      if (opts.focus === 'body') showText();
       setFocusTick((t) => t + 1);
     }
     ctx.remember({ id });
@@ -255,6 +263,15 @@ function Notes({ ctx }) {
 
   const openArgs = (a = {}) => { if (a.path) openFile(a.path); else if (a.id) openNote(a.id); };
 
+  /** A phone's way back from a note to the list. */
+  async function toList() {
+    commitTitle();
+    await saver.flush();
+    setDrawer(false);
+    setOverlay(false);
+    closeDoc();
+  }
+
   // ---------------------------------------------------------------- note actions
 
   const active = useMemo(() => (notes || []).filter((n) => !n.trashed), [notes]);
@@ -268,7 +285,7 @@ function Notes({ ctx }) {
     known.set(note.id, note);
     setQuery('');
     setTag(null);
-    setView((v) => (v === 'preview' ? 'split' : v));
+    showText();
     await openNote(note.id, opts);
     return note;
   }
@@ -306,7 +323,7 @@ function Notes({ ctx }) {
     const gone = await col.update(note.id, { trashed: true, trashedAt: Date.now() });
     known.set(note.id, gone);
     if (docRef.current?.id === note.id) {
-      if (next && next.id !== note.id) await openNote(next.id);
+      if (next && next.id !== note.id && !isPhone()) await openNote(next.id);
       else closeDoc();
     }
     ctx.toast(`“${gone.title || 'Untitled note'}” moved to Trash`, { action: 'Undo', onAction: () => restore(gone) });
@@ -344,7 +361,8 @@ function Notes({ ctx }) {
     setTag(name);
     setList('notes');
     setFocusMode(false);
-    if (narrow) setDrawer(true);
+    if (isPhone()) toList();
+    else if (narrow) setDrawer(true);
   }
 
   // ---------------------------------------------------------------- files in and out
@@ -435,6 +453,7 @@ function Notes({ ctx }) {
     if (!notes || booted.current) return;
     booted.current = true;
     if (ctx.args?.path || ctx.args?.id) return openArgs(ctx.args);
+    if (isPhone()) return; // a phone starts on the list
     const last = notes.find((n) => n.id === ctx.prefs.get('last') && !n.trashed);
     const pick = last || sortNotes(notes.filter((n) => !n.trashed), 'edited')[0];
     if (pick && !docRef.current) openNote(pick.id);
@@ -554,6 +573,7 @@ function Notes({ ctx }) {
   const showList = !focusMode && (!narrow || drawer || !doc);
   const shownView = focusMode && view === 'split' ? 'edit' : view; // focus is one column
   const showPanel = !focusMode && !!doc && (medium ? overlay : panel);
+  const detail = !!doc && !(phone && showList); // the open note has the screen (or shares it)
 
   // ---------------------------------------------------------------- menus
 
@@ -601,19 +621,20 @@ function Notes({ ctx }) {
 
   return html`<div ref=${root} tabindex="-1" class=${cls('app', 'notes', narrow && 'notes-narrow', medium && 'notes-medium', stacked && 'notes-stacked', focusMode && 'notes-focus')} onKeyDown=${onKeyDown}>
     ${!focusMode && html`<div class="toolbar notes-top">
-      ${narrow && doc && html`<${IconButton} icon="panel-left" title="Show note list" active=${showList} onClick=${() => setDrawer((d) => !d)} />`}
-      <${Button} icon="plus" variant="primary" title="New note (Ctrl+Alt+N)" onClick=${() => create()}>New note<//>
-      <${IconButton} icon="layout-grid" title="Start from a template" onClick=${templateMenu} />
-      ${narrow ? html`<${IconButton} icon="calendar" title="Open today's daily note" onClick=${daily} />`
-        : html`<${Button} icon="calendar" title="Open today's daily note" onClick=${daily}>Daily note<//>`}
-      <${Sep} />
-      ${narrow ? html`<${IconButton} icon="folder-open" title="From Files" onClick=${filesMenu} />` : html`
-        <${IconButton} icon="upload" title="Import a .md or .txt from Files" onClick=${importNote} />
-        <${IconButton} icon="folder-open" title="Edit a file from Files in place" onClick=${openFromFiles} />`}
+      ${phone && detail ? html`<${Button} key="back" class="notes-back" icon="chevron-left" title="Back to all notes" onClick=${toList}>Notes<//>` : html`
+        ${narrow && !phone && doc && html`<${IconButton} icon="panel-left" title="Show note list" active=${showList} onClick=${() => setDrawer((d) => !d)} />`}
+        <${Button} icon="plus" variant="primary" title="New note (Ctrl+Alt+N)" onClick=${() => create()}>New note<//>
+        <${IconButton} icon="layout-grid" title="Start from a template" onClick=${templateMenu} />
+        ${narrow ? html`<${IconButton} icon="calendar" title="Open today's daily note" onClick=${daily} />`
+          : html`<${Button} icon="calendar" title="Open today's daily note" onClick=${daily}>Daily note<//>`}
+        <${Sep} />
+        ${narrow ? html`<${IconButton} icon="folder-open" title="From Files" onClick=${filesMenu} />` : html`
+          <${IconButton} icon="upload" title="Import a .md or .txt from Files" onClick=${importNote} />
+          <${IconButton} icon="folder-open" title="Edit a file from Files in place" onClick=${openFromFiles} />`}`}
       <${Spacer} />
-      ${doc && html`<${Segmented} options=${narrow ? SMALL_VIEWS : VIEWS} value=${view} onChange=${setView} />`}
-      ${doc && html`<${IconButton} icon="maximize-2" title="Focus mode" onClick=${() => setFocusMode(true)} />`}
-      ${doc && html`<${IconButton} icon="panel-right" title="Outline and links" active=${showPanel} onClick=${() => (medium ? setOverlay((o) => !o) : setPanel((p) => !p))} />`}
+      ${detail && html`<${Segmented} options=${phone ? PHONE_VIEWS : narrow ? SMALL_VIEWS : VIEWS} value=${view} onChange=${setView} />`}
+      ${detail && html`<${IconButton} icon="maximize-2" title="Focus mode" onClick=${() => setFocusMode(true)} />`}
+      ${detail && html`<${IconButton} icon="panel-right" title="Outline and links" active=${showPanel} onClick=${() => (medium ? setOverlay((o) => !o) : setPanel((p) => !p))} />`}
     </div>`}
     <div class="app-row notes-row">
       ${showList && html`<${NoteList} loading=${!notes} items=${visible} total=${trashList ? trashCount : active.length} currentId=${doc?.id}

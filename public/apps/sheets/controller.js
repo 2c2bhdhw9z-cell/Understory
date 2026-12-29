@@ -1,6 +1,7 @@
 // The open workbook: file, selection, editing, clipboard and undo. Components read from it and call it.
 import { Calc, MAX_ROWS, MAX_COLS, cellName, parseName, tidyFormula, shiftFormula } from './formula.js';
 import * as M from './model.js';
+import { isTouch } from '/core/device.js';
 import { template } from './templates.js';
 
 const EXTS = ['.sheet', '.csv'];
@@ -25,7 +26,8 @@ export function createController(ctx, redraw) {
   const area = () => M.rect(S.sel);
   const rawAt = (r, c) => sheet().cells[cellName(r, c)]?.v || '';
   const styleAt = (r, c) => sheet().cells[cellName(r, c)]?.s || {};
-  const focusGrid = () => dom.editor?.focus({ preventScroll: true });
+  // On a touch screen a focused grid would raise the on-screen keyboard, so there this puts the keyboard away.
+  const focusGrid = () => (isTouch() ? dom.editor?.blur() : dom.editor?.focus({ preventScroll: true }));
 
   // ---------------------------------------------------------------- saving
 
@@ -681,7 +683,8 @@ export function createController(ctx, redraw) {
       eat(e);
       if (mod) fillSelection();
       else { commit(); enterMove(e.shiftKey); }
-      focusGrid();
+      // Return on an on-screen keyboard keeps it up, ready for the next cell.
+      if (!isTouch() || e.target !== dom.editor) focusGrid();
     } else if (key === 'Tab') { eat(e); commit(); tabMove(e.shiftKey); focusGrid(); } else if (key === 'F2') {
       eat(e);
       edit.mode = edit.mode === 'enter' ? 'edit' : 'enter';

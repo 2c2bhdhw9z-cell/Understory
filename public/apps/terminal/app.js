@@ -6,6 +6,7 @@ import { createHistory } from './shell/history.js';
 import { createTab, shellPath } from './tab.js';
 import { dirname, tilde } from './shell/paths.js';
 import { stat } from './commands/util.js';
+import { isTouch } from '/core/device.js';
 
 const DEFAULT_ALIASES = { ll: 'ls -l', la: 'ls -a' };
 const SIZE = { min: 10, max: 28, normal: 14 };
@@ -139,6 +140,18 @@ async function createTerminal(ctx) {
   return term;
 }
 
+/** The keys a phone keyboard does not have. Pressing one leaves the keyboard as it was. */
+function Keys({ term }) {
+  const key = (label, name, act) => html`<button type="button" class="btn" aria-label=${name} onPointerDown=${(e) => e.preventDefault()} onClick=${() => act(term.active())}>${label}</button>`;
+  return html`<div class="terminal-keys" role="toolbar" aria-label="Terminal keys">
+    ${key('Tab', 'Tab: complete', (t) => t.complete())}
+    ${key('↑', 'Earlier command', (t) => t.recall(-1))}
+    ${key('↓', 'Later command', (t) => t.recall(1))}
+    ${key('Ctrl+C', 'Ctrl+C: stop', (t) => t.interrupt())}
+    <button type="button" class="btn btn-primary" aria-label="Run command" onPointerDown=${(e) => e.preventDefault()} onClick=${() => term.active().send()}>Send</button>
+  </div>`;
+}
+
 function Terminal({ term }) {
   const [, setTick] = useState(0);
   const host = useRef();
@@ -165,6 +178,7 @@ function Terminal({ term }) {
       <${IconButton} icon="help-circle" title="Help" onClick=${back(() => active.submit('help'))} />
     </div>
     <div class="terminal-body" ref=${host}></div>
+    ${isTouch() && html`<${Keys} term=${term} />`}
   </div>`;
 }
 

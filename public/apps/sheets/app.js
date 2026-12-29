@@ -7,6 +7,7 @@ import { Grid, offsets, HEAD_W } from './grid.js';
 import { CHART_TYPES } from './charts.js';
 import { FORMATS, ROW_H, stats, rect, rectName, sheetRows, toDelimited, newBook, newSheet, writeRows, parseDelimited, detectSeparator, serialize } from './model.js';
 import { parseName, general, FUNCTION_NAMES } from './formula.js';
+import { isTouch, isPhone } from '/core/device.js';
 
 const TEXT_COLORS = [['Default', ''], ['Red', '#e0584f'], ['Orange', '#d9822b'], ['Green', '#3d9a50'], ['Teal', '#2f9c95'], ['Blue', '#3f86cf'], ['Purple', '#8e6fd0'], ['Pink', '#d0608f'], ['Grey', '#85927f']];
 const FILL_COLORS = [['No fill', ''], ['Yellow', '#fdedab'], ['Green', '#cfe6c4'], ['Blue', '#cfe3f5'], ['Pink', '#f6d3e0'], ['Orange', '#fbdcbc'], ['Purple', '#e2d8f4'], ['Grey', '#e3e6df'], ['Red', '#f6c6c1']];
@@ -187,7 +188,7 @@ function Footer({ ctx, ctl }) {
       <${IconButton} icon="plus" title="Add sheet" size=${15} onClick=${ctl.addSheet} />
     </div>
     <div class="sheets-stats" aria-label="Selection summary">
-      ${sum ? html`${sum.nums > 0 && html`<span>Sum <b>${show(sum.sum)}</b></span><span>Average <b>${show(sum.avg)}</b></span>`}<span>Count <b>${sum.count}</b></span>` : html`<span>Select several cells for sum, average and count</span>`}
+      ${sum ? html`${sum.nums > 0 && html`<span>Sum <b>${show(sum.sum)}</b></span><span>Average <b>${show(sum.avg)}</b></span>`}<span>Count <b>${sum.count}</b></span>` : html`<span>${isTouch() ? 'Drag a dot to select more cells' : 'Select several cells for sum, average and count'}</span>`}
     </div>
   </div>`;
 }
@@ -281,6 +282,8 @@ function Sheets({ ctx }) {
       const seen = (dom.scroll?.scrollLeft || 0) + (dom.scroll?.clientWidth || 800) - HEAD_W;
       const beside = x[Math.min(range.c2 + 1, x.length - 1)] + 20;
       const at = beside + 420 <= seen ? { x: beside, y: range.r1 * ROW_H + 4 } : { x: x[range.c1] + 8, y: (range.r2 + 1) * ROW_H + 12 };
+      // A phone has no room beside the data: put it under the range, as wide as the screen.
+      if (isPhone()) return { x: (dom.scroll?.scrollLeft || 0) + 4 + count * 8, y: (range.r2 + 1) * ROW_H + 12 + count * 24, w: (dom.scroll?.clientWidth || 390) - HEAD_W - 12, h: 250 };
       return { x: at.x + count * 24, y: at.y + count * 24 };
     },
     linesMenu: () => {

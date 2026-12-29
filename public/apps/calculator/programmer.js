@@ -2,6 +2,7 @@
 import { html, useState, useEffect, useRef, usePref, Segmented, cls } from '@os/ui';
 import { evaluateInt, showInt, maskOf } from './bits.js';
 import { BACKSPACE } from './glyphs.js';
+import { isTouch } from '/core/device.js';
 
 const BASES = [[16, 'HEX'], [10, 'DEC'], [8, 'OCT'], [2, 'BIN']];
 const OPS = [
@@ -66,7 +67,7 @@ export function Programmer({ ctx }) {
       <${Segmented} value=${String(word)} onChange=${(v) => switchTo(base, Number(v))} options=${['8', '16', '32', '64'].map((w) => ({ value: w, label: w + '-bit' }))} />
       <${Segmented} value=${signed ? 's' : 'u'} onChange=${(v) => switchTo(base, word, v === 's')} options=${[{ value: 's', label: 'Signed' }, { value: 'u', label: 'Unsigned' }]} />
     </div>
-    <input ref=${input} class="calc-input calc-input-prog" type="text" spellcheck="false" autocomplete="off" aria-label="Integer expression" placeholder="0"
+    <input ref=${input} class="calc-input calc-input-prog" type="text" spellcheck="false" autocomplete="off" aria-label="Integer expression" placeholder="0" inputmode=${isTouch() ? 'none' : undefined}
       value=${expr} onInput=${(e) => set(e.target.value)} onPointerDown=${() => setFresh(false)} onKeyDown=${(e) => {
       if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
       else if (e.key === 'Escape') { e.preventDefault(); set(''); }

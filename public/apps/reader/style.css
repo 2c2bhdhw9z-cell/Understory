@@ -84,3 +84,32 @@
   .reader-panel { position: absolute; z-index: 30; top: 0; bottom: 0; left: 0; box-shadow: var(--shadow); }
   .reader-page { padding: 20px 18px 40vh; }
 }
+
+/* ---- phones ---- */
+html.phone .reader-library { padding: 14px 12px; }
+html.phone .reader-library > .row > .grow { flex: 1 0 100%; }
+html.phone .reader-library > .row > .btn { flex: 1 1 auto; justify-content: center; min-height: 40px; }
+html.phone .reader-shelf { grid-template-columns: 1fr; }
+html.phone .reader-book .iconbtn { width: 40px; height: 40px; }
+/* "Library" becomes a back arrow, so the book's title has room. */
+html.phone .reader .toolbar { gap: 0; padding: 4px; }
+html.phone .reader .toolbar > .btn { font-size: 0; width: 40px; height: 40px; padding: 0; justify-content: center; border-color: transparent; background: transparent; }
+html.phone .reader .toolbar > .btn .icon { width: 19px; height: 19px; }
+html.phone .reader-title { padding: 0 4px; }
+html.phone .reader-looks { gap: 8px; padding: 8px; justify-content: center; }
+html.phone .reader-looks .segmented button, html.phone .reader-find .segmented button { min-height: 36px; min-width: 48px; justify-content: center; }
+html.phone .reader-sizes .btn { min-width: 44px; min-height: 40px; justify-content: center; }
+html.phone .reader-find { gap: 4px; padding: 6px 8px; }
+html.phone .reader-find .iconbtn { width: 38px; height: 38px; }
+html.phone .reader-panel { width: min(300px, 86%); }
+html.phone .reader-panel .segmented button { min-height: 36px; }
+html.phone .reader-toc, html.phone .reader-go { min-height: 42px; font-size: 14px; }
+html.phone .reader-mark .iconbtn { width: 40px; height: 40px; }
+/* The text width choice still does something on a narrow screen: it sets the margins. */
+html.phone .reader-w-narrow { padding-left: 34px; padding-right: 34px; }
+html.phone .reader-w-wide { padding-left: 8px; padding-right: 8px; }
+/* Highlight colours sit at the bottom, clear of the system's own selection menu. */
+html.touch .reader-swatch { width: 38px; height: 38px; }
+html.phone .reader-pop { left: 8px !important; right: 8px; top: auto !important; bottom: 40px; justify-content: space-evenly; padding: 8px; }
+html.phone .reader-pop .btn { min-height: 38px; }
+html.phone .reader-panel .btn { min-height: 38px; }

@@ -4,11 +4,13 @@ import { apps } from './apps.js';
 import { contextMenu } from './dialogs.js';
 import { AppIcon, neighbour, useWindows } from './shell-common.js';
 import { CLEARINGS } from './wm.js';
+import { isPhone, isTouch } from './device.js';
 
 /** A scaled, inert picture of what a window currently shows. */
 function snapshot(win, host) {
-  const width = parseFloat(win.el.style.width) || 800;
-  const height = parseFloat(win.el.style.height) || 560;
+  // A phone window fills the screen whatever size the window manager remembers.
+  const width = isPhone() ? innerWidth : parseFloat(win.el.style.width) || 800;
+  const height = isPhone() ? innerHeight - 44 : parseFloat(win.el.style.height) || 560;
   const content = document.createDocumentFragment();
   for (const part of win.el.children) if (!part.classList.contains('resize')) content.append(part.cloneNode(true));
   const originals = win.el.querySelectorAll('input, textarea, select, canvas');
@@ -70,7 +72,8 @@ export function Canopy({ wm, close }) {
   }, [signature]);
 
   const startDrag = (e, win) => {
-    if (e.button !== 0 || e.target.closest('.canopy-close')) return;
+    // On a phone a finger on a card scrolls the list; touch and hold moves the window instead.
+    if (e.button !== 0 || e.target.closest('.canopy-close') || (isPhone() && e.pointerType === 'touch')) return;
     const from = { x: e.clientX, y: e.clientY };
     dragged.current = false;
     const move = (ev) => {
@@ -121,7 +124,7 @@ export function Canopy({ wm, close }) {
     onPointerDown=${(e) => e.target === e.currentTarget && close()}>
     <header class="canopy-intro">
       <h2>Canopy view</h2>
-      <span class="muted small">${windows.length ? 'Click a window to go to it, or drag it into another clearing.' : 'No windows are open. Open an app from the dock and it will appear here.'}</span>
+      <span class="muted small">${!windows.length ? 'No windows are open. Open an app from the dock and it will appear here.' : isTouch() ? 'Tap a window to go to it. Touch and hold to move or close it.' : 'Click a window to go to it, or drag it into another clearing.'}</span>
       <${IconButton} icon="x" title="Close Canopy view (Esc)" onClick=${close} />
     </header>
     <div class="canopy-columns">
@@ -129,7 +132,7 @@ export function Canopy({ wm, close }) {
         const mine = windows.filter((w) => w.clearing === n);
         return html`<section key=${n} class=${cls('canopy-column', n === current && 'current', drag?.over === n && 'over')} data-clearing=${n} aria-label=${`Clearing ${n}`}
           onClick=${(e) => !dragged.current && e.target.matches('.canopy-column, .canopy-cards, .canopy-empty') && goTo(n)}>
-          <button type="button" class="canopy-head" onClick=${() => goTo(n)}><strong>Clearing ${n}</strong><span class="muted small">${n === current ? 'You are here' : `Alt+${n}`}</span></button>
+          <button type="button" class="canopy-head" onClick=${() => goTo(n)}><strong>Clearing ${n}</strong><span class="muted small">${n === current ? 'You are here' : isTouch() ? 'Tap to go there' : `Alt+${n}`}</span></button>
           <div class="canopy-cards">
             ${mine.map((w) => {
               const app = apps.get(w.appId);

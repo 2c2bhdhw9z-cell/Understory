@@ -1,6 +1,7 @@
 // The Overview, Budgets and Accounts pages.
 import { html, useState, useEffect, useRef, Button, IconButton, EmptyState, Segmented, cls, fmt } from '@os/ui';
 import * as M from './model.js';
+import { isTouch } from '/core/device.js';
 import { Donut, MonthBars } from './charts.js';
 
 // Transfers between your own accounts are neither income nor spending.
@@ -124,7 +125,7 @@ export function Budgets({ ctx, txs, budgets, categories, month, cash, budgetCol 
   return html`<div>
     <h3>Monthly budgets: ${M.monthName(month)}</h3>
     ${budgets.length > 0 ? html`<div class="card"><strong>All budgets together</strong><${Bar} spent=${spent} limit=${total} cash=${cash} /></div>`
-      : html`<p class="muted">Type a monthly limit beside a category and press Enter. It applies to every month.</p>`}
+      : html`<p class="muted">Type a monthly limit beside a category${isTouch() ? '; it saves when you tap elsewhere' : ' and press Enter'}. It applies to every month.</p>`}
     <div class="ledger-budgets">${expense.map((c) => {
       const budget = budgets.find((b) => b.category === c.name);
       const s = spentOn(list, c.name);

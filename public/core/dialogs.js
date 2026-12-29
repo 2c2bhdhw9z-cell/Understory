@@ -1,5 +1,6 @@
 import { html, render, useState, useEffect, useRef, Icon, IconButton, cls } from '@os/ui';
 import { fs, paths } from './data.js';
+import { isTouch } from './device.js';
 
 const layer = (name) => {
   let el = document.getElementById(name);
@@ -150,7 +151,8 @@ export function filePicker({ mode = 'open', title, extensions, defaultName = '',
     const nameRef = useRef();
     const load = () => fs.list(dir).then(setItems).catch(() => setDir('/'));
     useEffect(() => { setPicked(''); load(); }, [dir]);
-    useEffect(() => { if (mode === 'save') { nameRef.current.focus(); nameRef.current.select(); } }, []);
+    // A finger can press Save on the suggested name; the keyboard comes up only if it taps the field.
+    useEffect(() => { if (mode === 'save' && !(isTouch() && defaultName)) { nameRef.current.focus(); nameRef.current.select(); } }, []);
     const fits = (f) => f.type === 'dir' || (mode !== 'folder' && (!extensions || extensions.includes(paths.extname(f.name))));
     const accept = async () => {
       if (mode === 'folder') return close(dir);

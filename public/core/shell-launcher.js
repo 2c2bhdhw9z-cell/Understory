@@ -1,6 +1,7 @@
 /** All apps (Alt+A), grouped by category, with type-to-filter and arrow keys. */
-import { html, useState, useLayoutEffect, useRef } from '@os/ui';
+import { html, useState, useLayoutEffect, useRef, IconButton } from '@os/ui';
 import { apps } from './apps.js';
+import { isPhone, isTouch } from './device.js';
 import { contextMenu } from './dialogs.js';
 import { AppIcon, neighbour } from './shell-common.js';
 import { dockPins, saveDock } from './shell-dock.js';
@@ -12,7 +13,7 @@ export function Launcher({ manifests, close }) {
   const [index, setIndex] = useState(0);
   const root = useRef();
   const input = useRef();
-  useLayoutEffect(() => input.current.focus(), []);
+  useLayoutEffect(() => { if (!isPhone()) input.current.focus(); }, []);
 
   const needle = q.trim().toLowerCase();
   const matches = manifests.filter((a) => !a.hidden && (a.name + ' ' + (a.description || '') + ' ' + (a.category || '')).toLowerCase().includes(needle));
@@ -50,7 +51,9 @@ export function Launcher({ manifests, close }) {
 
   const backdrop = (e) => e.target.matches('.launcher, .launcher-groups, .launcher-group, .launcher-grid') && close();
   let i = -1;
-  return html`<div class="launcher" ref=${root} role="dialog" aria-label="All apps" onPointerDown=${backdrop}>
+  // A swipe that scrolls the list must not close it, so a finger closes on a tap, not on touching down.
+  return html`<div class="launcher" ref=${root} role="dialog" aria-label="All apps" onPointerDown=${(e) => !isTouch() && backdrop(e)} onClick=${(e) => isTouch() && backdrop(e)}>
+    ${isPhone() && html`<${IconButton} class="launcher-close" icon="x" title="Close all apps" onClick=${close} />`}
     <input ref=${input} class="input launcher-filter" placeholder="Filter apps…" aria-label="Filter apps" value=${q} onInput=${(e) => { setQ(e.target.value); setIndex(0); }} onKeyDown=${onKey} />
     <div class="launcher-groups">
       ${groups.map(([name, list]) => html`<section key=${name} class="launcher-group" aria-label=${name}>

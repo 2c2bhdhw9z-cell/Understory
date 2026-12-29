@@ -128,6 +128,8 @@ export function createEngine(getSong, onPosition) {
       if (id === 'openhat') state.openHat = choke;
     },
     releaseAll() { for (const off of [...held]) off(); },
+    /** Phones only let sound start from a finger lifting, not from it landing. */
+    unlock() { ensure(); },
 
     /** Applies volume, mute, solo and effect settings at once. */
     update() {

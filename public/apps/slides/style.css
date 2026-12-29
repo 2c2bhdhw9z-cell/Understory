@@ -106,3 +106,69 @@
 .slides-choice:hover,.slides-choice.active{border-color:var(--accent-line)}
 /* Cards hug their 192px previews instead of stretching past them. */
 .slides-cards{grid-template-columns:repeat(auto-fill,210px)}
+
+/* ---- touch: presenting ---- */
+html.touch .sp-main { touch-action: none; }
+/* A finger has no hover to bring the buttons back, so they stay. */
+html.touch .sp.idle .sp-hud { opacity: .8; }
+html.touch .sp.idle .sp-hud button:not(.sp-time) { display: inline-block; }
+html.phone .sp-hud { flex-wrap: wrap; justify-content: center; width: max-content; max-width: calc(100% - 12px); border-radius: 18px; bottom: calc(8px + env(safe-area-inset-bottom)); white-space: normal; }
+html.phone .sp-hud button { min-height: 40px; min-width: 44px; }
+html.phone .sp-mini { width: 144px; height: 81px; }
+html.phone .sp-mini > .sl { transform: scale(.1125); }
+html.phone .sp-grid { gap: 8px; padding: 12px; align-content: safe center; }
+@media (orientation: portrait) {
+  html.phone .sp.with-notes { flex-direction: column; }
+  html.phone .sp-notes { width: auto; height: 46%; flex: none; border-left: 0; border-top: 1px solid #333; padding: 10px 14px; gap: 6px; }
+  html.phone .sp-next { width: 46%; }
+  html.phone .sp-clock { font-size: 22px; }
+  html.phone .sp-notes h4 { margin: 0; }
+}
+
+/* ---- phones: shelf and editor ---- */
+html.phone .slides-scroll { padding: 4px 12px 20px; }
+html.phone .slides-cards { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+html.phone .slides-card { align-items: center; padding: 6px; }
+html.phone .slides-card .slides-mini { width: 144px; height: 81px; }
+html.phone .slides-card .slides-mini > .sl { transform: scale(.1125); }
+html.phone .slides-card > :not(.slides-mini) { align-self: flex-start; }
+html.phone .slides-more { width: 36px; height: 36px; right: 2px; bottom: 2px; }
+html.phone .slides-card-wrap .slides-card > .small { padding-right: 30px; }
+html.phone .slides-shelf .toolbar .btn { min-height: 36px; }
+html.phone .slides-chooser { grid-template-columns: 1fr 1fr; }
+html.phone .slides-chooser .slides-mini { width: 128px; height: 72px; }
+html.phone .slides-chooser .slides-mini > .sl { transform: scale(.1); }
+html.phone .slides-toolbar { flex-wrap: nowrap; gap: 2px; padding: 4px 6px; }
+html.phone .slides-toolbar .slides-name { flex: 1; width: auto; min-width: 0; }
+html.phone .slides-toolbar .spacer { display: none; }
+html.phone .slides-toolbar .btn { min-height: 36px; flex: none; }
+html.phone .slides-under { gap: 6px; padding: 4px 10px; }
+html.phone .slides-under .btn { min-height: 36px; min-width: 40px; justify-content: center; }
+html.phone .slides-under .spacer { flex-basis: 100%; height: 0; }
+html.phone .slides-fields { display: flex; flex-direction: column; gap: 8px; padding: 4px 12px 8px; flex: none; }
+html.phone .slides-fields label { display: flex; flex-direction: column; gap: 3px; font-size: 12px; color: var(--muted); }
+html.phone .slides-fields textarea { resize: vertical; }
+html.phone .slides-notes { flex: none; height: 76px; }
+html.phone .slides-side-actions .iconbtn { width: 38px; height: 38px; }
+@media (orientation: portrait) {
+  /* Slide on top (it stays while the rest scrolls), then the other slides as a strip, then the words. */
+  html.phone .slides-body { flex-direction: column; overflow-y: auto; }
+  html.phone .slides-main { display: contents; }
+  html.phone .slides-canvas { order: 1; flex: none; height: calc(56.25vw + 4px); min-height: 0; position: sticky; top: 0; z-index: 2; background: var(--bg); }
+  html.phone .slides-side { order: 2; flex: none; flex-direction: row; border-right: 0; border-block: 1px solid var(--border); }
+  html.phone .slides-strip { flex: 1; min-width: 0; width: auto; display: flex; gap: 6px; overflow: auto hidden; padding: 4px 6px; }
+  html.phone .slides-thumb { flex: none; flex-direction: column; gap: 0; padding: 0; border: 0; }
+  html.phone .slides-thumb .slides-n { width: auto; text-align: left; }
+  html.phone .slides-side-actions { border-top: 0; align-items: center; padding: 2px; gap: 0; }
+  html.phone .slides-under { order: 3; }
+  html.phone .slides-fields { order: 4; }
+  html.phone .slides-notes { order: 5; }
+  html.phone .slides-roots { order: 6; }
+}
+@media (orientation: landscape) {
+  html.phone .slides-main { overflow-y: auto; }
+  html.phone .slides-canvas { flex: none; height: 100%; }
+}
+/* On its side the slide reaches the bottom edge: the buttons fade so it shows through. */
+@media (orientation: landscape) { html.phone .sp.idle .sp-hud { opacity: .3; } }
+html.phone .slides-stage .sl-pick { font-size: 56px; padding: 40px 56px; } /* drawn small: keep it big enough to tap */

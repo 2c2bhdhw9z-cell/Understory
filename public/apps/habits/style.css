@@ -34,9 +34,9 @@ button.habits-namecell { cursor: pointer; }
 .habits-stat { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 6px 12px; min-width: 96px; }
 .habits-stat strong { font: 600 17px var(--font-display); }
 .habits-heatscroll { overflow-x: auto; padding-bottom: 6px; }
-.habits-heatgrid { display: grid; grid-template-rows: 16px repeat(7, 12px); gap: 2px; width: max-content; }
-.habits-month { font-size: 10px; color: var(--muted); white-space: nowrap; width: 12px; }
-.habits-cell { width: 12px; height: 12px; border: 0; padding: 0; border-radius: 3px; background: var(--surface-3); cursor: pointer; }
+.habits-heatgrid { display: grid; grid-template-rows: 16px repeat(7, var(--cell, 12px)); gap: 2px; width: max-content; }
+.habits-month { font-size: 10px; color: var(--muted); white-space: nowrap; width: var(--cell, 12px); }
+.habits-cell { width: var(--cell, 12px); height: var(--cell, 12px); border: 0; padding: 0; border-radius: 3px; background: var(--surface-3); cursor: pointer; }
 .habits-cell.today { outline: 1px solid var(--text); }
 .habits-cell:disabled { opacity: 0.4; cursor: default; }
 .habits-settings { display: flex; flex-wrap: wrap; gap: 16px; }
@@ -59,7 +59,16 @@ button.habits-namecell { cursor: pointer; }
 }
 .habits-overall { margin-top: 14px; }
 .habits-overall h3 { margin: 0; }
-.habits-heatgrid.plain { grid-template-rows: repeat(7, 12px); margin-top: 8px; }
+.habits-heatgrid.plain { grid-template-rows: repeat(7, var(--cell, 12px)); margin-top: 8px; }
+html.touch .habits-heatgrid { --cell: 26px; gap: 3px; }
+html.touch .habits-tick { width: 40px; height: 40px; }
+html.touch .habits-namecell { min-height: 40px; }
+html.touch .habits :is(.btn, .input, .segmented button) { min-height: 36px; }
+html.touch .habits .iconbtn { width: 38px; height: 38px; }
+html.touch .habits-swatch { width: 34px; height: 34px; }
+html.phone .habits-main { padding: 10px 8px 20px; }
+html.phone .habits-row { padding: 6px; }
+html.phone .habits-days { gap: 3px; }
 /* Narrow: the name box gives way so the whole toolbar stays on one row. */
 @container (max-width: 700px) {
   .habits-add { flex: 1 1 190px; max-width: none; min-width: 0; }
@@ -68,3 +77,9 @@ button.habits-namecell { cursor: pointer; }
 }
 /* Below the week bar the empty state follows the content instead of overflowing it. */
 .habits-main > * + .empty { height: auto; padding-top: 64px; }
+/* Phone: name, streak and week count share a line; the add box has a line to itself. */
+html.phone .habits-row:not(.habits-header) { grid-template-columns: 1fr auto auto; }
+html.phone .habits-row:not(.habits-header) .habits-days { grid-column: 1 / -1; grid-row: 2; }
+html.phone .habits-row .habits-num[data-stat='streak'] { grid-column: 2; grid-row: 1; }
+html.phone .habits-row .habits-num[data-stat='week'] { grid-column: 3; grid-row: 1; text-align: right; }
+html.phone .habits-add { flex-basis: 100%; }

@@ -1,5 +1,6 @@
 // Full-screen presentation. Plain DOM above everything else; while it runs no key reaches the desktop.
 import { bus } from '/core/bus.js';
+import { isTouch } from '/core/device.js';
 import { slideHTML, ensureSlideCss } from './view.js';
 
 const h = (tag, props = {}, ...children) => {
@@ -42,7 +43,7 @@ export function present({ deck, start = 0, image, onExit }) {
     btn('Notes', 'Speaker notes (N)', () => toggleNotes()), btn('Overview', 'All slides (G)', () => toggleGrid()),
     btn('Firefly', 'Firefly pointer (L)', () => toggleFly()), btn('Exit', 'Stop presenting (Esc)', () => exit()));
   const fly = h('div', { className: 'sp-fly' });
-  const end = h('div', { className: 'sp-end', textContent: 'End of the presentation. Press → or click to leave.' });
+  const end = h('div', { className: 'sp-end', textContent: isTouch() ? 'End of the presentation. Tap to leave.' : 'End of the presentation. Press → or click to leave.' });
   const dark = h('div', { className: 'sp-dark' });
   const main = h('div', { className: 'sp-main' }, stage, end, dark, fly, hud);
   const noteText = h('div', { className: 'sp-note-text' });
@@ -188,8 +189,33 @@ export function present({ deck, start = 0, image, onExit }) {
     onExit?.(list[at].index);
   }
 
-  main.addEventListener('click', (e) => { if (!e.target.closest('.sp-hud') && grid.hidden) next(); });
-  main.addEventListener('contextmenu', (e) => { e.preventDefault(); prev(); });
+  // A finger: tap to go on, tap the left edge to go back, or swipe either way. Handled when the finger
+  // lifts, because browsers drop the click of a tap that follows a swipe closely.
+  let touched = null;
+  let byFinger = false;
+  main.addEventListener('pointerdown', (e) => {
+    byFinger = e.pointerType === 'touch';
+    touched = byFinger && !e.target.closest('.sp-hud') ? { x: e.clientX, y: e.clientY, at: Date.now() } : null;
+  });
+  main.addEventListener('pointerup', (e) => {
+    const from = touched;
+    touched = null;
+    if (!from || !grid.hidden) return;
+    const dx = e.clientX - from.x;
+    const dy = e.clientY - from.y;
+    let back;
+    if (Math.hypot(dx, dy) <= 10) {
+      if (Date.now() - from.at > 450) return; // a hold: the context menu event goes back
+      back = e.clientX - main.getBoundingClientRect().left < main.clientWidth * 0.3;
+    } else if (fly.hidden && Math.abs(dx) >= 40 && Math.abs(dx) > Math.abs(dy)) back = dx > 0;
+    else return; // dragging the firefly about
+    if (back) prev();
+    else if (ended) setTimeout(exit, 350); // after the tap's click, or it would land on the editor
+    else next();
+  });
+  main.addEventListener('click', (e) => { if (!byFinger && !e.target.closest('.sp-hud') && grid.hidden) next(); });
+  main.addEventListener('contextmenu', (e) => { e.preventDefault(); if (!isTouch() || fly.hidden) prev(); });
+  main.addEventListener('pointerdown', (e) => { if (e.pointerType === 'touch') onMove(e); });
   main.addEventListener('pointermove', onMove);
   addEventListener('keydown', onKey, true);
   addEventListener('resize', fit);
