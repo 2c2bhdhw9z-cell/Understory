@@ -17,3 +17,4 @@
 - Move to folder: right-click a thumbnail (or open Info) and pick "Move to folder", choose a folder and press Choose.
 - Thumbnail size: press S, M or L at the top to change how large the thumbnails are.
 - Viewer menu: right-click an open picture for favourite, slideshow, Edit in Sketch, Rename, Move to folder and Move to Trash.
+- Link a picture (Roots): open Info, press "+ Link", search for a note, task or file and pick it; its chip opens it, and the x removes the link.

@@ -1,5 +1,6 @@
 // One picture at a time: zoom and pan, turn and flip, adjust, crop, slideshow, info.
 import { html, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, Icon, cls, fmt } from '@os/ui';
+import { Roots, fileRef } from '/core/roots.js';
 import { ADJUST, NO_EDIT, isEdited, turned, rotate, flip, renderEdit } from './edit.js';
 
 const RATIOS = [['Free', 0], ['Square', 1], ['4:3', 4 / 3], ['16:9', 16 / 9]];
@@ -350,6 +351,7 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
         </dl>
         <${Button} small icon="pencil" onClick=${() => onRename(item)}>Rename<//>
         <${Button} small icon="folder" onClick=${() => onMove(item)}>Move to folder<//>
+        <${Roots} key=${item.id} ctx=${ctx} item=${fileRef(item)} />
       </div>`}
     </div>
   </div>`;
