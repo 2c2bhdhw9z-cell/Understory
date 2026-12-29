@@ -40,6 +40,7 @@ export async function startShell(root) {
   const lock = async () => {
     if (locked) return;
     locked = true;
+    const typingIn = document.activeElement;
     sound('lock');
     bus.emit('shell:close');
     desktop.classList.add('hidden');
@@ -53,6 +54,8 @@ export async function startShell(root) {
         document.body.classList.remove('locked');
         bus.emit('unlocked');
         if (wm.top()) wm.focus(wm.top());
+        // Alt+L while typing: the keyboard returns to that very field.
+        if (wm.top()?.el.contains(typingIn)) typingIn.focus({ preventScroll: true });
       },
     });
   };
