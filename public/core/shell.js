@@ -37,18 +37,24 @@ export async function startShell(root) {
   connectEvents();
 
   let locked = false;
+  /** Takes the desktop off the screen, including what hiding it does not reach. */
+  const conceal = () => {
+    bus.emit('shell:close');
+    desktop.classList.add('hidden');
+    document.body.classList.add('locked'); // dialogs, menus and toasts live outside the desktop
+    // So do a full-screen or floating video, and the system's media controls.
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+    if (navigator.mediaSession) navigator.mediaSession.metadata = null;
+  };
+  // Unsaved text can hold a reload up with a "leave page?" prompt, so the desktop goes first.
+  const leave = () => { conceal(); location.reload(); };
   const lock = async () => {
     if (locked) return;
     locked = true;
     const typingIn = document.activeElement;
     sound('lock');
-    bus.emit('shell:close');
-    desktop.classList.add('hidden');
-    document.body.classList.add('locked'); // dialogs and menus must not show over the lock screen
-    // Hiding the desktop does not reach these: a full-screen or floating video, and the system's media controls.
-    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
-    if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
-    if (navigator.mediaSession) navigator.mediaSession.metadata = null;
+    conceal();
     await shellPrefs.flush();
     await api.post('/api/auth/lock').catch(() => {});
     showLock(root, session.user, {
@@ -64,7 +70,7 @@ export async function startShell(root) {
     });
   };
   const logout = async () => {
-    desktop.classList.add('hidden');
+    conceal();
     await shellPrefs.flush();
     await api.post('/api/auth/logout').catch(() => {});
     location.reload();
@@ -77,8 +83,8 @@ export async function startShell(root) {
   });
   bus.on('auth:locked', lock);
   bus.on('session-locked', lock);
-  bus.on('session-ended', () => location.reload());
-  bus.on('auth:required', () => location.reload());
+  bus.on('session-ended', leave);
+  bus.on('auth:required', leave);
   bus.on('shell:lock', lock);
   bus.on('shell:logout', logout);
   bus.on('notify', (ev) => {

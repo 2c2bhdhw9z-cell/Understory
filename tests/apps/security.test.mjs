@@ -404,6 +404,18 @@ async function browserTests() {
     await until(() => streams === 2, 'the stream is opened again');
     await second.close();
 
+    // A tab whose reload is held up by a "leave page?" prompt (unsaved text) must still drop the desktop.
+    const held = await os.newPage({ context: page.context() });
+    await held.goto(os.base);
+    await held.locator('.dock').waitFor();
+    await held.locator('.wallpaper').click({ position: { x: 5, y: 300 }, force: true });
+    await held.evaluate(async () => {
+      addEventListener('beforeunload', (e) => e.preventDefault());
+      (await import('/core/dialogs.js')).toast('ADA-SECRET-7781 held', { duration: 60_000 });
+    });
+    let prompted = false;
+    held.on('dialog', (d) => { prompted = true; d.dismiss().catch(() => {}); }); // every time, or Playwright accepts the next one
+
     // Someone else signs in from the old tab: Ada's desktop goes away instead of carrying on as them.
     await stale.getByRole('button', { name: 'Create an account' }).click();
     await stale.getByLabel('Username').fill('eve');
@@ -411,6 +423,11 @@ async function browserTests() {
     await stale.getByRole('button', { name: 'Create account', exact: true }).click();
     await stale.locator('.dock').waitFor();
     await until(async () => !(await page.content()).includes(SECRET), 'the first tab drops Ada');
+    await until(() => prompted, 'the held tab asks before leaving');
+    await sleep(500);
+    assert.equal(await held.locator('.desktop').isVisible(), false, 'held tab still shows the desktop');
+    assert.ok(!(await held.locator('body').innerText()).includes(SECRET), 'held tab still shows a message');
+    await held.close();
     assert.equal((await os.api('GET', '/api/db/notes', undefined, stale)).data.length, 0, 'eve has no notes');
 
     // The shared demo refuses to be renamed, re-passworded or deleted, and lists only the visitor's own session.
