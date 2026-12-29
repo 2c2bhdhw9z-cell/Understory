@@ -8,3 +8,22 @@
 - Copy and paste: press Ctrl+C on a formula, click another cell and press Ctrl+V; relative references move with it.
 - Fill handle: select a cell holding "Item 1" and drag the small square at its corner down to get Item 2, Item 3 and so on.
 - Selection totals: drag across numbers and read Sum, Average and Count at the bottom right.
+- Select ranges: drag across cells or Shift+click or Shift+arrows; click a column letter, row number or the top-left corner to select all of it.
+- Cut and move: select cells, press Ctrl+X, click elsewhere, press Ctrl+V; formulas that used them follow to the new place.
+- Fill a range at once: Shift+arrows to select cells, type =B1*2 and press Ctrl+Enter.
+- Undo and redo: press Ctrl+Z / Ctrl+Y or the two curved arrows in the toolbar.
+- Spreadsheet functions: SUM, AVERAGE, MIN, MAX, COUNT, COUNTA, IF, ROUND, ABS, SQRT, MEDIAN, CONCAT, LEN, UPPER, LOWER, AND, OR, NOT, SUMIF, COUNTIF, VLOOKUP, TODAY and more; start typing =av to see name suggestions.
+- Clear error messages: type =1/0, =nope(2) or a formula that uses its own cell to get #DIV/0!, #NAME? or #CIRC!.
+- Sheet tabs: press + at the bottom to add a sheet, double-click a tab to rename it, right-click to duplicate or delete; use =Budget!B2 to read another sheet.
+- Insert and delete rows or columns: right-click a row number or column letter (or "Rows & columns"); formulas adjust.
+- Column width: drag the edge of a column letter, or double-click that edge to fit the contents.
+- Bold, italic, alignment and colours: select cells and use B, I, the three align buttons, "Text colour" and "Fill colour".
+- Number formats: choose Dollar, Euro, Percent, Date and so on in the format list, then use .0- and .0+ for decimal places.
+- Sort by column: click any cell in a table and press the "Sort A to Z" or "Sort Z to A" button; headings and totals stay put.
+- Charts: select labels and numbers, press Chart and pick Bar, Line or Pie; the chart redraws as cells change, can be dragged, resized, renamed and is saved in the file.
+- Find and replace: press Ctrl+F, type a word, step through matches with Enter, or fill "Replace with" and press "Replace all".
+- Templates: press "Budget" or "Gradebook" on the Sheets start screen (or in File) to get a working table with formulas and a chart.
+- CSV files: open a .csv from Files and edit it in place; File offers import from this computer, download as CSV and export to your files.
+- Paste from other programs: copy a table anywhere, click a cell and press Ctrl+V to get one cell per value.
+- Save as and Open: File, "Save as…" makes a copy under a new name; File, "Open…" picks any .sheet or .csv.
+- Keeps your work: reload the page or close the window while typing, then open the file again and the text is there.

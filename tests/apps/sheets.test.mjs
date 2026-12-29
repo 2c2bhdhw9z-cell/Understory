@@ -258,3 +258,78 @@ await withOS(async (os) => {
   await os.shot('sheets-grades-light');
   console.log('PASS files and charts');
 });
+
+await withOS(async (os) => {
+  await os.register('ada');
+  let win = await os.open('sheets');
+  await win.getByRole('button', { name: /^Blank workbook/ }).click();
+  await win.locator('.sheets-cells').waitFor();
+  await sleep(250);
+  // Slow typing: an autosave in the middle never disturbs the entry.
+  await click(os, win, 'A1'); await type(os, 'one'); await press(os, 'Enter');
+  await type(os, 'slow'); await sleep(2500); await type(os, ' typing'); await press(os, 'Enter');
+  await shows(win, 'A2', 'slow typing');
+  // Numbers, arrows as formula pointers, Ctrl+Enter, cut and paste.
+  await click(os, win, 'B1'); await type(os, '10'); await press(os, 'Enter'); await type(os, '20'); await press(os, 'Enter'); await type(os, '30'); await press(os, 'Enter');
+  await type(os, '=SUM('); await press(os, 'ArrowUp'); await press(os, 'Shift+ArrowUp'); await press(os, 'Shift+ArrowUp'); await press(os, 'Enter');
+  await shows(win, 'B4', '60');
+  await click(os, win, 'B4'); assert.equal(await bar(win).inputValue(), '=SUM(B1:B3)');
+  await click(os, win, 'C1'); await press(os, 'Shift+ArrowDown'); await press(os, 'Shift+ArrowDown'); await type(os, '=B1*2'); await press(os, 'Control+Enter');
+  await shows(win, 'C3', '60');
+  await drag(os, win, 'B1', 'B3'); await press(os, 'Control+x'); await click(os, win, 'E1'); await press(os, 'Control+v');
+  await shows(win, 'E3', '30'); await shows(win, 'B1', '');
+  await click(os, win, 'B4'); assert.equal(await bar(win).inputValue(), '=SUM(E1:E3)');
+  await click(os, win, 'C2'); assert.equal(await bar(win).inputValue(), '=E2*2');
+  await press(os, 'Control+z'); await shows(win, 'B2', '20');
+  // Inserting inside a summed range widens it; deleting a referenced row says #REF!.
+  await header(win, 'rowheader', 'Row 2').click({ button: 'right' }); await menu(os, 'Insert row above');
+  await click(os, win, 'B5'); assert.equal(await bar(win).inputValue(), '=SUM(B1:B4)');
+  await click(os, win, 'D1'); await type(os, '=B3'); await press(os, 'Enter');
+  await header(win, 'rowheader', 'Row 3').click({ button: 'right' }); await menu(os, 'Delete row');
+  await shows(win, 'D1', '#REF!');
+  // Shift+click selects a range, Delete empties it, undo brings it back.
+  await click(os, win, 'B1'); await os.page.keyboard.down('Shift'); await click(os, win, 'C3'); await os.page.keyboard.up('Shift');
+  assert.equal(await win.getByRole('textbox', { name: 'Name box' }).inputValue(), 'B1:C3');
+  await press(os, 'Delete'); await shows(win, 'C1', ''); await press(os, 'Control+z'); await shows(win, 'C1', '20');
+  // Formula bar editing and cancel.
+  await click(os, win, 'A1'); await bar(win).click(); await press(os, 'End'); await type(os, ' more'); await press(os, 'Enter'); await shows(win, 'A1', 'one more');
+  await click(os, win, 'A1'); await bar(win).fill('junk'); await press(os, 'Escape'); await shows(win, 'A1', 'one more');
+  // Right-click copy and paste.
+  await click(os, win, 'A1', { button: 'right' }); await menu(os, 'Copy');
+  await click(os, win, 'A7', { button: 'right' }); await menu(os, 'Paste');
+  await shows(win, 'A7', 'one more');
+  // Double-click the column edge fits the column; Ctrl+arrow jumps along data.
+  await click(os, win, 'A8'); await type(os, 'a rather long description of something'); await press(os, 'Enter');
+  const grip = await header(win, 'columnheader', 'Column A').locator('.sheets-resize').boundingBox();
+  await os.page.mouse.dblclick(grip.x + 4, grip.y + 8);
+  await until(async () => (await header(win, 'columnheader', 'Column A').boundingBox()).width > 200, 'fitted column');
+  await click(os, win, 'A1'); await press(os, 'Control+ArrowDown');
+  assert.equal(await win.getByRole('textbox', { name: 'Name box' }).inputValue(), 'A7');
+  // Name box jumps far away; typing there works and the grid grows.
+  await win.getByRole('textbox', { name: 'Name box' }).fill('AD200'); await win.getByRole('textbox', { name: 'Name box' }).press('Enter');
+  await sleep(150); await type(os, 'far'); await press(os, 'Enter'); await shows(win, 'AD200', 'far');
+  await press(os, 'Control+Home'); await shows(win, 'A1', 'one more');
+  // Replace all
+  await press(os, 'Control+f'); await win.getByLabel('Find', { exact: true }).fill('one'); await win.getByLabel('Replace with').fill('two');
+  await win.getByRole('button', { name: 'Replace all' }).click(); await shows(win, 'A7', 'two more');
+  await win.getByRole('button', { name: 'Close find' }).click();
+  // Closing the window while typing keeps the text.
+  await click(os, win, 'C9'); await type(os, 'kept on close');
+  await win.locator('.win-controls [data-act="close"]').click();
+  await win.waitFor({ state: 'detached' });
+  win = await os.open('sheets', { path: '/Documents/Untitled.sheet' });
+  await win.locator('.sheets-cells').waitFor();
+  await shows(win, 'C9', 'kept on close');
+  // A narrow window stays usable.
+  await win.evaluate((el) => { el.style.width = '520px'; el.style.height = '520px'; });
+  await sleep(400);
+  await drag(os, win, 'B1', 'B3');
+  await os.shot('sheets-narrow');
+  await light(os);
+  win = os.page.locator('.window[data-app="sheets"]');
+  await win.locator('.sheets-cells').waitFor();
+  await win.getByRole('button', { name: 'File', exact: true }).click(); await menu(os, 'Close workbook');
+  await sleep(700);
+  await os.shot('sheets-start-light');
+  console.log('PASS editing');
+});

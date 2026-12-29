@@ -63,7 +63,7 @@ function gradebook() {
     return c === 6 && r <= students.length ? { al: 'right' } : null;
   });
   sheet.cols = { 0: 150 };
-  sheet.charts = [{ id: 'grades1', type: 'bar', title: 'Scores by student', range: { r1: 0, c1: 0, r2: last - 1, c2: 4 }, x: 20, y: 344, w: 560, h: 260 }];
+  sheet.charts = [{ id: 'grades1', type: 'bar', title: 'Scores by student', range: { r1: 0, c1: 0, r2: last - 1, c2: 4 }, x: 20, y: 318, w: 560, h: 208 }];
   return { name: 'Gradebook', book: newBook([sheet]) };
 }
 

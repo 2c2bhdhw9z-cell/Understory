@@ -56,7 +56,9 @@ export function createController(ctx, redraw) {
   function apply(book) {
     if (!book || book === S.book) return;
     S.undo.push({ book: S.book, sel: { ...S.sel } });
-    if (S.undo.length > 200) S.undo.shift();
+    // Each step holds the sheet's cell table, so very large sheets keep fewer of them.
+    const size = Object.keys(sheet().cells).length;
+    while (S.undo.length > Math.max(20, Math.min(200, Math.floor(600000 / (size + 1))))) S.undo.shift();
     S.redo = [];
     setBook(book);
   }
@@ -82,7 +84,8 @@ export function createController(ctx, redraw) {
     ctx.setTitle(file.name);
     ctx.remember({ path: file.path });
     redraw();
-    setTimeout(focusGrid, 30);
+    // A window restored in the background must not take the keyboard from the one being used.
+    setTimeout(() => { if (ctx.window.isFocused()) focusGrid(); }, 30);
   }
 
   async function load(path) {
@@ -287,6 +290,7 @@ export function createController(ctx, redraw) {
   function startEdit(mode, draft, caretAtEnd = true) {
     if (!S.book) return;
     const { r, c } = S.sel;
+    S.chart = null;
     S.edit = { sheet: S.book.active, r, c, mode, draft: draft ?? rawAt(r, c), point: null, input: dom.editor };
     if (caretAtEnd && mode === 'edit') dom.wantCaret = { el: dom.editor, at: S.edit.draft.length };
     reveal();
