@@ -16,4 +16,4 @@ else
   git commit -q -m "$msg" -- "$@"
   git log --oneline -1
 fi
-git push -q origin HEAD:main 2>&1 | grep -v '^remote:' || true
+git push -q -u origin "HEAD:$(git branch --show-current)" 2>&1 | grep -v '^remote:' || true
