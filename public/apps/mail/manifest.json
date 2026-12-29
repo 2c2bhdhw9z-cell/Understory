@@ -1,0 +1,9 @@
+{
+  "name": "Mail",
+  "description": "Letters between accounts, with attachments",
+  "category": "Connect",
+  "order": 1,
+  "icon": "icon.svg",
+  "window": { "width": 1040, "height": 660, "minWidth": 420, "minHeight": 360 },
+  "single": true
+}

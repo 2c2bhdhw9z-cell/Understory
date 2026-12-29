@@ -1,0 +1,12 @@
+## Mail
+- Welcome letter and unread count: register a new account, open Mail; one unread welcome letter is in the Inbox and the sidebar and window title show the count.
+- Compose with recipient suggestions: press Compose, type part of a username in To, press Enter or click the suggestion, repeat for more people, then fill Subject and Message and press Send (or Ctrl+Enter).
+- Markdown letters with preview: type **bold** in Message and press Preview.
+- Drafts save themselves: type a letter, reload the page, open Drafts and click it to continue.
+- Send files: press "Attach from Files", pick a file; the recipient presses "Save to Files" and chooses a folder, or the download button.
+- Reply, Reply all, Forward: open a letter and use the buttons above it; replies quote the text and Forward keeps the attachments.
+- Notification on arrival: close Mail on the other account and send to it; a "New mail from" notification appears and its Open button shows the letter.
+- Star, read and unread: click the star in the list, use "Mark as unread" above a letter or "Mark all read" in the toolbar.
+- Archive and Trash: use the archive or trash button (Undo appears), "Move back" to restore, "Delete forever" or "Empty trash" in Trash.
+- Mail search: type in "Search mail" to search people, subjects, text and attachment names across folders.
+- List keys and menu: arrow keys move between letters, Delete moves one to Trash, right-click a letter for a menu.
