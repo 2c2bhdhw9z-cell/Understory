@@ -11,3 +11,5 @@
 - Delete with Undo: press "Delete" in the details or right-click menu, then "Undo".
 - Daily reminder: set "Reminder time" in the details; a server reminder follows the habit and skips a day already ticked.
 - Search from anywhere: press Ctrl+K, type a habit's name and press Enter to open its details.
+- All-habits overview: with no habit open, a 26-week grid under the week shows how much got done each day; click a square to jump to that week.
+- Export history: press "Export CSV" to download every ticked day.

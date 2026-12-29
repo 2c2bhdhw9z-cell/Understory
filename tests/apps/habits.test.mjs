@@ -1,4 +1,5 @@
 // Habits, clicked through like a person would. Shots: tests/shots/habits-*.png
+import { readFileSync } from 'node:fs';
 import { withOS, assert, until, sleep } from '../harness.mjs';
 import { addDays, iso, dayStreak, bestDayStreak, weekStreak, bestWeekStreak, completion, weekStart, nextReminder } from '../../public/apps/habits/model.js';
 
@@ -112,6 +113,18 @@ await withOS(async (os) => {
   await win.waitFor();
   await until(async () => (await stat('Read 20 pages', 'streak')) === `${run} d`, 'streak after reload');
   await os.shot('habits-main');
+
+  step('all-habits overview jumps to a week; CSV export');
+  await win.locator('.habits-overall').waitFor();
+  await win.getByRole('button', { name: `Week of ${addDays(today, -21)}, 0 of 2`, exact: true }).click();
+  await win.getByText('Week of', { exact: true }).waitFor();
+  await win.getByRole('button', { name: 'Back to this week' }).click();
+  const download = page.waitForEvent('download');
+  await win.getByRole('button', { name: 'Export CSV' }).click();
+  const csv = readFileSync(await (await download).path(), 'utf8').trim().split('\r\n');
+  assert.equal(csv[0], 'date,habit');
+  assert.equal(csv.length, 1 + run + 1);
+  await os.shot('habits-overall');
 
   step('light theme and narrow window');
   await os.api('PATCH', '/api/settings', { theme: 'light' });

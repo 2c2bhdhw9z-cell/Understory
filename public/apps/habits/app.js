@@ -1,6 +1,6 @@
 // Habits: a week grid for one-click ticks, streaks, completion, a year heatmap and daily reminders.
 import {
-  html, render, useState, useEffect, useRef, useCollection, useAutosave, Button, IconButton, Icon, EmptyState, Segmented, SaveState, cls,
+  html, render, useState, useEffect, useRef, useCollection, useAutosave, Button, IconButton, Icon, EmptyState, Segmented, SaveState, cls, downloadBlob,
 } from '@os/ui';
 import { Roots, docRef } from '/core/roots.js';
 import * as M from './model.js';
@@ -54,6 +54,25 @@ function Heatmap({ habit, days, year, setYear, today, toggle }) {
       })}
     </div></div>
   </div>`;
+}
+
+/** Half a year of all active habits at once: the darker the square, the more of them were ticked. */
+function Overall({ habits, daysOf, today, openWeek }) {
+  const start = M.addDays(M.weekStart(today), -25 * 7);
+  const days = Array.from({ length: 26 * 7 }, (_, i) => M.addDays(start, i));
+  const countOn = (d) => habits.filter((h) => daysOf(h)[d]).length;
+  const all = days.filter((d) => d <= today && countOn(d) === habits.length).length;
+  return html`<section class="habits-overall card" aria-label="All habits">
+    <div class="row wrap"><h3 class="grow">All habits, last 26 weeks</h3><span class="muted small">${all} ${all === 1 ? 'day' : 'days'} with everything done. Click a square to see that week.</span></div>
+    <div class="habits-heatscroll"><div class="habits-heatgrid plain" style="grid-template-columns:repeat(26,12px)">
+      ${days.map((d, i) => {
+        const n = countOn(d);
+        return html`<button type="button" key=${d} class=${cls('habits-cell', d === today && 'today')} disabled=${d > today} aria-label=${`Week of ${d}, ${n} of ${habits.length}`}
+          title=${`${fmtDay(d, { day: 'numeric', month: 'short' })}: ${n} of ${habits.length}`} onClick=${() => openWeek(d)}
+          style=${`grid-column:${Math.floor(i / 7) + 1};grid-row:${(i % 7) + 1};${n ? `background:color-mix(in srgb, var(--accent) ${Math.round(30 + (70 * n) / habits.length)}%, var(--surface-3))` : ''}`}></button>`;
+      })}
+    </div></div>
+  </section>`;
 }
 
 function Detail({ ctx, col, habit, days, today, saver, toggle, actions, index, count }) {
@@ -188,6 +207,13 @@ function Habits({ ctx }) {
     { label: 'Delete', icon: 'trash-2', danger: true, onClick: () => remove(h.id) },
   ]);
 
+  const exportCSV = () => {
+    if (!all.length) return ctx.toast('There are no habits to export yet.');
+    const cell = (v) => (/[",\n]|^[=+\-@]/.test(v) ? `"${(/^[=+\-@]/.test(v) ? "'" : '') + v.replace(/"/g, '""')}"` : v);
+    const lines = all.flatMap((h) => Object.keys(daysOf(h)).map((d) => [d, h.name || 'Unnamed'])).sort((a, b) => a[0].localeCompare(b[0]) || a[1].localeCompare(b[1]));
+    downloadBlob('habits.csv', ['date,habit', ...lines.map(([d, n]) => `${d},${cell(n)}`)].join('\r\n') + '\r\n', 'text/csv');
+  };
+  const openWeek = (d) => setWeekOffset(Math.round(M.diffDays(M.weekStart(today), M.weekStart(d)) / 7));
   const doneToday = habits.filter((h) => daysOf(h)[today]).length;
   const range = `${fmtDay(week[0], { day: 'numeric', month: 'short' })} to ${fmtDay(week[6], { day: 'numeric', month: 'short', year: 'numeric' })}`;
 
@@ -198,6 +224,7 @@ function Habits({ ctx }) {
         <${Button} icon="plus" variant="primary" onClick=${add}>Add<//>
       </form>
       <div class="spacer"></div>
+      <${Button} icon="download" variant="ghost" onClick=${exportCSV}>Export CSV<//>
       <${Segmented} options=${[{ value: false, label: 'Active' }, { value: true, label: `Archived (${all.filter((h) => h.archived).length})` }]} value=${showArchived} onChange=${(v) => { setShowArchived(v); select(null); }} />
     </div>
     <div class="app-main habits-main">
@@ -243,6 +270,7 @@ function Habits({ ctx }) {
       ${docs && !habits.length && (showArchived
         ? html`<${EmptyState} icon="archive" title="Nothing archived" hint="Archived habits keep their history and wait here." />`
         : html`<${EmptyState} icon="sprout" title="No habits yet" hint="Name something you want to do regularly and press Add." />`)}
+      ${!current && !showArchived && habits.length > 0 && html`<${Overall} habits=${habits} daysOf=${daysOf} today=${today} openWeek=${openWeek} />`}
       ${current && html`<${Detail} key=${current.id} ctx=${ctx} col=${col} habit=${current} days=${daysOf(current)} today=${today} saver=${saver} toggle=${toggle}
         index=${habits.findIndex((h) => h.id === current.id)} count=${habits.length} actions=${{ select, move, archive, remove }} />`}
     </div>
