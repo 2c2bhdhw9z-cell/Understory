@@ -220,6 +220,12 @@ function TextEditor({ ctx, file }) {
   }, 700);
   useEffect(() => { ctx.fs.readText(file.path).then(setText).catch((e) => ctx.toast(e.message)); }, []);
   useEffect(() => { if (text !== null) ref.current?.focus(); }, [text === null]);
+  // Large files are too big to send while the page closes: ask before leaving with unsaved text.
+  useEffect(() => {
+    const warn = (e) => { if (saver.dirty && new Blob([ref.current?.value || '']).size > 55_000) { saver.flush(); e.preventDefault(); } };
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
+  }, []);
   if (text === null) return html`<p class="muted pad">Loading…</p>`;
   return html`<textarea ref=${ref} class="input files-editor" aria-label="File content" spellcheck=${false} value=${text}
       onInput=${(e) => { setText(e.target.value); saver.queue(e.target.value); }}></textarea>
