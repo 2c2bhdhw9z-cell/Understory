@@ -30,7 +30,8 @@
 /* ---- main column ---- */
 .tasks-main { flex: 1; min-width: 0; min-height: 0; display: flex; flex-direction: column; background: var(--surface); position: relative; }
 .tasks-top { gap: 6px; }
-.tasks:not(.tasks-boardmode) .tasks-top { flex-wrap: nowrap; overflow: hidden; }
+/* One steady row where it surely fits, so the list does not jump while the pane opens. */
+.tasks-top:not(.wraps) { flex-wrap: nowrap; overflow: hidden; }
 .tasks-top .title { max-width: 180px; flex: 0 1 auto; min-width: 0; }
 .tasks-top .search { flex: 0 1 190px; min-width: 90px; }
 .tasks-sort { font-weight: 500; color: var(--text-2); }

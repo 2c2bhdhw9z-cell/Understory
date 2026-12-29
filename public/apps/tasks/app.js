@@ -680,7 +680,7 @@ function Tasks({ ctx }) {
       ${(!narrow || drawer) && sidebar}
       ${narrow && drawer && html`<div class="tasks-shade" onClick=${() => setDrawer(false)}></div>`}
       <div class="tasks-main" ref=${mainRef}>
-        <div class="toolbar tasks-top">
+        <div class=${cls('toolbar', 'tasks-top', (narrow || tag || columns) && 'wraps')}>
           ${narrow && html`<${IconButton} icon="panel-left" title="Views and lists" active=${drawer} onClick=${() => setDrawer((d) => !d)} />`}
           <h2 class="title ellipsis">${query ? 'Search' : viewName}</h2>
           ${tag && html`<button type="button" class="chip tasks-filterchip" title="Stop filtering by this tag" onClick=${() => setTag(null)}>#${tag} ×</button>`}
