@@ -364,7 +364,7 @@ function Calendar({ ctx }) {
     const fresh = found.events.filter((e) => !e.uid || !known.has(e.uid));
     const already = found.events.length - fresh.length;
     if (!fresh.length) {
-      return ctx.alert(found.events.length ? `All ${found.events.length} events in this file are already in your calendar.` : 'This file holds no events.', { title: `Nothing to import from ${name}` });
+      return ctx.alert(found.events.length ? (found.events.length === 1 ? 'The event in this file is already in your calendar.' : `All ${found.events.length} events in this file are already in your calendar.`) : 'This file holds no events.', { title: `Nothing to import from ${name}` });
     }
     const ok = await ctx.modal(({ close }) => html`<h3>Import ${name}</h3>
       <p>${fresh.length} new ${fresh.length === 1 ? 'event' : 'events'}${already ? `, ${already} already in your calendar` : ''}${found.simplified ? `. ${found.simplified} repeat in a way this calendar cannot keep: only the first date is added` : ''}.</p>
