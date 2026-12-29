@@ -861,13 +861,40 @@ await withOS(async (os) => {
   await page.getByRole('button', { name: 'Discard' }).click();
   await closed();
 
+  // The examples the feature list gives, typed into the box.
+  for (const line of ['Trip 5-8 jan', 'Gym every mon and wed 7-8am', 'Dentist tomorrow 9am for 30 min']) {
+    await win.getByLabel('Quick add').fill(line);
+    await win.getByLabel('Quick add').press('Enter');
+    await until(async () => (await win.getByLabel('Quick add').inputValue()) === '', line);
+  }
+  const [trip, gym, dentist] = [await find('Trip'), await find('Gym'), await find('Dentist')];
+  assert.deepEqual([trip.allDay, trip.date.slice(5), trip.endDate.slice(5)], [true, '01-05', '01-08']);
+  assert.deepEqual([gym.repeat, gym.weekdays, gym.start, gym.end], ['weekly', [1, 3], '07:00', '08:00']);
+  assert.deepEqual([dentist.date, dentist.start, dentist.end], [addDays(today, 1), '09:00', '09:30']);
+
+  // "New event" from a day's menu, and search looks into notes.
+  await win.getByRole('tab', { name: 'Month' }).click();
+  await win.getByRole('button', { name: 'Today', exact: true }).click();
+  await press('ArrowRight');
+  await press('ArrowRight');
+  await cell(THU).click({ button: 'right', position: { x: 20, y: 60 } });
+  await page.getByRole('menuitem', { name: 'New event', exact: true }).click();
+  assert.equal(await field('Start date').inputValue(), THU);
+  await field('Title').fill('Quiet hour');
+  await field('Notes').fill('bring the kalimba');
+  await save();
+  await win.getByLabel('Search events').fill('kalimba');
+  await win.locator('.cal-results .cal-row', { hasText: 'Quiet hour' }).waitFor();
+  await win.getByLabel('Search events').press('Escape');
+  await press('Escape');
+
   // An .ics file dropped on the window is offered for import.
   const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:drop-1', 'SUMMARY:Dropped in', `DTSTART;VALUE=DATE:${MON.replaceAll('-', '')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
   const data = await page.evaluateHandle((text) => { const dt = new DataTransfer(); dt.items.add(new File([text], 'drop.ics', { type: 'text/calendar' })); return dt; }, ics);
   await win.locator('.cal').dispatchEvent('drop', { dataTransfer: data });
   await page.getByRole('button', { name: 'Import 1 event' }).click();
   await until(() => find('Dropped in'), 'imported by drop');
-  await win.locator('.cal-tg-strip .cal-chip', { hasText: 'Dropped in' }).waitFor();
+  await chip('Dropped in').waitFor();
 
   // Closing the window keeps a half-written event.
   await press('n');
@@ -883,7 +910,7 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Close', exact: true }).click();
   await page.locator('.window[data-app="calendar"]').waitFor({ state: 'detached' });
   await os.open('calendar');
-  await win.locator('.cal-tg').waitFor();
+  await win.locator('.cal-month').waitFor();
   await sleep(300);
   assert.equal(await editor.count(), 0, 'a discarded draft stays gone');
 

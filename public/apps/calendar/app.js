@@ -152,6 +152,7 @@ function Calendar({ ctx }) {
     const key = opened.current;
     opened.current = null;
     setTimeout(() => {
+      if (document.activeElement !== document.body) return; // something else already has the keys
       const chip = key && [...(root.current?.querySelectorAll('[data-key]') || [])].find((el) => el.dataset.key === key);
       if (chip) chip.focus({ preventScroll: true });
       else focusApp();
