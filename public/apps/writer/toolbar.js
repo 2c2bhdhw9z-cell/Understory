@@ -12,7 +12,7 @@ export const FONTS = {
 };
 export const SIZES = [8, 9, 10, 11, 12, 14, 16, 18, 24, 30, 36, 48];
 const STYLES = [['p', 'Normal text'], ['h1', 'Heading 1'], ['h2', 'Heading 2'], ['h3', 'Heading 3'], ['blockquote', 'Quote'], ['pre', 'Code block']];
-const TEXT_COLORS = [['Ink', '#161c18'], ['Grey', '#6b756e'], ['Red', '#b3261e'], ['Orange', '#b45309'], ['Green', '#2e7031'], ['Blue', '#1d5fa7'], ['Purple', '#6b3fa0']];
+const TEXT_COLORS = [['Black', '#161c18'], ['Grey', '#6b756e'], ['Red', '#b3261e'], ['Orange', '#b45309'], ['Green', '#2e7031'], ['Blue', '#1d5fa7'], ['Purple', '#6b3fa0']];
 const MARKS = [['Yellow', '#fff19a'], ['Green', '#c9f0b4'], ['Blue', '#c4e3ff'], ['Pink', '#ffd0e0'], ['Orange', '#ffdcb0']];
 
 const keep = (e) => e.preventDefault();

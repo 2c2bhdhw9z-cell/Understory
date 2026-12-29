@@ -21,7 +21,7 @@ export function StartScreen({ ctx, onNew, onOpen, onBrowse, onImport }) {
         } },
       ])}>
       <${Icon} name="file-text" size=${18} /><span class="grow ellipsis">${stem(f.path)}</span>
-      <span class="muted small ellipsis writer-where">${ctx.paths.dirname(f.path)}</span>
+      <span class="muted small ellipsis writer-where">${ctx.paths.dirname(f.path).slice(1).split('/').join(' / ') || 'Home'}</span>
       <span class="muted small">${fmt.ago(f.modified)}</span></button>`;
   return html`<div class="writer-start">
     <div class="writer-start-in">
