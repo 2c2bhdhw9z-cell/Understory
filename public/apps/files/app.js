@@ -480,7 +480,9 @@ function Files({ ctx }) {
     for (const top of tops.filter((t) => existing.has(t))) {
       const isDir = dirs.includes(top) || files.some((f) => f.rel.startsWith(`${top}/`));
       const sameType = (existing.get(top).type === 'dir') === isDir;
-      const choice = policy || (await askConflict(ctx, { name: top, folder, remaining, canReplace: sameType }));
+      // An upload saves over the old files (nothing moves to the Trash), so say what really happens.
+      const replaced = isDir ? 'Replace adds to that folder; files saved over stay in Version history.' : 'The old content stays in Version history.';
+      const choice = policy || (await askConflict(ctx, { name: top, folder, remaining, canReplace: sameType, replaced }));
       remaining--;
       if (choice.all) policy = choice;
       if (choice.action === 'cancel') return;

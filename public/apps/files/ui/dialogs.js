@@ -10,13 +10,13 @@ const EDIT_LIMIT = 1_000_000;
 
 // ---------------------------------------------------------------- name clashes
 
-function Conflict({ name, folder, remaining, canReplace, close }) {
+function Conflict({ name, folder, remaining, canReplace, replaced = 'A replaced item goes to the Trash.', close }) {
   const [all, setAll] = useState(false);
   const ref = useRef();
   useEffect(() => ref.current.focus(), []);
   const answer = (action) => close({ action, all });
   return html`<h3>“${name}” is already in ${folderName(folder)}</h3>
-    <div>Keep both, or replace the one that is there? A replaced item goes to the Trash.</div>
+    <div>Keep both, or replace the one that is there? ${replaced}</div>
     ${remaining > 1 && html`<label class="row"><input type="checkbox" checked=${all} onChange=${(e) => setAll(e.target.checked)} /> Do the same for all ${remaining} clashes</label>`}
     <div class="actions">
       <button type="button" class="btn" onClick=${() => close({ action: 'cancel' })}>Cancel</button>
