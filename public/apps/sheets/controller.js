@@ -200,26 +200,24 @@ export function createController(ctx, redraw) {
     try {
       const info = await ctx.fs.statId(cur.id);
       if (S.file !== cur) return;
-      const there = !info.trashedAt && (await ctx.fs.stat(info.path).then((i) => i.id === cur.id, () => false));
-      if (S.file !== cur) return;
-      cur.trashed = !there;
-      if (there) {
-        cur.path = info.path;
-        cur.name = info.name;
-        ctx.setTitle(info.name);
-        ctx.remember({ path: info.path });
-      }
-    } catch { cur.trashed = true; }
+      follow(cur, info);
+    } catch (e) {
+      if (S.file !== cur || e.status !== 404) return;
+      cur.trashed = true; // saving would quietly bring it back
+    }
     redraw();
+  }
+  function follow(file, info) {
+    Object.assign(file, { trashed: false, path: info.path, name: info.name });
+    ctx.setTitle(info.name);
+    ctx.remember({ path: info.path });
   }
 
   async function recover() {
     try {
-      const info = await ctx.fs.statId(S.file.id);
-      await ctx.fs.restore(info.id);
-      S.file.trashed = false;
+      follow(S.file, await ctx.fs.restore(S.file.id));
       queueSave();
-    } catch (e) { ctx.toast('Could not restore: ' + e.message); }
+    } catch (e) { ctx.toast('Could not restore: ' + e.message + ' Use Save as instead.'); }
     redraw();
     focusGrid();
   }

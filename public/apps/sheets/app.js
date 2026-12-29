@@ -1,6 +1,6 @@
 // Sheets: a spreadsheet on the user's files. Workbooks are .sheet (JSON) files; .csv files open and save too.
 import {
-  html, render, useState, useEffect, useRef, useAutosave, Button, IconButton, Icon, cls, downloadBlob, fmt,
+  html, render, useState, useEffect, useLayoutEffect, useRef, useAutosave, Button, IconButton, Icon, cls, downloadBlob, fmt,
 } from '@os/ui';
 import { createController } from './controller.js';
 import { Grid, offsets, HEAD_W } from './grid.js';
@@ -57,7 +57,7 @@ function ToolbarRow({ ctx, ctl, saver, actions }) {
     <${IconButton} icon="search" title="Find and replace (Ctrl+F)" active=${!!S.find} onClick=${() => (S.find ? ctl.closeFind() : ctl.openFind())} />
     <div class="spacer"></div>
     <span class="muted small sheets-saved" role="status">${S.file?.trashed ? 'Not saved' : saver.status === 'saved' ? 'Saved' : saver.status === 'error' ? 'Not saved' : 'Saving…'}</span>
-    <input type="color" ref=${custom} class="sheets-hidden" aria-label="Custom colour" tabindex="-1" onChange=${(e) => ctl.setStyle({ [customKey.current]: e.target.value })} />
+    <input type="color" ref=${custom} class="sheets-hidden" aria-label="Custom colour" aria-hidden="true" tabindex="-1" onChange=${(e) => ctl.setStyle({ [customKey.current]: e.target.value })} />
   </div>`;
 }
 
@@ -126,7 +126,7 @@ function Suggest({ ctl }) {
 function FindBar({ ctl }) {
   const { S } = ctl;
   const input = useRef();
-  useEffect(() => { if (S.find.focus) { S.find.focus = false; input.current.focus(); input.current.select(); } });
+  useLayoutEffect(() => { if (S.find.focus) { S.find.focus = false; input.current.focus(); input.current.select(); } });
   const list = ctl.matches();
   const at = list.findIndex((m) => m.sheet === S.book.active && m.r === S.sel.r && m.c === S.sel.c);
   const escape = (e) => { if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); ctl.closeFind(); } };
@@ -318,7 +318,7 @@ function Sheets({ ctx }) {
   const lossy = S.file?.csv && S.book && (S.book.sheets.length > 1 || S.book.sheets[0].charts.length || Object.values(S.book.sheets[0].cells).some((c) => c.s));
 
   return html`<div class="app sheets" onDragOver=${(e) => e.preventDefault()}>
-    <input type="file" ref=${upload} class="sheets-hidden" aria-label="CSV file from this computer" accept=".csv,.tsv,.txt,text/csv" tabindex="-1"
+    <input type="file" ref=${upload} class="sheets-hidden" aria-label="CSV file from this computer" aria-hidden="true" accept=".csv,.tsv,.txt,text/csv" tabindex="-1"
       onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) await importText(f.name, await f.text()); }} />
     <datalist id="sheets-fns"></datalist>
     ${S.book ? html`

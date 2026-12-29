@@ -171,3 +171,90 @@ await withOS(async (os) => {
   await shows(again, 'B16', 'last words');
   console.log('PASS budget');
 });
+
+const light = async (os) => { await os.api('PATCH', '/api/settings', { theme: 'light' }); await os.page.reload(); await os.page.locator('.dock').waitFor(); };
+const raw = async (os, path) => (await os.api('GET', '/api/fs/raw?path=' + encodeURIComponent(path))).data;
+
+await withOS(async (os) => {
+  await os.register('ada');
+  await os.page.evaluate(() => fetch('/api/fs/write?path=%2FDocuments%2Fpeople.csv', { method: 'PUT', headers: { 'X-Understory': '1' }, body: 'Name,City,Score\nBo,"Oslo, NO",7\nCy,Rome,9\nAl,Kyiv,8\n' }));
+  let win = await os.open('sheets', { path: '/Documents/people.csv' });
+  await win.locator('.sheets-cells').waitFor();
+  await shows(win, 'B2', 'Oslo, NO');
+  // Sort a column of the table: the heading stays.
+  await click(os, win, 'A2');
+  await win.getByRole('button', { name: 'Sort A to Z by this column' }).click();
+  await shows(win, 'A1', 'Name'); await shows(win, 'A2', 'Al'); await shows(win, 'B4', 'Rome');
+  await sleep(1200);
+  assert.match(String(await raw(os, '/Documents/people.csv')), /^Name,City,Score\r?\nAl,Kyiv,8\r?\nBo,"Oslo, NO",7/);
+  // Charts from a selection
+  await drag(os, win, 'A1', 'A4');
+  await press(os, 'Control+c');
+  await click(os, win, 'E1'); await press(os, 'Control+v'); await shows(win, 'E3', 'Bo');
+  await drag(os, win, 'C1', 'C4'); await press(os, 'Control+c'); await click(os, win, 'F1'); await press(os, 'Control+v');
+  await drag(os, win, 'E1', 'F4');
+  await win.getByRole('button', { name: 'Chart', exact: true }).click(); await menu(os, 'Bar chart');
+  await win.locator('.sheets-chart').first().waitFor();
+  await drag(os, win, 'E1', 'F4');
+  await win.getByRole('button', { name: 'Chart', exact: true }).click(); await menu(os, 'Pie chart');
+  await drag(os, win, 'E1', 'F4');
+  await win.getByRole('button', { name: 'Chart', exact: true }).click(); await menu(os, 'Line chart');
+  assert.equal(await win.locator('.sheets-chart').count(), 3);
+  const titles = await win.locator('.sheets-chart svg title').allTextContents();
+  assert.ok(titles.includes('Al: 8 (33.3%)'), titles.join('|'));
+  await win.locator('.statusbar').click();
+  await os.shot('sheets-charts');
+  // Drag a chart and delete one with the Delete key
+  const cap = await win.locator('.sheets-chart figcaption').last().boundingBox();
+  await os.page.mouse.move(cap.x + 30, cap.y + 12); await os.page.mouse.down(); await os.page.mouse.move(cap.x + 90, cap.y + 82, { steps: 4 }); await os.page.mouse.up();
+  const moved = await win.locator('.sheets-chart figcaption').last().boundingBox();
+  assert.ok(moved.x > cap.x + 40);
+  await press(os, 'Delete');
+  assert.equal(await win.locator('.sheets-chart').count(), 2);
+  await expectText(win.locator('.sheets-banner'), 'csv');
+  // Save as .sheet keeps formatting and charts
+  await win.locator('.sheets-banner').getByRole('button', { name: 'Save as .sheet' }).click();
+  await os.page.getByLabel('File name').fill('people copy.sheet');
+  await os.page.getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => (await raw(os, '/Documents/people copy.sheet'))?.sheets?.[0]?.charts?.length === 2, 'saved workbook with charts');
+  // Paste a table copied in another program (tab separated)
+  await click(os, win, 'A8');
+  await win.getByLabel('Cell editor').evaluate((el) => { const d = new DataTransfer(); d.setData('text/plain', 'x\t1\r\ny\t2\r\n'); el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true })); });
+  await shows(win, 'B9', '2');
+  // Export the values as CSV
+  await click(os, win, 'C8'); await type(os, '=B8+B9'); await press(os, 'Enter');
+  await win.getByRole('button', { name: 'File', exact: true }).click(); await menu(os, 'Export CSV to your files…');
+  await os.page.getByLabel('File name').fill('out.csv'); await os.page.getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => String(await raw(os, '/Documents/out.csv')).includes('x,1,3'), 'exported values');
+  // Download
+  const wait = os.page.waitForEvent('download');
+  await win.getByRole('button', { name: 'File', exact: true }).click(); await menu(os, 'Download as CSV');
+  assert.equal((await wait).suggestedFilename(), 'people copy.csv');
+  // Import a CSV from the computer as a new tab
+  await win.getByLabel('CSV file from this computer').setInputFiles({ name: 'stock.csv', mimeType: 'text/csv', buffer: Buffer.from('item;n\nnail;40\n') });
+  await win.getByRole('tab', { name: 'stock' }).waitFor(); await shows(win, 'B2', '40');
+  // Trash and restore
+  await os.api('POST', '/api/fs/trash', { path: '/Documents/people copy.sheet' });
+  await expectText(win.locator('.sheets-banner'), 'Trash');
+  await win.getByRole('button', { name: 'Restore' }).click();
+  await win.locator('.sheets-banner').waitFor({ state: 'detached' });
+  // Rename elsewhere: saving follows the new name
+  await os.api('POST', '/api/fs/move', { from: '/Documents/people copy.sheet', to: '/Documents/team.sheet' });
+  await until(async () => (await win.locator('.win-title').innerText()).includes('team.sheet'), 'new name in title');
+  await click(os, win, 'D1'); await type(os, 'after rename'); await press(os, 'Enter'); await sleep(1200);
+  assert.equal((await raw(os, '/Documents/team.sheet')).sheets[1].cells.D1.v, 'after rename');
+  assert.equal((await os.api('GET', '/api/fs/stat?path=' + encodeURIComponent('/Documents/people copy.sheet'))).status, 404);
+  // Start screen and Gradebook in the light theme
+  await win.getByRole('button', { name: 'File', exact: true }).click(); await menu(os, 'Close workbook');
+  await win.getByRole('button', { name: /^Blank workbook/ }).waitFor();
+  await light(os);
+  win = os.page.locator('.window[data-app="sheets"]');
+  await win.getByRole('button', { name: /^Gradebook/ }).waitFor();
+  await os.shot('sheets-start-light');
+  await win.getByRole('button', { name: /^Gradebook/ }).click();
+  await win.locator('.sheets-cells').waitFor();
+  await shows(win, 'F2', '86'); await shows(win, 'G2', 'B'); await shows(win, 'G4', 'A');
+  await sleep(300);
+  await os.shot('sheets-grades-light');
+  console.log('PASS files and charts');
+});
