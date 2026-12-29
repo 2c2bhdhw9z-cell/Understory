@@ -12,6 +12,7 @@ const bare = (s) => tidy(s).normalize('NFD').replace(/\p{M}/gu, '');
 /** How a typed answer compares: 'right', 'accents' (only the accents differ) or 'wrong'. */
 const judge = (typed, real) => (tidy(typed) === tidy(real) ? 'right' : bare(typed) === bare(real) ? 'accents' : 'wrong');
 const VERDICT = { right: 'Correct', accents: 'Nearly: check the accents', wrong: 'Not quite' };
+const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 
 const useNow = (ms) => {
   const [now, setNow] = useState(Date.now());
@@ -61,7 +62,7 @@ function Home({ ctx, decks, cards, log, today, now, open, study, newDeck, import
         const waitingNow = w.fresh.length + w.learning.length + w.review.length;
         return html`<article class="cards-deck" key=${deck.id}>
           <button type="button" class="cards-deckname" onClick=${() => open(deck.id)}>${deck.name}</button>
-          <p class="muted small">${deck.description || `${cards.filter((c) => c.deckId === deck.id).length} cards`}</p>
+          <p class="muted small">${deck.description || plural(cards.filter((c) => c.deckId === deck.id).length, 'card')}</p>
           <${Counts} w=${w} />
           <div class="row"><${Button} variant="primary" icon="play" disabled=${!waitingNow} onClick=${() => study(deck.id)}>Study</${Button}>
             <${Button} icon="list" onClick=${() => open(deck.id)}>Cards</${Button}></div>
@@ -94,6 +95,12 @@ function Deck({ ctx, deck, cards, log, today, now, focusCard, actions }) {
     await actions.addCard(card);
   };
   const keys = (e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) add(e); };
+  // A deck with no cards yet: the person can start typing the first one at once.
+  useEffect(() => {
+    if (mine.length) return undefined;
+    const t = setTimeout(() => frontRef.current?.focus({ preventScroll: true }), 50);
+    return () => clearTimeout(t);
+  }, [deck.id]);
   // Only the card list scrolls (scrollIntoView would nudge the window and desktop around it too).
   useEffect(() => {
     const row = focusCard && document.getElementById('cards-row-' + focusCard);
@@ -385,9 +392,9 @@ function Cards({ ctx }) {
           if (path) { await ctx.fs.write(path, toCSV(mine)); ctx.toast(`Saved to ${path}`); }
         } },
         'separator',
-        { label: 'Reset progress', icon: 'rotate-ccw', disabled: !mine.length, onClick: async () => { if (await ctx.confirm(`All ${mine.length} cards in “${d.name}” become new again.`, { title: 'Reset progress?', ok: 'Reset', danger: true })) actions.reset(mine); } },
+        { label: 'Reset progress', icon: 'rotate-ccw', disabled: !mine.length, onClick: async () => { if (await ctx.confirm(`${mine.length === 1 ? 'The card' : `All ${mine.length} cards`} in “${d.name}” ${mine.length === 1 ? 'becomes' : 'become'} new again.`, { title: 'Reset progress?', ok: 'Reset', danger: true })) actions.reset(mine); } },
         { label: 'Delete deck', icon: 'trash-2', danger: true, onClick: async () => {
-          if (!(await ctx.confirm(`“${d.name}” and its ${mine.length} cards will be deleted.`, { title: 'Delete deck?', ok: 'Delete', danger: true }))) return;
+          if (!(await ctx.confirm(`“${d.name}” and its ${plural(mine.length, 'card')} will be deleted.`, { title: 'Delete deck?', ok: 'Delete', danger: true }))) return;
           for (const c of mine) await cardCol.remove(c.id);
           await deckCol.remove(d.id);
           setPage({ name: 'home' });
