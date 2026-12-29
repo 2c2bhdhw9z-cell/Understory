@@ -118,6 +118,48 @@ const flows = {
     await until(async () => !(await at()), 'deleted from the menu');
     await os.shot('phone-board-flow');
   },
+
+  async mycelium(os, hand) {
+    const { page } = os;
+    const refs = [];
+    for (const title of ['Alder', 'Birch', 'Cherry']) {
+      const made = (await os.api('POST', '/api/db/notes', { title, body: '' })).data;
+      refs.push('doc:notes:' + (made.id || made.doc.id));
+    }
+    await os.api('POST', '/api/links', { a: refs[0], b: refs[1] });
+    const win = await os.open('mycelium');
+    const canvas = win.locator('canvas');
+    const point = (ref) => canvas.evaluate((c, r) => c.web.pointOf(r), ref);
+    const gap = async () => { const [a, b] = [await point(refs[0]), await point(refs[1])]; return Math.hypot(a.x - b.x, a.y - b.y); };
+    await until(() => point(refs[1]), 'the web grows');
+    await sleep(1500);
+    const box = await canvas.boundingBox();
+    const [x, y] = [box.x + box.width / 2, box.y + box.height / 2];
+    const narrow = await gap();
+    await hand.two([[x - 30, y + 90], [x + 30, y + 90]], [[x - 75, y + 90], [x + 75, y + 90]]);
+    await until(async () => (await gap()) > narrow * 1.6, 'pinch zooms in');
+    const before = await point(refs[0]);
+    await hand.two([[x - 40, y + 90], [x + 40, y + 90]], [[x - 40, y + 40], [x + 40, y + 40]]);
+    await until(async () => (await point(refs[0])).y < before.y - 30, 'two fingers pan');
+    assert.ok(await unscrolled(page), 'the page scrolled');
+    await win.getByRole('button', { name: 'Fit the whole web' }).tap();
+    await sleep(900);
+
+    // Holding a dot gives its menu, and lifting the finger does not open the card as well.
+    let p = await point(refs[0]);
+    await hand.hold(p.x, p.y);
+    await page.getByRole('menuitem', { name: 'Link to…' }).waitFor();
+    assert.equal(await win.locator('.mycelium-card').count(), 0);
+    await page.getByRole('menuitem', { name: 'Link to…' }).tap();
+    await page.getByRole('option', { name: /Cherry/ }).tap();
+    await page.locator('.mycelium-two').getByRole('button', { name: 'Link', exact: true }).tap();
+    await until(async () => (await os.api('GET', '/api/links')).data.links.length === 2, 'linked from the menu');
+    await sleep(900);
+    p = await point(refs[1]);
+    await hand.tapAt(p.x, p.y);
+    await win.locator('.mycelium-card h3', { hasText: 'Birch' }).waitFor();
+    await os.shot('phone-mycelium-flow');
+  },
 };
 
 const only = process.argv.slice(2);

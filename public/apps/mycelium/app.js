@@ -1,6 +1,7 @@
 // Mycelium: everything you have linked with Roots, drawn as one living web.
 import { html, render, useState, useEffect, useRef, usePref, Button, IconButton, Icon, SearchBox, Switch, cls, fmt } from '@os/ui';
 import { openLinked } from '/core/roots.js';
+import { isTouch } from '/core/device.js';
 import { plain } from '/apps/notes/md.js';
 import { createWeb, colorFor } from './web.js';
 
@@ -67,9 +68,9 @@ const Dot = ({ label }) => html`<span class="mycelium-dot" style=${{ background:
 /** A search field that turns into the chosen item. */
 function ItemField({ label, items, value, exclude, onChange, focus }) {
   const [q, setQ] = useState('');
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(() => !!focus && isTouch());
   const ref = useRef();
-  useEffect(() => { if (focus) ref.current?.focus(); }, []);
+  useEffect(() => { if (focus && !isTouch()) ref.current?.focus(); }, []);
   const chosen = items.find((i) => i.ref === value);
   if (chosen) {
     return html`<div class="mycelium-field"><span class="small muted">${label}</span>
@@ -349,9 +350,10 @@ function Mycelium({ ctx }) {
 
         ${(shown.length > 0 || unlinked) && !path && !picking && !sel && html`<div class="mycelium-tip small muted">${unlinked && !ghosts.length
           ? 'Nothing is waiting for a link: a new note, task or file appears here as a dashed spore'
+          : isTouch() ? 'Tap a dot for details · double-tap to open · pinch to zoom'
           : 'Drag from a node’s + to another to link them · click for details · double-click to open'}</div>`}
         ${replay !== null && html`<div class="mycelium-banner" role="status" aria-label="Growth replay"><span>Thread <strong>${Math.min(replay, history.length)}</strong> of ${history.length}${replay > 0 ? ` · tied ${fmt.dateTime(history[Math.min(replay, history.length) - 1].createdAt)}` : ''}</span></div>`}
-        ${picking && html`<div class="mycelium-banner" role="status"><span>Click the item to grow a path to from <strong>${name(picking)}</strong></span>
+        ${picking && html`<div class="mycelium-banner" role="status"><span>${isTouch() ? 'Tap' : 'Click'} the item to grow a path to from <strong>${name(picking)}</strong></span>
           <button type="button" class="btn btn-small" onClick=${() => setPicking(null)}>Cancel</button></div>`}
         ${path && html`<div class="mycelium-banner" role="status" aria-label="Path">
           ${path.refs ? html`<strong>${path.refs.length - 1} ${path.refs.length === 2 ? 'step' : 'steps'}:</strong>

@@ -1,4 +1,5 @@
 // The living web: a small force simulation drawn on a canvas, with glowing threads and travelling nutrients.
+import { isPhone, isTouch } from '/core/device.js';
 
 export const TYPE_COLORS = {
   Note: '#5fa648', Task: '#d8941f', Event: '#3b93b8', Contact: '#9470d6', File: '#7b958a', Folder: '#b8733f',
@@ -95,18 +96,20 @@ export function createWeb(canvas, host, on) {
     return { x: (e.a.x + e.b.x) / 2 - (dy / d) * bend, y: (e.a.y + e.b.y) / 2 + (dx / d) * bend };
   };
   const neighbours = (ref) => new Set([ref, ...edges.filter((e) => e.a.ref === ref || e.b.ref === ref).flatMap((e) => [e.a.ref, e.b.ref])]);
-  const budAt = (n) => { const p = toScreen(n); const r = n.r * view.z + 8; return { x: p.x + r * 0.72, y: p.y - r * 0.72 }; };
+  const budAt = (n) => { const p = toScreen(n); const r = n.r * view.z + (isTouch() ? 22 : 8); return { x: p.x + r * 0.72, y: p.y - r * 0.72 }; };
+  // The "+" grows on the node under the mouse; a finger cannot hover, so there it grows on the selected node.
+  const budNode = () => nodes.get(hover) || (isTouch() ? nodes.get(selected) : undefined);
   const nodeAt = (p, not) => {
     let best = null; let bd = Infinity;
     for (const n of nodes.values()) {
       if (n === not) continue;
       const s = toScreen(n);
       const d = Math.hypot(p.x - s.x, p.y - s.y);
-      if (d <= Math.max(n.r * view.z, 9) + 5 && d < bd) { best = n; bd = d; }
+      if (d <= Math.max(n.r * view.z, isTouch() ? 16 : 9) + 5 && d < bd) { best = n; bd = d; }
     }
     return best;
   };
-  const onBud = (p) => { const n = nodes.get(hover); if (!n) return false; const b = budAt(n); return Math.hypot(p.x - b.x, p.y - b.y) <= 10; };
+  const onBud = (p) => { const n = budNode(); if (!n) return false; const b = budAt(n); return Math.hypot(p.x - b.x, p.y - b.y) <= (isTouch() ? 16 : 10); };
 
   // ---------------------------------------------------------------- drawing
   function draw(t) {
@@ -209,7 +212,7 @@ export function createWeb(canvas, host, on) {
     const rank = (n) => (n.ref === hover || n.ref === selected ? 100 : focus?.has(n.ref) ? 50 : n.ghost ? 0 : 1 + n.deg);
     for (const n of [...nodes.values()].sort((a, b) => rank(b) - rank(a))) {
       const strong = rank(n) >= 50;
-      if (!strong && (view.z < 0.5 || (focus && !focus.has(n.ref)))) continue;
+      if (!strong && (view.z < (isPhone() ? 0.3 : 0.5) || (focus && !focus.has(n.ref)))) continue;
       const p = toScreen(n);
       const label = n.title.length > 28 ? n.title.slice(0, 27) + '…' : n.title;
       const w = g.measureText(label).width;
@@ -220,10 +223,10 @@ export function createWeb(canvas, host, on) {
       g.strokeStyle = theme.bg; g.lineWidth = 3.5; g.strokeText(label, p.x, box.y + 1);
       g.fillStyle = n.ghost ? theme.muted : theme.text; g.fillText(label, p.x, box.y + 1);
     }
-    const h = nodes.get(hover);
+    const h = budNode();
     if (h && !drag && !linking) {
       const b = budAt(h);
-      g.globalAlpha = 1; g.fillStyle = theme.food; g.beginPath(); g.arc(b.x, b.y, 8, 0, 7); g.fill();
+      g.globalAlpha = 1; g.fillStyle = theme.food; g.beginPath(); g.arc(b.x, b.y, isTouch() ? 11 : 8, 0, 7); g.fill();
       g.strokeStyle = '#1c1606'; g.lineWidth = 1.8; g.beginPath(); g.moveTo(b.x - 4, b.y); g.lineTo(b.x + 4, b.y); g.moveTo(b.x, b.y - 4); g.lineTo(b.x, b.y + 4); g.stroke();
     }
     g.globalAlpha = 1;
@@ -245,8 +248,11 @@ export function createWeb(canvas, host, on) {
     const list = [...nodes.values()];
     const x0 = Math.min(...list.map((n) => n.x)) - 60; const x1 = Math.max(...list.map((n) => n.x)) + 60;
     const y0 = Math.min(...list.map((n) => n.y)) - 40; const y1 = Math.max(...list.map((n) => n.y)) + 50;
-    const z = clamp(Math.min(width / (x1 - x0), height / (y1 - y0)), 0.2, 1.5);
-    const next = { z, x: width / 2 - ((x0 + x1) / 2) * z, y: height / 2 - ((y0 + y1) / 2) * z };
+    // On a phone the tip sits above the web and the two control pills below it: fit between them.
+    const top = isPhone() ? 30 : 0;
+    const room = height - top - (isPhone() ? 100 : 0);
+    const z = clamp(Math.min(width / (x1 - x0), room / (y1 - y0)), 0.2, 1.5);
+    const next = { z, x: width / 2 - ((x0 + x1) / 2) * z, y: top + room / 2 - ((y0 + y1) / 2) * z };
     if (animate) glide = next; else view = next;
   }
 
@@ -259,6 +265,20 @@ export function createWeb(canvas, host, on) {
   // ---------------------------------------------------------------- input
   const local = (e) => { const r = canvas.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; };
   const setHover = (ref) => { if (ref !== hover) { hover = ref; on.hover?.(ref); } };
+  // Two fingers zoom and pan the web.
+  const fingers = new Map();
+  let pinch = null;
+  const spread = () => {
+    const [a, b] = [...fingers.values()];
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 };
+  };
+  const liftFinger = (e) => {
+    if (e.pointerType !== 'touch') return false;
+    fingers.delete(e.pointerId);
+    if (!pinch) return false;
+    if (fingers.size < 2) pinch = null;
+    return true;
+  };
   canvas.addEventListener('pointerdown', (e) => {
     if (e.button === 2) return;
     e.preventDefault();
@@ -266,20 +286,43 @@ export function createWeb(canvas, host, on) {
     canvas.setPointerCapture(e.pointerId);
     const p = local(e);
     glide = null;
-    if (nodes.has(hover) && onBud(p)) { linking = { node: nodes.get(hover), at: p, over: null }; return; }
+    if (e.pointerType === 'touch') {
+      if (e.isPrimary) { fingers.clear(); pinch = null; }
+      fingers.set(e.pointerId, p);
+      if (fingers.size > 1) {
+        if (fingers.size === 2) {
+          const s = spread();
+          pinch = { d: s.d, z: view.z, at: toWorld(s) };
+          drag = null; linking = null; userMoved = true;
+        }
+        return;
+      }
+    }
+    if (budNode() && onBud(p)) { linking = { node: budNode(), at: p, over: null }; return; }
     const n = nodeAt(p);
     if (n && e.shiftKey) { linking = { node: n, at: p, over: null }; return; }
     drag = n ? { node: n, p, moved: false, dx: n.x - toWorld(p).x, dy: n.y - toWorld(p).y } : { pan: true, p, moved: false, view: { ...view } };
   });
   canvas.addEventListener('pointermove', (e) => {
     const p = local(e);
+    if (e.pointerType === 'touch' && fingers.has(e.pointerId)) {
+      fingers.set(e.pointerId, p);
+      if (pinch) {
+        if (fingers.size > 1) {
+          const s = spread();
+          const z = clamp((pinch.z * s.d) / pinch.d, 0.15, 4);
+          view = { z, x: s.x - pinch.at.x * z, y: s.y - pinch.at.y * z };
+        }
+        return;
+      }
+    }
     if (linking) {
       linking.at = p;
       linking.over = nodeAt(p, linking.node);
       return;
     }
     if (drag) {
-      if (!drag.moved && Math.hypot(p.x - drag.p.x, p.y - drag.p.y) < 4) return;
+      if (!drag.moved && Math.hypot(p.x - drag.p.x, p.y - drag.p.y) < (e.pointerType === 'touch' ? 9 : 4)) return;
       drag.moved = true; userMoved = true;
       if (drag.pan) view = { ...drag.view, x: drag.view.x + p.x - drag.p.x, y: drag.view.y + p.y - drag.p.y };
       else { const w = toWorld(p); drag.node.x = w.x + drag.dx; drag.node.y = w.y + drag.dy; }
@@ -288,7 +331,8 @@ export function createWeb(canvas, host, on) {
     if (!(nodes.has(hover) && onBud(p))) setHover(nodeAt(p)?.ref || null);
     canvas.style.cursor = hover ? 'pointer' : 'grab';
   });
-  const release = () => {
+  const release = (e) => {
+    if (liftFinger(e)) return;
     if (linking) {
       const { node, over } = linking;
       linking = null;
@@ -303,10 +347,16 @@ export function createWeb(canvas, host, on) {
     else { userMoved = true; on.select(d.node.ref); }
   };
   canvas.addEventListener('pointerup', release);
-  canvas.addEventListener('pointercancel', () => { drag = null; linking = null; });
+  canvas.addEventListener('pointercancel', (e) => { liftFinger(e); drag = null; linking = null; });
   canvas.addEventListener('pointerleave', () => { if (!drag && !linking) setHover(null); });
   canvas.addEventListener('dblclick', (e) => { const n = nodeAt(local(e)); if (n) on.open(n.ref); else { userMoved = false; fit(); } });
-  canvas.addEventListener('contextmenu', (e) => { e.preventDefault(); const n = nodeAt(local(e)); if (n) on.menu(e, n.ref); });
+  canvas.addEventListener('contextmenu', (e) => {
+    e.preventDefault();
+    if (pinch) return;
+    const n = nodeAt(local(e));
+    if (n && isTouch()) drag = null; // the held finger asked for a menu: lifting it must not select as well
+    if (n) on.menu(e, n.ref);
+  });
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); zoomBy(Math.exp(-clamp(e.deltaY, -100, 100) * 0.0022), local(e)); }, { passive: false });
 
   sizeWatch.observe(host);
