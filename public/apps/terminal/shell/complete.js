@@ -67,7 +67,7 @@ export async function complete({ text, cursor, scope, ctx, commands }) {
     raw = true;
     candidates = plain([...new Set(['HOME', 'PWD', 'OLDPWD', 'USER', 'SHELL', 'HOSTNAME', 'RANDOM', ...Object.keys(scope.env), ...Object.keys(scope.vars)])].map((n) => `$${n}`), '');
   } else if (!word.words.length && !word.redirect && !value.includes('/') && !value.startsWith('~')) {
-    candidates = plain([...new Set([...Object.keys(commands), ...Object.keys(scope.aliases)])].filter((n) => n !== '.'));
+    candidates = plain([...new Set([...Object.keys(commands), ...Object.keys(scope.aliases), 'for', 'while', 'if'])].filter((n) => !/^[.[]/.test(n)));
   } else if (!word.redirect && ['man', 'help', 'which', 'type'].includes(command)) {
     candidates = plain([...Object.keys(MAN), ...(command === 'man' ? ['syntax', 'keys'] : [])]);
   } else if (!word.redirect && command === 'theme') candidates = plain(['dusk', 'mist', 'auto']);

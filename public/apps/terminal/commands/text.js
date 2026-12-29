@@ -224,4 +224,89 @@ function seq(io) {
   io.out.write(unlines(Array.from({ length: Math.max(0, total) }, (_, i) => String(Number((first + i * step).toPrecision(12))))));
 }
 
-export const textCommands = { echo, grep, head: headOrTail(false), tail: headOrTail(true), wc, sort, uniq, tee, seq };
+const unescape = (s) => s.replace(/\\(n|t|\\)/g, (_, c) => ({ n: '\n', t: '\t', '\\': '\\' })[c]);
+
+/** printf 'format' words...: %s %d %f %%, the format repeating while words remain. */
+function printf(io) {
+  const [format, ...args] = io.args;
+  if (format === undefined) throw new CmdError("usage: printf 'format' [words...], e.g. printf '%s\\n' a b", 2);
+  const template = unescape(format);
+  const spec = /%(-?)(\d*)(?:\.(\d+))?([sdif%])/g;
+  let used = 0;
+  let out = '';
+  let before;
+  do {
+    before = used;
+    out += template.replace(spec, (_, left, width, precision, type) => {
+      if (type === '%') return '%';
+      const value = args[used++] ?? '';
+      let text = value;
+      if (type === 's') text = precision === undefined ? value : value.slice(0, Number(precision));
+      else {
+        const number = Number(value || 0);
+        if (Number.isNaN(number)) throw new CmdError(`'${value}' is not a number`);
+        text = type === 'f' ? number.toFixed(Math.min(20, precision === undefined ? 6 : Number(precision))) : String(Math.trunc(number));
+      }
+      const size = Math.min(200, Number(width || 0));
+      return left ? text.padEnd(size) : text.padStart(size);
+    });
+  } while (used < args.length && used > before);
+  io.out.write(out);
+}
+
+/** "1,3-5,7-" as a test on positions counted from 1. */
+function positions(list) {
+  const ranges = String(list).split(',').map((piece) => {
+    const m = /^(\d*)(-?)(\d*)$/.exec(piece);
+    if (!m || (!m[1] && !m[3])) throw new CmdError(`invalid list '${list}'`, 2);
+    const from = Number(m[1] || 1);
+    return [from, m[2] ? Number(m[3] || Infinity) : from];
+  });
+  return (n) => ranges.some(([a, b]) => n >= a && n <= b);
+}
+
+async function cut(io) {
+  const { opts, rest } = flags(io.args, { value: 'dfc' });
+  if (opts.f === undefined && opts.c === undefined) throw new CmdError('usage: cut -d , -f 1 file  (or -c 1-5)', 2);
+  const { list, failed } = await inputs(io, rest);
+  const wanted = positions(opts.f ?? opts.c);
+  const delimiter = opts.d === undefined ? '\t' : unescape(opts.d);
+  const out = list.flatMap((f) => lines(f.text)).map((line) => {
+    if (opts.c !== undefined) return [...line].filter((_, i) => wanted(i + 1)).join('');
+    const columns = line.split(delimiter);
+    return columns.length === 1 ? line : columns.filter((_, i) => wanted(i + 1)).join(delimiter);
+  });
+  io.out.write(unlines(out));
+  return failed ? 1 : 0;
+}
+
+const CLASSES = { '[:lower:]': 'a-z', '[:upper:]': 'A-Z', '[:digit:]': '0-9', '[:space:]': ' \t\n' };
+
+/** "a-z" spelled out. */
+function characters(set) {
+  const chars = [...unescape(set).replace(/\[:\w+:\]/g, (name) => CLASSES[name] ?? name)];
+  const out = [];
+  for (let i = 0; i < chars.length; i++) {
+    if (chars[i + 1] === '-' && i + 2 < chars.length) {
+      const from = chars[i].codePointAt(0);
+      const to = chars[i + 2].codePointAt(0);
+      if (to < from || to - from > 500) throw new CmdError(`invalid range '${chars[i]}-${chars[i + 2]}'`, 2);
+      for (let c = from; c <= to; c++) out.push(String.fromCodePoint(c));
+      i += 2;
+    } else out.push(chars[i]);
+  }
+  return out;
+}
+
+function tr(io) {
+  const remove = io.args[0] === '-d';
+  const [from, to] = remove ? io.args.slice(1) : io.args;
+  if (from === undefined || (!remove && !to)) throw new CmdError('usage: tr a-z A-Z  or  tr -d characters  (text is piped in)', 2);
+  if (io.stdin === null) throw new CmdError('needs text piped into it, e.g. cat file | tr a-z A-Z', 2);
+  const source = characters(from);
+  const target = remove ? [] : characters(to);
+  const map = new Map(source.map((c, i) => [c, remove ? '' : target[Math.min(i, target.length - 1)]]));
+  io.out.write([...io.stdin].map((c) => (map.has(c) ? map.get(c) : c)).join(''));
+}
+
+export const textCommands = { echo, printf, grep, head: headOrTail(false), tail: headOrTail(true), wc, sort, uniq, cut, tr, tee, seq };

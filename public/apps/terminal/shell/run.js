@@ -3,7 +3,7 @@ import { parse, Incomplete } from './parse.js';
 import { expandWord } from './expand.js';
 import { resolve } from './paths.js';
 import { commands, NOGLOB } from '../commands/index.js';
-import { CmdError, Exit, Aborted, friendly, stat, needParent, readText } from '../commands/util.js';
+import { CmdError, Exit, Aborted, Break, Continue, friendly, stat, needParent, readText } from '../commands/util.js';
 import { evaluate, looksLikeSum } from '../commands/calc.js';
 import { createJsSandbox } from '../commands/js-sandbox.js';
 
@@ -49,12 +49,14 @@ function distance(a, b) {
   return d[a.length][b.length];
 }
 
+/** A likely typo only: whole words, and short ones must be very close. */
 function closest(name, names) {
-  const limit = name.length <= 3 ? 1 : 2;
+  if (!/^[a-z]{2,}$/i.test(name)) return null;
+  const limit = name.length <= 4 ? 1 : 2;
   let best = null;
   let score = limit + 1;
   for (const candidate of names) {
-    const d = distance(name, candidate);
+    const d = candidate === '.' ? score : distance(name, candidate);
     if (d < score) [best, score] = [candidate, d];
   }
   return best;
@@ -67,6 +69,7 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
     sandbox: () => (sandbox ||= createJsSandbox()),
     dispose: () => sandbox?.dispose(),
     runScript: (text, scope, io, name) => runScript(text, scope, io, name),
+    invoke: (words, scope, io) => invoke(words, scope, io), // for xargs
 
     /** Runs a typed line. Errors are reported on the screen; resolves with the exit status. */
     async execute(list, scope, io) {
@@ -78,7 +81,10 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
           return e.code;
         }
         if (e instanceof Aborted) return 130;
-        console.warn(e);
+        if (e instanceof Break || e instanceof Continue) {
+          io.err(`${e instanceof Break ? 'break' : 'continue'}: only works inside a loop`);
+          return 1;
+        }
         io.err(`sh: ${friendly(e)}`);
         return 1;
       }
@@ -86,7 +92,7 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
   };
 
   const passOn = (e) => {
-    if (e instanceof Exit || e instanceof Aborted) throw e;
+    if (e instanceof Exit || e instanceof Aborted || e instanceof Break || e instanceof Continue) throw e;
   };
 
   function lookup(scope, name) {
@@ -116,7 +122,8 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
     } else scope.vars[name] = value;
   }
 
-  async function runList(list, scope, io) {
+  /** `condition` is the test of an if or while: failing there is not an error for `set -e`. */
+  async function runList(list, scope, io, condition = false) {
     let status = 0;
     let join = ';';
     for (const item of list) {
@@ -126,7 +133,7 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
       if (skip) continue;
       status = await runPipeline(item.commands, scope, io);
       scope.status = status;
-      if (scope.errexit && status && item.sep === ';') break;
+      if (scope.errexit && !condition && status && item.sep === ';') break;
     }
     return status;
   }
@@ -207,16 +214,66 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
     else await ctx.fs.write(path, text, { snapshot: true }); // the replaced text stays as a version
   }
 
+  /** $(( )): whole-number sums, where names mean variables. */
+  function arithmetic(source, scope) {
+    const filled = source.replace(/\$\{?([A-Za-z_]\w*|[0-9#?])\}?|([A-Za-z_]\w*)/g, (_, special, bare) => {
+      const value = String(lookup(scope, special ?? bare)).trim();
+      return /^-?\d+(\.\d+)?$/.test(value) ? `(${value})` : '0';
+    });
+    if (!filled.trim()) return '0';
+    try {
+      return String(evaluate(filled, { integer: true }));
+    } catch (e) {
+      throw new CmdError(`$((${source})): ${e.message}`);
+    }
+  }
+
+  const expansionFor = (scope, io) => ({
+    get cwd() { return scope.cwd; },
+    get: (name) => lookup(scope, name),
+    sub: (source) => substitute(source, scope, io),
+    math: (source) => arithmetic(source, scope),
+    list: (dir) => ctx.fs.list(dir).catch(() => []),
+  });
+
+  /** Runs fn with output and errors going where the redirects say, then writes those files. */
+  async function redirected(redirs, expansion, scope, io, fn) {
+    let plan;
+    try {
+      plan = await redirections(redirs, expansion, scope, io);
+    } catch (e) {
+      passOn(e);
+      io.err(`sh: ${friendly(e)}`);
+      return 1;
+    }
+    const outFile = plan.out && new Capture();
+    const errFile = plan.err && (plan.err === plan.out ? outFile : new Capture());
+    const errLine = errFile ? (text) => errFile.write(`${text}\n`) : io.err;
+    const toErr = plan.outToErr && !outFile ? new Capture() : null;
+    const out = outFile || toErr || io.out;
+    const err = plan.errToOut && !errFile ? (text) => out.write(`${text}\n`) : errLine;
+    let status = 0;
+    let failed = false;
+    try {
+      status = await fn({ ...io, stdin: plan.stdin, out, err });
+    } finally {
+      if (toErr?.text) errLine(toErr.text.replace(/\n$/, ''));
+      try {
+        if (outFile) await writeTarget(plan.out, outFile.text);
+        if (errFile && errFile !== outFile) await writeTarget(plan.err, errFile.text);
+      } catch (e) {
+        io.err(`sh: ${(plan.out || plan.err).label}: ${friendly(e)}`);
+        failed = true;
+      }
+    }
+    return failed ? 1 : status;
+  }
+
   async function runCommand(cmd, scope, io) {
-    const expansion = {
-      get cwd() { return scope.cwd; },
-      get: (name) => lookup(scope, name),
-      sub: (source) => substitute(source, scope, io),
-      list: (dir) => ctx.fs.list(dir).catch(() => []),
-    };
+    if (cmd.type) return runCompound(cmd, scope, io);
+    const expansion = expansionFor(scope, io);
     const words = [];
     const temporary = [];
-    let plan;
     try {
       for (const a of cmd.assigns) {
         const value = (await expandWord(a.value, expansion, { split: false, globbing: false })).join('');
@@ -224,42 +281,73 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
         else assign(scope, a.name, value);
       }
       for (const word of cmd.words) words.push(...(await expandWord(word, expansion, { globbing: !(words.length && NOGLOB.has(words[0])) })));
-      plan = await redirections(cmd.redirs, expansion, scope, io);
     } catch (e) {
       passOn(e);
       io.err(`sh: ${friendly(e)}`);
       return 1;
     }
-
-    const outFile = plan.out && new Capture();
-    const errFile = plan.err && (plan.err === plan.out ? outFile : new Capture());
-    const errLine = errFile ? (text) => errFile.write(`${text}\n`) : io.err;
-    const toErr = plan.outToErr && !outFile ? new Capture() : null;
-    const out = outFile || toErr || io.out;
-    const err = plan.errToOut && !errFile ? (text) => out.write(`${text}\n`) : errLine;
-
-    // VAR=value command: set for this command only.
-    const restore = temporary.map(([name]) => [name, Object.hasOwn(scope.vars, name), scope.vars[name]]);
-    for (const [name, value] of temporary) scope.vars[name] = value;
-    let status = 0;
-    try {
-      if (words.length) status = await invoke(words, scope, { ...io, stdin: plan.stdin, out, err });
-    } finally {
-      for (const [name, had, value] of restore) {
-        if (had) scope.vars[name] = value;
-        else delete scope.vars[name];
+    return redirected(cmd.redirs, expansion, scope, io, async (inner) => {
+      if (!words.length) return 0;
+      // VAR=value command: set for this command only.
+      const restore = temporary.map(([name]) => [name, Object.hasOwn(scope.vars, name), scope.vars[name]]);
+      for (const [name, value] of temporary) scope.vars[name] = value;
+      try {
+        return await invoke(words, scope, inner);
+      } finally {
+        for (const [name, had, value] of restore) {
+          if (had) scope.vars[name] = value;
+          else delete scope.vars[name];
+        }
       }
-    }
+    });
+  }
 
-    if (toErr?.text) errLine(toErr.text.replace(/\n$/, ''));
-    try {
-      if (outFile) await writeTarget(plan.out, outFile.text);
-      if (errFile && errFile !== outFile) await writeTarget(plan.err, errFile.text);
-    } catch (e) {
-      io.err(`sh: ${(plan.out || plan.err).label}: ${friendly(e)}`);
-      status = 1;
-    }
-    return status;
+  /** for, while and if. */
+  async function runCompound(node, scope, io) {
+    const expansion = expansionFor(scope, io);
+    return redirected(node.redirs, expansion, scope, io, async (inner) => {
+      if (node.type === 'if') {
+        for (const { test, body } of node.branches) {
+          if ((await runList(test, scope, inner, true)) === 0) return runList(body, scope, inner);
+        }
+        return node.otherwise ? runList(node.otherwise, scope, inner) : 0;
+      }
+      let status = 0;
+      let rounds = 0;
+      const next = async () => {
+        if (inner.signal.aborted) throw new Aborted();
+        if (++rounds > 10_000) throw new CmdError('the loop was stopped after 10,000 rounds');
+        if (rounds % 20 === 0) await new Promise((r) => setTimeout(r)); // let Ctrl+C through
+      };
+      /** One round; false ends the loop. */
+      const body = async () => {
+        try {
+          status = await runList(node.body, scope, inner);
+        } catch (e) {
+          if (e instanceof Break) return false;
+          if (!(e instanceof Continue)) throw e;
+        }
+        return !(scope.errexit && status);
+      };
+      if (node.type === 'for') {
+        let values = scope.args;
+        if (node.words) {
+          values = [];
+          for (const word of node.words) values.push(...(await expandWord(word, expansion)));
+        }
+        for (const value of values) {
+          await next();
+          assign(scope, node.name, value);
+          if (!(await body())) break;
+        }
+      } else {
+        for (;;) {
+          await next();
+          if ((await runList(node.test, scope, inner, true)) !== 0 || !(await body())) break;
+        }
+      }
+      return status;
+    });
   }
 
   async function invoke(words, scope, io) {
@@ -274,7 +362,7 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
         return e instanceof CmdError ? e.status : 1;
       }
     }
-    if (name.includes('/')) return runFile(name, args, scope, io);
+    if (name.includes('/') && !name.endsWith('/')) return runFile(name, args, scope, io);
     const line = words.join(' ');
     if (looksLikeSum(line)) {
       try {
@@ -285,8 +373,13 @@ export function createShell({ ctx, env, aliases, history, persist, clearHistory 
         return 1;
       }
     }
+    // A file or folder name typed on its own is a common slip: say what would work.
+    const info = await stat(ctx, resolve(scope.cwd, name)).catch(() => null);
     const guess = closest(name, [...Object.keys(commands), ...Object.keys(scope.aliases)]);
-    io.err(`${name}: command not found${guess ? `. Did you mean '${guess}'?` : " ('help' lists the commands)"}`);
+    let hint = guess ? `. Did you mean '${guess}'?` : " ('help' lists the commands)";
+    if (info?.type === 'dir') hint = `. It is a folder: try cd ${name}`;
+    else if (info) hint = `. It is a file: try cat ${name} or open ${name}`;
+    io.err(`${name}: command not found${hint}`);
     return 127;
   }
 

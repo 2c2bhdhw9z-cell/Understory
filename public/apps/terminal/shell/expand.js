@@ -65,12 +65,66 @@ async function glob(chunks, env) {
   return matches.map((m) => m.shown).sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
 }
 
+function sequence(from, to) {
+  const numbers = /\d/.test(from);
+  const [a, b] = numbers ? [Number(from), Number(to)] : [from.charCodeAt(0), to.charCodeAt(0)];
+  if (Math.abs(b - a) >= 1000) throw new Error('that {..} range is too large');
+  return Array.from({ length: Math.abs(b - a) + 1 }, (_, i) => a + (b < a ? -i : i)).map((n) => (numbers ? String(n) : String.fromCharCode(n)));
+}
+
+/** The first {a,b} or {1..5} in s: [start, end, choices], or null. */
+function findBrace(s) {
+  for (let open = s.indexOf('{'); open >= 0; open = s.indexOf('{', open + 1)) {
+    let depth = 0;
+    const commas = [];
+    for (let j = open; j < s.length; j++) {
+      if (s[j] === '{') depth++;
+      else if (s[j] === ',' && depth === 1) commas.push(j);
+      else if (s[j] === '}' && --depth === 0) {
+        if (commas.length) {
+          const cuts = [open, ...commas, j];
+          return [open, j, cuts.slice(1).map((cut, k) => s.slice(cuts[k] + 1, cut))];
+        }
+        const inner = s.slice(open + 1, j);
+        const range = /^(-?\d+)\.\.(-?\d+)$/.exec(inner) || /^([A-Za-z])\.\.([A-Za-z])$/.exec(inner);
+        if (range) return [open, j, sequence(range[1], range[2])];
+        break;
+      }
+    }
+  }
+  return null;
+}
+
+/** Brace expansion happens first, in unquoted text only: one word becomes several. */
+function braces(parts) {
+  for (let p = 0; p < parts.length; p++) {
+    const part = parts[p];
+    const found = part.k === 'lit' && !part.q && findBrace(part.v);
+    if (!found) continue;
+    const [start, end, choices] = found;
+    const out = [];
+    for (const choice of choices) {
+      const v = part.v.slice(0, start) + choice + part.v.slice(end + 1);
+      out.push(...braces([...parts.slice(0, p), { ...part, v }, ...parts.slice(p + 1)]));
+      if (out.length > 1000) throw new Error('that {..} expansion is too large');
+    }
+    return out;
+  }
+  return [parts];
+}
+
 /**
  * Expands one parsed word into zero or more strings.
- * env: { get(name), sub(source) -> output, list(dir) -> entries, cwd }
+ * env: { get(name), sub(source) -> output, math(source) -> result, list(dir) -> entries, cwd }
  */
-export async function expandWord(word, env, { split = true, globbing = true } = {}) {
-  let parts = word.parts;
+export async function expandWord(word, env, options = {}) {
+  if (options.split === false) return expandParts(word.parts, env, options);
+  const out = [];
+  for (const parts of braces(word.parts)) out.push(...(await expandParts(parts, env, options)));
+  return out;
+}
+
+async function expandParts(parts, env, { split = true, globbing = true }) {
   const first = parts[0];
   if (first?.k === 'lit' && !first.q && (first.v.startsWith('~/') || (first.v === '~' && parts.length === 1))) {
     parts = [{ k: 'lit', v: first.v === '~' ? '/' : first.v.slice(1), q: false }, ...parts.slice(1)]; // home is /
@@ -84,7 +138,9 @@ export async function expandWord(word, env, { split = true, globbing = true } = 
   };
   for (const part of parts) {
     if (part.k === 'lit') { add(part.v, !part.q); continue; }
-    const value = part.k === 'var' ? String(env.get(part.name) ?? '') : await env.sub(part.src);
+    let value;
+    if (part.k === 'var') value = String(env.get(part.name) ?? '');
+    else value = part.k === 'math' ? env.math(part.src) : await env.sub(part.src);
     if (part.q || !split) { add(value, false); continue; }
     if (!value) continue;
     if (/^\s/.test(value)) end();

@@ -16,6 +16,9 @@ export class Exit extends Error {
 }
 /** Ctrl+C. */
 export class Aborted extends Error {}
+/** `break` and `continue` inside a loop. */
+export class Break extends Error {}
+export class Continue extends Error {}
 
 export const friendly = (e) => (e?.status === 404 ? 'No such file or directory' : e?.message || String(e));
 
@@ -47,6 +50,7 @@ export const isBinary = (bytes) => bytes.subarray(0, 8000).includes(0);
 const MAX_TEXT = 8 * 1024 * 1024;
 
 export async function readText(ctx, path, label) {
+  if (path === '/dev/null') return '';
   const info = await stat(ctx, path);
   if (!info) throw new CmdError(`${label}: No such file or directory`);
   if (info.type === 'dir') throw new CmdError(`${label}: Is a directory`);

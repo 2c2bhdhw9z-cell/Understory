@@ -3,7 +3,8 @@ import { ACCENTS } from '/core/state.js';
 import { isName } from '../shell/parse.js';
 import { evaluate } from './calc.js';
 import { MAN, GROUPS, SYNTAX, KEYS } from './man.js';
-import { CmdError, Exit, must, readText, count, human, plural } from './util.js';
+import { resolve } from '../shell/paths.js';
+import { CmdError, Exit, Break, Continue, must, stat, readText, lines, count, human, plural } from './util.js';
 
 const quoted = (value) => `'${String(value).replace(/'/g, `'\\''`)}'`;
 const sorted = (object) => Object.keys(object).sort((a, b) => a.localeCompare(b));
@@ -44,7 +45,7 @@ function man(io) {
 function help(io) {
   if (io.args.length) return printManual(io, io.args[0]);
   for (const [group, names] of GROUPS) {
-    io.out.span(group.padEnd(8), 'terminal-head');
+    io.out.span(group.padEnd(9), 'terminal-head');
     for (const name of names) {
       io.out.link(name, { run: `man ${name}` }, 'terminal-command');
       io.out.write(' ');
@@ -202,6 +203,76 @@ function fontsize(io) {
   io.out.write(`Text size ${io.term.fontSize(next)} px\n`);
 }
 
+// ---------------------------------------------------------------- conditions and loops
+
+const NUMERIC = { '-eq': (a, b) => a === b, '-ne': (a, b) => a !== b, '-lt': (a, b) => a < b, '-le': (a, b) => a <= b, '-gt': (a, b) => a > b, '-ge': (a, b) => a >= b };
+const whole = (s) => {
+  if (!/^\s*-?\d+\s*$/.test(s)) throw new CmdError(`'${s}' is not a whole number`, 2);
+  return Number(s);
+};
+
+async function condition(io, a) {
+  if (!a.length) return false;
+  if (a[0] === '!' && a.length > 1) return !(await condition(io, a.slice(1)));
+  if (a.length === 1) return a[0] !== '';
+  if (a.length === 2) {
+    const [op, x] = a;
+    if (op === '-z') return x === '';
+    if (op === '-n') return x !== '';
+    if (!['-e', '-f', '-d', '-s'].includes(op)) throw new CmdError(`unknown test '${op}'`, 2);
+    const info = x === '' ? null : await stat(io.ctx, resolve(io.scope.cwd, x));
+    if (!info) return false;
+    return op === '-e' || (op === '-f' && info.type === 'file') || (op === '-d' && info.type === 'dir') || (op === '-s' && (info.type === 'dir' || info.size > 0));
+  }
+  if (a.length === 3) {
+    const [x, op, y] = a;
+    if (op === '=' || op === '==') return x === y;
+    if (op === '!=') return x !== y;
+    if (op === '<') return x < y;
+    if (op === '>') return x > y;
+    if (Object.hasOwn(NUMERIC, op)) return NUMERIC[op](whole(x), whole(y));
+    throw new CmdError(`unknown test '${op}'`, 2);
+  }
+  throw new CmdError('too many arguments (quote words that hold spaces)', 2);
+}
+
+async function test(io) {
+  const args = [...io.args];
+  const closing = { '[': ']', '[[': ']]' }[io.name];
+  if (closing && args.pop() !== closing) throw new CmdError(`missing '${closing}' (leave a space before it)`, 2);
+  return (await condition(io, args)) ? 0 : 1;
+}
+
+const breakLoop = () => { throw new Break(); };
+const continueLoop = () => { throw new Continue(); };
+
+/** xargs [-n N] [-I {}] command...: the words piped in become arguments. */
+async function xargs(io) {
+  const args = [...io.args];
+  let per = Infinity;
+  let mark = null;
+  while (args[0] === '-n' || args[0] === '-I') {
+    const option = args.shift();
+    if (!args.length) throw new CmdError(`option ${option} needs a value`, 2);
+    if (option === '-n') per = count(args.shift()) || 1;
+    else mark = args.shift();
+  }
+  const command = args.length ? args : ['echo'];
+  const input = io.stdin ?? '';
+  let status = 0;
+  const call = async (words) => {
+    if (io.signal.aborted) return;
+    status = (await io.shell.invoke(words, io.scope, { ...io, stdin: null })) || status;
+  };
+  if (mark) {
+    for (const line of lines(input)) if (line.trim()) await call(command.map((a) => a.split(mark).join(line)));
+    return status;
+  }
+  const words = input.split(/\s+/).filter(Boolean);
+  for (let i = 0; i < words.length; i += per) await call([...command, ...words.slice(i, i + per)]);
+  return status;
+}
+
 // ---------------------------------------------------------------- time
 
 const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
@@ -330,6 +401,7 @@ function duration(seconds) {
 }
 
 const whoami = (io) => { io.out.write(`${io.ctx.user.username}\n`); };
+const hostname = (io) => { io.out.write('understory\n'); };
 
 async function uptime(io) {
   const health = await io.ctx.api.get('/api/health');
@@ -438,5 +510,6 @@ async function accent(io) {
 export const systemCommands = {
   help, man, history, alias, unalias, export: exportCmd, unset, env, which, type: which,
   sh, source, '.': source, set, sleep, true: () => 0, false: () => 1, clear: (io) => { io.term.clear(); }, exit, fontsize,
-  date, cal, whoami, uptime, moss, calc, js, theme, accent,
+  test, '[': test, '[[': test, break: breakLoop, continue: continueLoop, xargs,
+  date, cal, whoami, hostname, uptime, moss, calc, js, theme, accent,
 };

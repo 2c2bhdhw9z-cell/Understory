@@ -90,7 +90,7 @@ function show(io, entries, opts) {
 }
 
 async function ls(io) {
-  const { opts, rest } = flags(io.args, { bool: 'aAld1hrtS', long: { all: 'a', reverse: 'r', 'human-readable': 'h', directory: 'd' } });
+  const { opts, rest } = flags(io.args, { bool: 'aAld1hrtSRF', long: { all: 'a', reverse: 'r', 'human-readable': 'h', directory: 'd', recursive: 'R' } });
   const targets = rest.length ? rest : ['.'];
   const files = [];
   const dirs = [];
@@ -104,15 +104,18 @@ async function ls(io) {
     else files.push({ ...info, name: typed });
   }
   if (files.length) show(io, ordered(files, opts), opts);
-  for (const [i, { typed, info }] of dirs.entries()) {
+  let printed = files.length;
+  for (let i = 0; i < dirs.length && i < 500; i++) { // -R appends the folders it finds
+    const { typed, info } = dirs[i];
     let entries = await io.ctx.fs.list(info.path);
     if (!opts.a && !opts.A) entries = entries.filter((e) => !e.name.startsWith('.'));
     entries = ordered(entries, opts);
+    if (opts.R) dirs.splice(i + 1, 0, ...entries.filter((e) => e.type === 'dir').map((e) => ({ typed: under(typed, e.name), info: e })));
     if (opts.a) {
       const parent = await stat(io.ctx, dirname(info.path));
       entries = [{ ...info, name: '.' }, { ...(parent || info), name: '..' }, ...entries];
     }
-    if (targets.length > 1) io.out.write(`${i || files.length ? '\n' : ''}${typed}:\n`);
+    if (targets.length > 1 || opts.R) io.out.write(`${printed++ ? '\n' : ''}${typed}:\n`);
     if (opts.l) io.out.write(`total ${plural(entries.length, 'entry', 'entries')}\n`);
     show(io, entries, opts);
   }

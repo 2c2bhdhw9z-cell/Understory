@@ -5,10 +5,11 @@ const page = (summary, synopsis, description, examples = []) => ({ summary, syno
 
 export const GROUPS = [
   ['Files', ['pwd', 'cd', 'ls', 'tree', 'cat', 'touch', 'mkdir', 'rm', 'rmdir', 'mv', 'cp', 'find', 'du', 'stat', 'download', 'trash', 'restore']],
-  ['Text', ['echo', 'grep', 'head', 'tail', 'wc', 'sort', 'uniq', 'tee', 'seq']],
-  ['Shell', ['help', 'man', 'history', 'alias', 'unalias', 'export', 'unset', 'env', 'which', 'sh', 'source', 'set', 'sleep', 'true', 'false', 'clear', 'exit', 'fontsize']],
-  ['System', ['date', 'cal', 'whoami', 'uptime', 'moss', 'calc', 'js', 'theme', 'accent', 'notify', 'remind']],
-  ['Apps', ['open', 'apps', 'task', 'note']],
+  ['Text', ['echo', 'printf', 'grep', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut', 'tr', 'tee', 'seq']],
+  ['Shell', ['help', 'man', 'history', 'alias', 'unalias', 'export', 'unset', 'env', 'which', 'clear', 'exit', 'fontsize']],
+  ['Scripts', ['sh', 'source', 'for', 'while', 'if', 'test', 'break', 'continue', 'xargs', 'set', 'sleep', 'true', 'false']],
+  ['System', ['date', 'cal', 'whoami', 'hostname', 'uptime', 'moss', 'calc', 'js', 'theme', 'accent', 'notify', 'remind']],
+  ['Apps', ['open', 'edit', 'apps', 'task', 'note']],
 ];
 
 export const SYNTAX = `Shell syntax
@@ -20,7 +21,10 @@ export const SYNTAX = `Shell syntax
   $NAME  $(cmd)  the value of a variable, or the output of a command
   *  ?  [ab]     match file names, as in *.txt
   !!  !3  !ls    run the last line, line 3 of history, or the last line starting with ls
-  ~              your home folder, the same as /`;
+  ~              your home folder, the same as /
+  $((2 + 3))     whole-number arithmetic
+  {a,b} {1..5}   several words from one
+  for x in *; do echo $x; done        if [ -f a ]; then cat a; fi`;
 
 export const KEYS = `Keys
   Tab            complete a command or a path (twice to see every choice)
@@ -58,6 +62,9 @@ export const MAN = {
   uniq: page('collapse repeated lines', 'uniq [-c] [-d] [-u] [-i] [file]', 'Repeats must be next to each other, so sort first.\n-c  count them\n-d  only repeated lines\n-u  only lines seen once\n-i  ignore capitals', ['sort list.txt | uniq -c']),
   tee: page('write input to a file and pass it on', 'tee [-a] file...', '-a  add to the end instead of replacing', ['date | tee -a log.txt']),
   seq: page('count', 'seq [first [step]] last', 'Prints numbers, one per line.', ['seq 5', 'seq 10 -2 0']),
+  printf: page('print with a format', "printf 'format' [words...]", '%s text, %d whole number, %f decimal, %% a percent sign; \\n and \\t work. The format repeats while words remain.', ["printf '%-6s|%3d\\n' fern 3 moss 12"]),
+  cut: page('pick columns out of lines', 'cut -d SEP -f LIST [file...] | cut -c LIST [file...]', '-d  what separates the columns (a tab if not given)\n-f  which columns, such as 1,3 or 2-\n-c  which characters', ['cut -d , -f 1 people.csv', 'date | cut -c 1-3']),
+  tr: page('swap or delete characters', 'tr SET1 SET2 | tr -d SET1', 'Works on piped text. Ranges such as a-z and classes such as [:upper:] are understood.', ['echo moss | tr a-z A-Z', 'echo 2026-12-29 | tr -d -']),
 
   help: page('list the commands', 'help [command]', 'Lists every command. "help ls" is the same as "man ls".'),
   man: page('read the manual of a command', 'man command', 'Also: command --help.', ['man grep']),
@@ -70,6 +77,13 @@ export const MAN = {
   which: page('where a command comes from', 'which name...', 'Says whether a name is built in or an alias. "type" does the same.'),
   sh: page('run a script', 'sh script.sh [args...]', 'Runs the file line by line. # starts a comment, $1 $2 are the arguments, and "set -e" stops at the first failure. Changes of folder and variables stay inside the script. ./script.sh works too.', ["echo 'echo Hello $1' > hi.sh", 'sh hi.sh moss']),
   source: page('run a script in this shell', 'source script.sh', 'Like sh, but cd, variables and aliases stay. ". script.sh" is the same.'),
+  for: page('repeat for each word', 'for NAME in words...; do commands; done', 'Runs the commands once per word, with $NAME set to it. Patterns such as *.txt and {1..5} work. Over several lines, "do" and "done" may each have their own.', ['for f in *.txt; do wc -l $f; done', 'for i in {1..3}; do echo round $i; done']),
+  while: page('repeat while a command succeeds', 'while test; do commands; done', 'Stops after 10,000 rounds, or with Ctrl+C.', ['i=0; while [ $i -lt 3 ]; do echo $i; i=$((i+1)); done']),
+  if: page('choose what to run', 'if test; then commands; [elif test; then commands;] [else commands;] fi', 'A test is any command: it counts as true when it succeeds.', ['if grep -q moss notes.txt; then echo found; else echo none; fi']),
+  test: page('check a condition', 'test condition | [ condition ]', '-e -f -d NAME   exists, is a file, is a folder\n-s NAME         is not empty\n-z -n TEXT      is empty, is not empty\nA = B, A != B   same or different text\n-eq -ne -lt -le -gt -ge   compare numbers\n! condition     the opposite', ['[ -d Documents ] && echo yes', 'test 3 -gt 2 && echo bigger']),
+  break: page('leave a loop', 'break', 'Inside for or while: stop repeating.'),
+  continue: page('go to the next round', 'continue', 'Inside for or while: skip to the next round.'),
+  xargs: page('turn input into arguments', 'xargs [-n N] [-I {}] command...', 'Runs the command with the piped words added at the end.\n-n  at most N words per run\n-I  one run per line, putting the line where {} is', ["find . -name '*.txt' | xargs wc -l", 'seq 3 | xargs -I {} echo item {}']),
   set: page('script options', 'set -e | set +e', 'With -e a script stops at the first command that fails.'),
   sleep: page('wait', 'sleep seconds', 'Accepts 2, 0.5, 30s or 1m. Ctrl+C stops it.', ['sleep 2 && notify Done']),
   true: page('succeed', 'true', 'Does nothing, successfully.'),
@@ -81,6 +95,7 @@ export const MAN = {
   date: page('date and time', 'date [-u] [-I] [+format]', '-u  UTC\n-I  just YYYY-MM-DD\nFormat: %Y %m %d %H %M %S %A %a %B %b %j %F %T', ['date', "date +'%A %d %B, %H:%M'"]),
   cal: page('calendar', 'cal [month] [year] | cal year', 'Shows a month, or a whole year. Today is marked.', ['cal', 'cal 3 2027', 'cal 2027']),
   whoami: page('your user name', 'whoami', 'Prints the account you are signed in to.'),
+  hostname: page('the name of this computer', 'hostname', 'Prints "understory".'),
   uptime: page('how long things have been running', 'uptime', 'Time since the server started and since this page was opened.'),
   moss: page('about this forest computer', 'moss', 'A portrait of your Understory: user, theme, apps, files and space used.'),
   calc: page('calculator and unit converter', 'calc expression', '+ - * / % ^ ! ( ), sqrt abs round floor ceil sin cos tan ln log log2 exp min max pow, pi e tau.\n"200 + 15%" adds 15 percent. Units: "calc 10 km to mi", "calc 72 f to c".', ['calc (2 + 3) * 4', 'calc sqrt(2)', 'calc 5 kg in lb']),
@@ -91,9 +106,12 @@ export const MAN = {
   remind: page('reminders that arrive even if the app is closed', 'remind when message... | remind list | remind cancel N', 'when: 30s, 10m, 2h, 1d, "1h 30m", "in 10 minutes", 17:30, 5pm, "tomorrow 9:00".', ['remind 10m stretch your legs', 'remind "tomorrow 9am" water the plants', 'remind list']),
 
   open: page('open a file, folder or app', 'open [-a app] name...', 'Files open in their app, folders in Files, app names start the app.\n-a  choose the app', ['open notes.md', 'open .', 'open calendar', 'open -a notes list.txt']),
+  edit: page('open a file in an editor', 'edit file...', 'Creates the file if it is new and opens it. "nano", "vim" and "vi" do the same.', ['edit plan.md']),
   apps: page('list the apps', 'apps', 'Every installed app; click a name to open it.'),
   task: page('your to-do list', 'task add words... | task list [--all | --done] | task done N | task undone N', 'Words like "tomorrow 5pm", "friday", "every week", "!high", "#tag" and "@list" are understood.\nN is the number from the last "task list", or part of the title.', ['task add Water the ferns tomorrow 9am #garden', 'task list', 'task done 1']),
   note: page('your notes', 'note new [title] [-m text] | note list | note show N | note append N text | note open N', 'Notes made here appear in the Notes app. Text piped into "note new" becomes its body. N is a number from "note list", or part of the title.', ['note new Seed list -m "basil, mint"', 'ls | note new Folder listing', 'note list']),
 };
 MAN.type = { ...MAN.which, synopsis: 'type name...' };
 MAN['.'] = MAN.source;
+MAN['['] = MAN['[['] = MAN.test;
+MAN.nano = MAN.vim = MAN.vi = MAN.edit;

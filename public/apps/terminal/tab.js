@@ -1,7 +1,7 @@
 // One tab: its scrollback, its input line and the keys that drive them.
 import { createScreen, element } from './shell/screen.js';
 import { Scope } from './shell/run.js';
-import { parse, Incomplete } from './shell/parse.js';
+import { parse, Incomplete, oneLine } from './shell/parse.js';
 import { expandHistory } from './shell/history.js';
 import { complete } from './shell/complete.js';
 import { tilde, dirname, isInside } from './shell/paths.js';
@@ -130,13 +130,13 @@ export function createTab({ app, cwd = '/', cwdId = 'root' }) {
       pending = e instanceof Incomplete ? source : '';
       updatePrompt();
       if (pending) return;
-      history.add(source.replace(/\n/g, ' '));
+      history.add(oneLine(source));
       sink.error(`sh: ${e.message}`);
       scope.status = 2;
       return;
     }
     pending = '';
-    history.add(source.replace(/\n/g, ' '));
+    history.add(oneLine(source));
     busy(true);
     controller = new AbortController();
     const { signal } = controller;

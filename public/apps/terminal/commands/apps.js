@@ -1,7 +1,7 @@
 // Commands that reach into the rest of Understory: apps, tasks, notes, reminders and notifications.
 import { fmt } from '@os/ui';
 import { resolve } from '../shell/paths.js';
-import { CmdError, stat, must, flags, lines } from './util.js';
+import { CmdError, stat, must, needParent, flags, lines } from './util.js';
 import { parseWhen } from './when.js';
 
 const findApp = (ctx, name) => {
@@ -37,6 +37,23 @@ async function open(io) {
     }
   }
   return status;
+}
+
+/** nano/vim habits: make the file if needed and open it in an editor. */
+async function edit(io) {
+  if (!io.args.length) throw new CmdError(`usage: ${io.name} file`, 2);
+  for (const typed of io.args) {
+    const path = resolve(io.scope.cwd, typed);
+    let info = await stat(io.ctx, path);
+    if (info?.type === 'dir') throw new CmdError(`${typed}: Is a directory`);
+    if (!info) {
+      await needParent(io.ctx, path, typed);
+      info = await io.ctx.fs.write(path, '', { overwrite: false });
+    }
+    const app = io.ctx.openersFor(info.path).find((a) => a.id !== 'terminal') || findApp(io.ctx, 'code') || findApp(io.ctx, 'notes');
+    if (!app) throw new CmdError('no editor app is installed');
+    await io.ctx.openApp(app.id, { path: info.path });
+  }
 }
 
 function apps(io) {
@@ -295,4 +312,4 @@ async function notify(io) {
   io.out.write('Notification sent.\n');
 }
 
-export const appCommands = { open, apps, task, note, remind: remindCmd, notify };
+export const appCommands = { open, edit, nano: edit, vim: edit, vi: edit, apps, task, note, remind: remindCmd, notify };

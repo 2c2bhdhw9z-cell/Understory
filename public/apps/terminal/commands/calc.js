@@ -26,7 +26,7 @@ function tokenize(text) {
 }
 
 /** "200 + 15%" = 230 and "15% of 80" = 12, as on a pocket calculator; "7 % 3" is the remainder. */
-export function evaluate(text) {
+export function evaluate(text, { integer = false } = {}) {
   const tokens = tokenize(text);
   if (!tokens.length) throw new CalcError('nothing to calculate');
   let i = 0;
@@ -55,7 +55,9 @@ export function evaluate(text) {
         take();
         const right = signed();
         if (t !== '*' && right.value === 0) throw new CalcError('cannot divide by zero');
-        left = { value: t === '*' ? left.value * right.value : t === '/' ? left.value / right.value : left.value % right.value };
+        let quotient = left.value / right.value;
+        if (integer) quotient = Math.trunc(quotient);
+        left = { value: t === '*' ? left.value * right.value : t === '/' ? quotient : left.value % right.value };
       } else if (t === 'of' && left.percent) {
         take();
         left = { value: left.value * signed().value };
@@ -115,7 +117,7 @@ export function evaluate(text) {
   if (i !== tokens.length) throw new CalcError(`unexpected '${peek()}'`);
   if (Number.isNaN(result.value)) throw new CalcError('the result is not a real number');
   if (!Number.isFinite(result.value)) throw new CalcError('the result is too large');
-  return Number(result.value.toPrecision(12)) || 0; // hides 0.1 + 0.2 = 0.30000000000000004
+  return Number((integer ? Math.trunc(result.value) : result.value).toPrecision(12)) || 0; // hides 0.1 + 0.2 = 0.30000000000000004
 }
 
 /** True for lines that are plainly sums, so "2 * (3 + 4)" works without typing calc. */

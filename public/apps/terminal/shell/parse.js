@@ -11,6 +11,9 @@ const REDIRECTS = ['>', '>>', '<', '>&', '&>'];
 /** Commands that take plain words: there "don't" is a word, not an opening quote. */
 export const PROSE = new Set(['task', 'note', 'remind', 'notify']);
 const LETTER = /\p{L}/u;
+/** Words after which another command follows. */
+const OPENERS = new Set(['if', 'then', 'elif', 'else', 'while', 'do']);
+const CLOSERS = ['then', 'elif', 'else', 'fi', 'do', 'done'];
 
 /** Index of the ")" that closes the "$(" whose body starts at `i`. */
 function closingParen(src, i) {
@@ -30,6 +33,14 @@ function closingParen(src, i) {
 
 function readDollar(src, i, q) {
   const c = src[i + 1];
+  if (c === '(' && src[i + 2] === '(') { // $(( arithmetic ))
+    try {
+      const end = closingParen(src, i + 3);
+      if (src[end + 1] === ')') return [{ k: 'math', src: src.slice(i + 3, end), q }, end + 2];
+    } catch (e) {
+      if (!(e instanceof Incomplete)) throw e;
+    }
+  }
   if (c === '(') {
     const end = closingParen(src, i + 2);
     return [{ k: 'sub', src: src.slice(i + 2, end), q }, end + 1];
@@ -174,7 +185,7 @@ export function tokenize(input, aliases = {}) {
       blocked.set(plain, i + value.length);
       continue;
     }
-    tokens.push({ type: 'word', parts: word.parts, text: src.slice(i, word.end) });
+    tokens.push({ type: 'word', parts: word.parts, plain, text: src.slice(i, word.end) });
     i = word.end;
     if (redirect) redirect = false;
     else if (command) {
@@ -183,7 +194,7 @@ export function tokenize(input, aliases = {}) {
         if (rest) tokens.push({ type: 'word', parts: [{ k: 'lit', v: rest, q: true }], text: rest });
         break;
       }
-      if (!isAssignment(word.parts)) {
+      if (!isAssignment(word.parts) && !OPENERS.has(plain)) {
         command = false;
         name = plain;
       }
@@ -199,14 +210,74 @@ function assignment(parts) {
 }
 
 /**
- * A line as a list of pipelines: [{ commands: [{ assigns, words, redirs }], sep: ';'|'&&'|'||' }].
- * `sep` is the operator after the pipeline, which decides whether the next one runs.
+ * A line as a list of pipelines: [{ commands, sep: ';'|'&&'|'||' }]. `sep` is the operator after the
+ * pipeline, which decides whether the next one runs. A command is { assigns, words, redirs }, or a
+ * compound: { type: 'for'|'while'|'if', ..., redirs }.
  */
 export function parse(src, aliases) {
   const tokens = tokenize(src, aliases);
   let i = 0;
   const isOp = (...ops) => tokens[i]?.type === 'op' && ops.includes(tokens[i].op);
+  const isWord = (...words) => tokens[i]?.type === 'word' && words.includes(tokens[i].plain);
+  const skipLines = () => {
+    while (isOp(';')) i++;
+  };
+  const expect = (word) => {
+    skipLines();
+    if (i >= tokens.length) throw new Incomplete(word);
+    if (!isWord(word)) throw new SyntaxErr(`syntax error: expected '${word}'`);
+    i++;
+  };
+  const redirect = (cmd) => {
+    const { op, fd } = tokens[i];
+    const target = tokens[++i];
+    if (target?.type !== 'word') throw new SyntaxErr(`syntax error: missing file name after ${op}`);
+    cmd.redirs.push({ op, fd, target });
+    i++;
+  };
+  const atRedirect = () => tokens[i]?.type === 'op' && REDIRECTS.includes(tokens[i].op);
+
+  const compound = () => {
+    const node = { type: tokens[i++].plain, redirs: [] };
+    if (node.type === 'for') {
+      if (i >= tokens.length) throw new Incomplete('for');
+      node.name = tokens[i].plain;
+      if (!node.name || !isName(node.name)) throw new SyntaxErr("syntax error: write it as 'for f in *.txt; do ...; done'");
+      i++;
+      node.words = null; // without "in": the script's arguments
+      if (isWord('in')) {
+        i++;
+        node.words = [];
+        while (tokens[i]?.type === 'word') node.words.push(tokens[i++]);
+      }
+      expect('do');
+      node.body = block(['done']);
+      expect('done');
+    } else if (node.type === 'while') {
+      node.test = block(['do']);
+      expect('do');
+      node.body = block(['done']);
+      expect('done');
+    } else {
+      node.branches = [];
+      do {
+        const test = block(['then']);
+        expect('then');
+        node.branches.push({ test, body: block(['elif', 'else', 'fi']) });
+      } while (isWord('elif') && ++i);
+      if (isWord('else')) {
+        i++;
+        node.otherwise = block(['fi']);
+      }
+      expect('fi');
+    }
+    while (atRedirect()) redirect(node);
+    return node;
+  };
+
   const command = () => {
+    if (isWord('for', 'while', 'if')) return compound();
+    if (isWord(...CLOSERS)) throw new SyntaxErr(`syntax error near '${tokens[i].plain}'`);
     const cmd = { assigns: [], words: [], redirs: [] };
     while (i < tokens.length) {
       const t = tokens[i];
@@ -214,12 +285,8 @@ export function parse(src, aliases) {
         if (!cmd.words.length && isAssignment(t.parts)) cmd.assigns.push(assignment(t.parts));
         else cmd.words.push(t);
         i++;
-      } else if (REDIRECTS.includes(t.op)) {
-        const target = tokens[++i];
-        if (target?.type !== 'word') throw new SyntaxErr(`syntax error: missing file name after ${t.op}`);
-        cmd.redirs.push({ op: t.op, fd: t.fd, target });
-        i++;
-      } else break;
+      } else if (atRedirect()) redirect(cmd);
+      else break;
     }
     if (!cmd.words.length && !cmd.assigns.length && !cmd.redirs.length) {
       if (i >= tokens.length) throw new Incomplete('|');
@@ -228,23 +295,48 @@ export function parse(src, aliases) {
     return cmd;
   };
 
-  const list = [];
-  while (i < tokens.length) {
-    if (isOp(';')) { i++; continue; }
+  const pipeline = () => {
     const commands = [command()];
     while (isOp('|')) {
       i++;
-      while (isOp(';')) i++; // the line may break after a pipe
+      skipLines(); // the line may break after a pipe
       commands.push(command());
     }
     let sep = ';';
     if (isOp('&&', '||')) {
       sep = tokens[i].op;
       i++;
-      while (isOp(';')) i++;
+      skipLines();
       if (i >= tokens.length) throw new Incomplete(sep);
     } else if (isOp(';')) i++;
-    list.push({ commands, sep });
-  }
+    return { commands, sep };
+  };
+
+  /** The commands inside a compound, up to one of the closing words. */
+  const block = (stops) => {
+    const items = [];
+    for (;;) {
+      skipLines();
+      if (i >= tokens.length) throw new Incomplete(stops[0]);
+      if (isWord(...stops)) break;
+      items.push(pipeline());
+    }
+    if (!items.length) throw new SyntaxErr(`syntax error near '${tokens[i].plain}'`);
+    return items;
+  };
+
+  const list = [];
+  for (skipLines(); i < tokens.length; skipLines()) list.push(pipeline());
   return list;
+}
+
+/** A line typed over several lines, joined so that history can run it again. */
+export function oneLine(source) {
+  return source.split('\n').reduce((all, line) => {
+    if (!all) return line;
+    if (!line.trim()) return all;
+    const quoteOpen = (all.match(/(?<!\\)["']/g) || []).length % 2;
+    const joins = quoteOpen || /(\||&&|;|\\|\bdo|\bthen|\belse)\s*$/.test(all);
+    return `${all}${joins ? ' ' : '; '}${line}`;
+  }, '');
 }

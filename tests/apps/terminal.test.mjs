@@ -378,6 +378,9 @@ await withOS(async (os) => {
   has(await ok('task done Feed'), 'Next one:');
   assert.equal((await server('/api/db/tasks')).filter((t) => t.title === 'Feed the moss').length, 2);
   await fails('task done 99', 'there is no task number 99');
+  // Apostrophes and priorities in plain words are just words.
+  has(await ok("task add Water mum's ferns !high"), "Water mum's ferns  !!!");
+  has(await ok("remind 3h don't forget the seeds"), "don't forget the seeds");
 
   has(await ok('note new Seed list -m "basil and mint"'), 'Created note Seed list');
   assert.equal((await server('/api/db/notes')).find((n) => n.title === 'Seed list').body, 'basil and mint');
@@ -438,10 +441,58 @@ await withOS(async (os) => {
   await ok('cd ..');
   await ok("echo -e 'set -e\\nfalse\\necho never' > strict.sh");
   hasNot((await run('sh strict.sh')).out, 'never');
-  await ok("echo -e 'for x in 1\\necho after' > odd.sh");
+  await ok("echo -e 'frobnicate\\necho after' > odd.sh");
   const odd = await run('sh odd.sh');
-  has(odd.err, 'for: command not found');
+  has(odd.err, 'frobnicate: command not found');
   assert.equal(odd.out, 'after');
+  await ok("echo -e 'for f in *.txt\\ndo\\n  echo \"file $f\"\\ndone' > each.sh");
+  has(await ok('sh each.sh'), 'file fruit.txt');
+
+  // ---------------------------------------------------------------- loops, conditions, arithmetic, braces
+  assert.equal(await ok('for i in 1 2 3; do echo n$i; done'), 'n1\nn2\nn3');
+  assert.equal(await ok('for i in {1..4}; do if [ $i -eq 2 ]; then continue; elif [ $i -eq 4 ]; then break; else echo $i; fi; done'), '1\n3');
+  assert.equal(await ok('i=0; while [ $i -lt 3 ]; do i=$((i+1)); done; echo $i'), '3');
+  assert.equal(await ok('echo $((7/2)) $((2+3*4)) $(( 2 ** 10 ))'), '3 14 1024');
+  assert.equal(await ok('echo a{b,c}d x{1..3}'), 'abd acd x1 x2 x3');
+  assert.equal(await ok('if test -d ~/Projects; then echo folder; else echo none; fi'), 'folder');
+  assert.equal(await ok('[ -f fruit.txt ] && [ ! -d fruit.txt ] && [ abc != abd ] && echo all true'), 'all true');
+  assert.equal(await ok('for f in *.txt; do wc -l $f; done > counts.log'), '');
+  has(await read('/Projects/garden/counts.log'), 'fruit.txt');
+  // Over several lines at the prompt; history gives it back as one line that still runs.
+  await input().pressSequentially('for w in moss fern');
+  await input().press('Enter');
+  await input().pressSequentially('do');
+  await input().press('Enter');
+  await input().pressSequentially('echo $w');
+  await input().press('Enter');
+  assert.equal((await run('done')).out, 'moss\nfern');
+  await input().press('ArrowUp');
+  assert.equal(await inputValue(), 'for w in moss fern; do echo $w; done');
+  await input().press('Enter');
+  await settled('recalled loop');
+  assert.equal((await last()).out, 'moss\nfern');
+  await input().pressSequentially('while true; do sleep 1; done');
+  await input().press('Enter');
+  await sleep(400);
+  await input().press('Control+c');
+  await settled('stopped loop');
+  assert.equal(await ok('echo $?'), '130');
+
+  // ---------------------------------------------------------------- more tools
+  assert.equal(await ok("printf '%s:%03.0f|' a 1 b 2; echo"), 'a:  1|b:  2|');
+  assert.equal(await ok("printf '%-4s|\\n' ab"), 'ab  |');
+  await ok("echo -e 'ada,fern,3\\nbob,moss,12' > people.csv");
+  assert.equal(await ok('cut -d , -f 2 people.csv'), 'fern\nmoss');
+  assert.equal(await ok('cut -d, -f1,3 people.csv'), 'ada,3\nbob,12');
+  assert.equal(await ok('echo moss | tr a-z A-Z'), 'MOSS');
+  assert.equal(await ok('echo 2026-12-29 | tr -d -'), '20261229');
+  assert.equal(await ok('seq 3 | xargs echo n'), 'n 1 2 3');
+  assert.equal(await ok('seq 2 | xargs -I {} echo item {}'), 'item 1\nitem 2');
+  has(await ok("find . -name '*.txt' | xargs wc -l"), 'total');
+  assert.equal(await ok('hostname'), 'understory');
+  has(await ok('ls -R'), 'seeds:\nrenamed.txt');
+  await fails('seeds', 'It is a folder: try cd seeds');
+  await fails('fruit.txt', 'It is a file: try cat fruit.txt');
   await ok('sh hi.sh piped | grep Hello > out.txt');
   assert.equal(await read('/Projects/garden/out.txt'), 'Hello piped\n');
   await ok("echo 'sh loop.sh' > loop.sh");
@@ -471,6 +522,10 @@ await withOS(async (os) => {
   await ok('open settings');
   await page.locator('.window[data-app="settings"]').waitFor();
   await closeTop('settings');
+  await ok('nano plan.md');
+  await page.locator('.window[data-app="notes"]').getByLabel('Note text').waitFor();
+  await closeTop('notes');
+  assert.equal(await read('/Projects/garden/plan.md'), '');
   await ok('note open Seed');
   await until(async () => (await page.locator('.window[data-app="notes"]').getByLabel('Title').inputValue()) === 'Seed list', 'the note opens');
   await closeTop('notes');
