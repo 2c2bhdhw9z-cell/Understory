@@ -425,6 +425,7 @@ await withOS(async (os) => {
   await page.keyboard.press('m');
   await saved(order[1], (t) => t.due === day(1));
   await row(order[1]).waitFor({ state: 'detached' });
+  await until(async () => (await focused()) === order[2], 'the next task takes its place under the keyboard');
   await page.keyboard.press('/');
   await page.keyboard.type(order[1].slice(0, 6), { delay: 60 });
   await row(order[1]).click();

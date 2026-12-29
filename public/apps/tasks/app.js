@@ -66,6 +66,7 @@ function Tasks({ ctx }) {
   const wantTitle = useRef(false);
   const lastOpen = useRef(null);
   const pendingOpen = useRef(null);
+  const focused = useRef({ id: null, index: 0 }); // the row that last had the keyboard
   const hadFocus = useRef(false);
   const lastClick = useRef({ id: null, at: 0 });
   const live = useRef({});
@@ -165,7 +166,8 @@ function Tasks({ ctx }) {
   // ---------------------------------------------------------------- actions
 
   const setDone = (ids, done) => {
-    if (done && ids.includes(current)) {
+    // With the task open in the pane, keys keep acting on it; otherwise the cursor moves on.
+    if (done && ids.includes(current) && !ids.includes(openId)) {
       const next = neighbour(ids);
       if (next) { setCursor(next); if (document.activeElement?.closest('[data-task]')) focusRow(next); }
     }
@@ -619,7 +621,14 @@ function Tasks({ ctx }) {
   // A row that moved or vanished must not take the keyboard with it.
   useLayoutEffect(() => {
     if (!hadFocus.current || document.activeElement !== document.body || !ctx.window.isFocused()) return;
-    const el = current && rowEl(current);
+    const { id, index } = focused.current;
+    let el = id && rowEl(id);
+    // The row left this view: take the one that moved into its place, unless the pane still shows it.
+    if (id && !el && id !== openId) {
+      const next = visibleIds[Math.min(index, visibleIds.length - 1)];
+      el = next && rowEl(next);
+      if (el) setCursor(next);
+    }
     if (el) el.focus({ preventScroll: true });
     else ctx.window.el.focus({ preventScroll: true });
   });
@@ -662,7 +671,11 @@ function Tasks({ ctx }) {
   };
 
   return html`<div ref=${root} class=${cls('app', 'tasks', narrow && 'tasks-narrow', medium && 'tasks-medium', columns && 'tasks-boardmode')}
-    onFocusIn=${() => (hadFocus.current = true)}>
+    onFocusIn=${(e) => {
+      hadFocus.current = true;
+      const id = e.target.closest('[data-task]')?.dataset.task || null;
+      focused.current = { id, index: id ? visibleIds.indexOf(id) : 0 };
+    }}>
     <div class="app-row">
       ${(!narrow || drawer) && sidebar}
       ${narrow && drawer && html`<div class="tasks-shade" onClick=${() => setDrawer(false)}></div>`}
