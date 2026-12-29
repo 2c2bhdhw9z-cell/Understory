@@ -20,6 +20,17 @@ export async function readBody(req, limit = 64 * 1024 * 1024) {
   return Buffer.concat(chunks);
 }
 
+/** Nothing real nests this far, and JSON.stringify recurses: a value like that could be stored once and never saved again. */
+export function tooDeep(value, max = 100) {
+  const stack = [[value, 1]];
+  while (stack.length) {
+    const [v, depth] = stack.pop();
+    if (depth > max) return true;
+    for (const x of Object.values(v || {})) if (x && typeof x === 'object') stack.push([x, depth + 1]);
+  }
+  return false;
+}
+
 export function parseCookies(header = '') {
   const out = {};
   for (const part of header.split(';')) {

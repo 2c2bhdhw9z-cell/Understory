@@ -2,7 +2,7 @@ import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { HttpError, readBody, mimeFor } from './lib/util.js';
+import { HttpError, readBody, mimeFor, tooDeep } from './lib/util.js';
 import { Store } from './lib/store.js';
 import { Auth } from './lib/auth.js';
 import { VFS } from './lib/vfs.js';
@@ -235,6 +235,7 @@ async function api(req, res, url) {
       let value;
       try { value = JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON.'); }
       if (!value || typeof value !== 'object') throw new HttpError(400, 'Expected a JSON object.');
+      if (tooDeep(value)) throw new HttpError(400, 'That is nested too deeply.');
       return value;
     },
   };
@@ -273,13 +274,19 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) await api(req, res, url);
     else serveStatic(res, url.pathname);
   } catch (e) {
-    const status = e instanceof HttpError ? e.status : e instanceof URIError ? 400 : 500;
+    // A mangled address, or a field like {"toString": 1} where text belongs, is the sender's mistake.
+    const garbled = e instanceof URIError || e.code === 'ERR_INVALID_URL' || /to primitive value/.test(e.message);
+    const status = e instanceof HttpError ? e.status : garbled ? 400 : 500;
     if (status === 500) console.error(e);
     if (res.headersSent) return res.end();
     res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
-    res.end(JSON.stringify({ error: status === 500 ? 'Something went wrong on the server.' : e.message }));
+    res.end(JSON.stringify({ error: status === 500 ? 'Something went wrong on the server.' : garbled ? 'That request was not understood.' : e.message }));
   }
 });
 
 setInterval(() => { try { system.tick(); } catch (e) { console.error(e); } }, 1000).unref();
+server.on('error', (e) => {
+  console.error(e.code === 'EADDRINUSE' ? `Port ${PORT} is already in use. Start on another one: PORT=${PORT + 1} ./start.sh` : e);
+  process.exit(1);
+});
 server.listen(PORT, '127.0.0.1', () => console.log(`Understory is running at http://127.0.0.1:${PORT}/`));

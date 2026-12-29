@@ -8,7 +8,7 @@ import path from 'node:path';
 import { zip, unzip } from '../lib/zip.js';
 import { VFS } from '../lib/vfs.js';
 import { DB } from '../lib/db.js';
-import { id as randomId } from '../lib/util.js';
+import { id as randomId, tooDeep } from '../lib/util.js';
 import { readManifests } from '../lib/manifests.js';
 
 // All light enough for the dark initial the shell draws on top.
@@ -34,7 +34,7 @@ export function describeDevice(agent = '') {
   return `${browser || 'Browser'}${system ? ` on ${system}` : ''}`;
 }
 
-const parseJson = (data) => { try { return JSON.parse(data.toString('utf8')); } catch { return null; } };
+const parseJson = (data) => { try { const v = JSON.parse(data.toString('utf8')); return tooDeep(v) ? null : v; } catch { return null; } };
 const stable = (v) => (Array.isArray(v) ? `[${v.map(stable).join(',')}]`
   : v && typeof v === 'object' ? `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stable(v[k])}`).join(',')}}`
     : JSON.stringify(v) ?? 'null');

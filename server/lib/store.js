@@ -35,7 +35,7 @@ export class Store {
         console.error('Unreadable data file, keeping a copy:', rel, e.message);
         try { fs.copyFileSync(this.file(rel), this.file(rel) + '.corrupt'); } catch {}
       }
-      value = typeof fallback === 'function' ? fallback() : structuredClone(fallback);
+      value = typeof fallback === 'function' ? fallback() : JSON.parse(JSON.stringify(fallback));
     }
     this.cache.set(rel, value);
     return value;

@@ -82,7 +82,7 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
     const list = Object.values(rooms()).filter((r) => allowed(r, uid)).map((r) => {
       const messages = log(r.id);
       const since = s.read[r.id] ?? c.user.createdAt;
-      const last = messages.findLast((m) => !m.deleted);
+      const last = [...messages].reverse().find((m) => !m.deleted);
       // A conversation with a deleted account has no row to open, so it must not count as unread.
       const orphan = r.type === 'dm' && !r.members.every(userOf);
       return {
