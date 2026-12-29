@@ -3,6 +3,7 @@ import { evaluate, format } from '../../public/apps/calculator/engine.js';
 import { evaluateInt, showInt } from '../../public/apps/calculator/bits.js';
 import { convert } from '../../public/apps/calculator/units.js';
 import { between, addTo } from '../../public/apps/calculator/datemath.js';
+import { keyPoints, zeros } from '../../public/apps/calculator/analyze.js';
 
 // ---- the arithmetic on its own ----
 const calc = (s, deg = true) => format(evaluate(s, { deg }));
@@ -27,6 +28,10 @@ assert.equal(between('2026-01-31', '2026-03-01').months, 1);
 assert.equal(addTo('2028-01-31', { months: 1 }), '2028-02-29');
 assert.equal(addTo('2026-03-01', { days: 1 }, -1), '2026-02-28');
 assert.equal(addTo('2026-02-30', { days: 1 }), null);
+assert.deepEqual(zeros((x) => x * x - 4, -10, 10).map((x) => Math.round(x * 1e6) / 1e6), [-2, 2]);
+assert.equal(zeros((x) => 1 / x, -1.0001, 1).length, 0);
+const found = keyPoints([{ name: 'y1', fn: (x) => (x - 1) ** 2 }, { name: 'y2', fn: (x) => x + 1 }], -10, 10);
+assert.deepEqual(found.map((p) => [p.kind, Math.round(p.x * 1000) / 1000]), [['zero', -1], ['crossing', 0], ['zero', 1], ['minimum', 1], ['crossing', 3]]);
 
 await withOS(async (os) => {
   const { page } = os;
@@ -181,6 +186,14 @@ await withOS(async (os) => {
   await until(async () => Number(await canvas.getAttribute('data-cx')) < 0, 'panned');
   await page.mouse.move(centre[0] + 100, centre[1]);
   await expectText(win.locator('.calc-trace'), /y1 = .*y2 = /s);
+  await win.getByRole('button', { name: 'Reset view' }).click();
+  await win.getByText('Zeros, peaks and crossings').click();
+  await expectText(win.locator('.calc-points'), '(3.4641, 0)');
+  await expectText(win.locator('.calc-points'), 'y2 minimum (0, -3)');
+  await win.locator('.calc-points button', { hasText: 'y2 minimum' }).click();
+  await until(async () => Number(await canvas.getAttribute('data-cy')) === -3, 'centred on the point');
+  await win.getByRole('button', { name: 'Reset view' }).click();
+  await page.mouse.move(centre[0] + 100, centre[1]);
   await os.shot('calculator-graph');
 
   // Light theme and a small window.

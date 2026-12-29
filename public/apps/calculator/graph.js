@@ -1,6 +1,7 @@
 // Function grapher: several y = f(x) curves on a canvas, drag to pan, wheel to zoom, hover to trace.
-import { html, useState, useEffect, useRef, usePref, IconButton, Button, cls } from '@os/ui';
+import { html, useState, useEffect, useRef, useMemo, usePref, IconButton, Button, Switch, cls } from '@os/ui';
 import { compile, format } from './engine.js';
+import { keyPoints } from './analyze.js';
 
 // Curve colours come from theme variables, so they stay readable in both themes.
 const COLORS = ['--accent-line', '--info', '--warning', '--danger', '--text', '--muted'];
@@ -39,6 +40,11 @@ export function Graph({ ctx }) {
   const curves = parseAll(list);
   const viewRef = useRef(view);
   viewRef.current = view;
+  const [marking, setMarking] = usePref(ctx, 'keyPoints', false);
+  const span = size.w / 2 / view.scale;
+  const points = useMemo(() => (marking && size.w ? keyPoints(curves.map((f, i) => ({ ...f, name: `y${i + 1}` })).filter((f) => f.on && f.fn), view.cx - span, view.cx + span) : []),
+    [marking, size.w, view.cx, view.scale, JSON.stringify(list)]);
+  const short = (v) => format(Number(v.toPrecision(5)));
 
   const toPx = (x, y) => [size.w / 2 + (x - view.cx) * view.scale, size.h / 2 - (y - view.cy) * view.scale];
   const toX = (px, v = view) => v.cx + (px - size.w / 2) / v.scale;
@@ -118,6 +124,14 @@ export function Graph({ ctx }) {
       g.stroke();
     }
 
+    g.lineWidth = 2;
+    g.strokeStyle = color('--text');
+    for (const p of points) {
+      const [px, py] = toPx(p.x, p.y);
+      if (py < -5 || py > h + 5) continue;
+      g.beginPath(); g.arc(px, py, 4, 0, Math.PI * 2); g.stroke();
+    }
+
     if (trace !== null) {
       const [px] = toPx(trace, 0);
       g.strokeStyle = label;
@@ -171,8 +185,12 @@ export function Graph({ ctx }) {
       pan(e.clientX - drag.current[0], e.clientY - drag.current[1]);
       drag.current = [e.clientX, e.clientY];
     }
-    setTrace(toX(at(e)[0], viewRef.current));
+    // The trace clings to a marked point when the pointer comes near it.
+    const x = toX(at(e)[0], viewRef.current);
+    const near = points.find((p) => Math.abs(p.x - x) * viewRef.current.scale < 6);
+    setTrace(near ? near.x : x);
   };
+  const show = (p) => { setView({ ...view, cx: p.x, cy: p.y }); setTrace(p.x); };
   const onKey = (e) => {
     const moves = { ArrowLeft: [40, 0], ArrowRight: [-40, 0], ArrowUp: [0, 40], ArrowDown: [0, -40] };
     if (moves[e.key] && !e.shiftKey) pan(...moves[e.key]);
@@ -211,6 +229,11 @@ export function Graph({ ctx }) {
       </div>`)}
       ${list.length < MAX_FUNCTIONS && html`<${Button} small icon="plus" onClick=${add}>Add function<//>`}
       <div class="muted small">Drag to pan, scroll to zoom, point at the plot to trace. x is in radians.</div>
+      <${Switch} checked=${marking} onChange=${setMarking} label="Zeros, peaks and crossings" />
+      ${marking && html`<ul class="calc-points" aria-label="Points in view">
+        ${points.map((p) => html`<li><button type="button" title="Centre the graph on this point" onClick=${() => show(p)}>
+          <span class="muted">${p.curve} ${p.kind}</span> <span class="mono">(${short(p.x)}, ${short(p.y)})</span></button></li>`)}
+        ${!points.length && html`<li class="muted small">None in view.</li>`}</ul>`}
     </div>
     <div class="calc-plot">
       <div ref=${box} class="calc-canvasbox">

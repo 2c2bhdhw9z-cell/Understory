@@ -20,3 +20,4 @@
 - Graph functions: click "Graph", type x^2/4-3 in a "y =" box (add up to six with "Add function"; click the coloured dot to hide one).
 - Zoom and pan the graph: scroll to zoom, drag to pan, use the zoom buttons or "Reset view".
 - Trace values: move the pointer over the graph to read x and every y at that point.
+- Zeros, peaks and crossings: switch on "Zeros, peaks and crossings" to mark and list them; click one to centre the graph on it.
