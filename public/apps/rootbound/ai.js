@@ -99,11 +99,11 @@ function stepwise(state, level, rand) {
     const moves = legal(s);
     let pick = -1;
     if (moves.length) {
-      if (level === 'sprout' && rand() < 0.45) pick = moves[Math.floor(rand() * moves.length)];
+      if (level === 'sprout' && rand() < 0.3) pick = moves[Math.floor(rand() * moves.length)];
       else {
         let top = -Infinity;
         for (const c of moves) {
-          const v = judge(play(s, c), me) + (level === 'reply' ? 0 : rand() * (level === 'sprout' ? 40 : 6));
+          const v = judge(play(s, c), me) + (level === 'reply' ? 0 : rand() * (level === 'sprout' ? 16 : 6));
           if (v > top) { top = v; pick = c; }
         }
       }
