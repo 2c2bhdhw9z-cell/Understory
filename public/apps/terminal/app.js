@@ -184,7 +184,7 @@ export default async function mount(el, ctx) {
     else if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyT') term.newTab().focus();
     else if (inField || e.defaultPrevented) return;
     else if (ctrl && e.key.toLowerCase() === 'l') tab.clear();
-    else if (ctrl && e.key.toLowerCase() === 'c' && window.getSelection().isCollapsed) tab.interrupt();
+    else if (e.ctrlKey && !e.altKey && !e.shiftKey && e.key.toLowerCase() === 'c' && window.getSelection().isCollapsed) tab.interrupt();
     else if ((ctrl && e.key.toLowerCase() === 'v') || (!ctrl && !e.altKey && e.key.length === 1 && !(e.key === ' ' && e.target.matches('button')))) {
       return void tab.focus(); // the key then lands in the input
     } else return;

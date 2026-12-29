@@ -4,8 +4,8 @@ import { Scope } from './shell/run.js';
 import { parse, Incomplete, oneLine } from './shell/parse.js';
 import { expandHistory } from './shell/history.js';
 import { complete } from './shell/complete.js';
-import { tilde, dirname, isInside } from './shell/paths.js';
-import { stat } from './commands/util.js';
+import { tilde, dirname, join, isInside } from './shell/paths.js';
+import { stat, human } from './commands/util.js';
 
 let tabSeq = 0;
 
@@ -289,7 +289,7 @@ export function createTab({ app, cwd = '/', cwdId = 'root' }) {
     else if (e.key === 'ArrowDown' && !e.altKey && !e.ctrlKey) recall(1);
     else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey) completeAtCursor();
     else if (e.key === 'PageUp' || e.key === 'PageDown') root.scrollBy({ top: (e.key === 'PageUp' ? -0.9 : 0.9) * root.clientHeight });
-    else if ((e.ctrlKey || e.metaKey) && key === 'c') {
+    else if (e.ctrlKey && !e.altKey && !e.shiftKey && key === 'c') { // Cmd+C on a Mac stays "copy"
       if (hasSelection()) return; // copy
       interrupt();
     } else if (ctrl && key === 'l') clear();
@@ -356,6 +356,45 @@ export function createTab({ app, cwd = '/', cwdId = 'root' }) {
   // A click that selects nothing goes back to the input line.
   root.addEventListener('pointerup', (e) => {
     if (e.button === 0 && !e.target.closest('button, input') && window.getSelection().isCollapsed) focus();
+  });
+
+  /** Files dropped from the computer are uploaded here; files dragged from Files become their paths. */
+  async function upload(files) {
+    const sink = screen.block(null);
+    stick = true;
+    for (const file of files) {
+      try {
+        const dot = file.name.lastIndexOf('.');
+        const [stem, ext] = dot > 0 ? [file.name.slice(0, dot), file.name.slice(dot)] : [file.name, ''];
+        let path = join(scope.cwd, file.name);
+        for (let n = 2; await stat(ctx, path); n++) path = join(scope.cwd, `${stem} (${n})${ext}`);
+        const info = await ctx.fs.write(path, file, { overwrite: false });
+        sink.write('Uploaded ');
+        sink.link(info.name, { path: info.path, type: 'file' });
+        sink.write(` (${human(info.size)})\n`);
+      } catch (e) {
+        sink.error(`upload: ${file.name}: ${e.message}`);
+      }
+    }
+  }
+  root.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    e.dataTransfer.dropEffect = 'copy';
+  });
+  root.addEventListener('drop', (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const files = [...(e.dataTransfer?.files || [])];
+    if (files.length) return void upload(files);
+    const dropped = (e.dataTransfer?.getData('text/plain') || '').split('\n').filter(Boolean);
+    if (!dropped.length) return;
+    const words = dropped.every((w) => w.startsWith('/')) ? dropped.map((w) => shellPath(w, scope.cwd)) : dropped;
+    const at = input.selectionStart;
+    const before = input.value.slice(0, at);
+    const insert = `${before && !before.endsWith(' ') ? ' ' : ''}${words.join(' ')} `;
+    input.value = before + insert + input.value.slice(input.selectionEnd);
+    focus();
+    input.setSelectionRange(at + insert.length, at + insert.length);
   });
 
   updatePrompt();

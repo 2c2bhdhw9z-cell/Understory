@@ -593,6 +593,43 @@ await withOS(async (os) => {
   await screen().locator('.terminal-block').first().click({ position: { x: 300, y: 5 } }).catch(() => {});
   await ok('fontsize reset');
 
+  // Selected output can be copied; typing afterwards goes back to the input line.
+  await screen().locator('.terminal-out').last().dblclick();
+  await page.keyboard.type('pw');
+  assert.equal(await inputValue(), 'pw');
+  assert.ok(await focused());
+  await page.keyboard.press('Control+a');
+  await page.keyboard.type('x');
+  await page.keyboard.press('Control+e');
+  await page.keyboard.type('y');
+  assert.equal(await inputValue(), 'xpwy');
+  await page.keyboard.press('Control+u');
+  assert.equal(await inputValue(), '');
+  // The window gives the keyboard back after being minimised, and after using its title bar.
+  await win.getByRole('button', { name: 'Minimize' }).click();
+  await page.locator('.dock [aria-label="Terminal"]').click();
+  await until(focused, 'focus after restoring the window');
+
+  // A file dropped from the computer is uploaded into the folder; one dragged from Files gives its path.
+  await ok('clear');
+  await screen().evaluate((el) => {
+    const data = new DataTransfer();
+    data.items.add(new File(['from outside\n'], 'visitor.txt', { type: 'text/plain' }));
+    el.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+  });
+  await until(async () => (await names('/Projects/garden')).includes('visitor.txt'), 'the dropped file');
+  await until(async () => (await screen().innerText()).includes('Uploaded visitor.txt'), 'upload message');
+  await input().pressSequentially('cat ');
+  await screen().evaluate((el) => {
+    const data = new DataTransfer();
+    data.setData('text/plain', '/Projects/garden/visitor.txt');
+    el.dispatchEvent(new DragEvent('drop', { dataTransfer: data, bubbles: true, cancelable: true }));
+  });
+  assert.equal(await inputValue(), 'cat visitor.txt ');
+  await input().press('Enter');
+  await settled('cat dropped');
+  assert.equal((await last()).out, 'from outside');
+
   // Pasting several lines runs each of them.
   await input().evaluate((el) => {
     const data = new DataTransfer();
@@ -620,6 +657,13 @@ await withOS(async (os) => {
   await ok('cd /Music');
   await ok('exit');
   assert.equal(await win.getByRole('tab').count(), 2);
+  await win.getByRole('button', { name: 'New tab (Alt+T)' }).click();
+  await input().press('Control+d');
+  assert.equal(await win.getByRole('tab').count(), 2);
+  await win.getByRole('button', { name: 'New tab (Alt+T)' }).click();
+  await win.getByRole('button', { name: 'Close tab' }).last().click();
+  assert.equal(await win.getByRole('tab').count(), 2);
+  assert.ok(await focused());
   await win.getByRole('tab', { name: 'Documents' }).click();
   await os.shot('terminal-tabs');
 
