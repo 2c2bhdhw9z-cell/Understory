@@ -82,9 +82,10 @@ export function Composer({ ctx, rid, label, editing, people, reply, replyName, o
     ctx.prefs.set('drafts', all);
   };
   // Take the keyboard when a conversation opens, but never from another box someone is typing in.
-  useEffect(() => { if (ctx.window.isFocused() && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) area.current.focus(); }, []);
-  useEffect(() => { if (reply) area.current.focus(); }, [reply?.id]);
-  useEffect(() => {
+  // Layout effects run before paint, so a late focus() never pulls the keyboard from a field already clicked.
+  useLayoutEffect(() => { if (ctx.window.isFocused() && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) area.current.focus(); }, []);
+  useLayoutEffect(() => { if (reply) area.current.focus(); }, [reply?.id]);
+  useLayoutEffect(() => {
     if (!editing) return undefined;
     setText(editing.text);
     area.current.focus();

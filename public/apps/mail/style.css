@@ -68,3 +68,4 @@
 }
 .mail-pictures { display: flex; flex-wrap: wrap; gap: 8px; }
 .mail-pictures img { display: block; max-width: 220px; max-height: 160px; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--bg); }
+.mail-compose.dropping { outline: 2px dashed var(--accent); outline-offset: -6px; }

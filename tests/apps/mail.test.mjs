@@ -142,3 +142,58 @@ await withOS(async (os) => {
   await os.shot('mail-light', ada);
   console.log('mail: ok');
 });
+
+// drafts: discard, restore, reload while typing; forward and reply from Sent
+await withOS(async (os) => {
+  const ada = os.page;
+  const bob = await os.newPage();
+  await os.register('ada', 'secret1', ada);
+  await os.register('bob', 'secret1', bob);
+  const call = (p, m, u, b) => os.api(m, u, b, p);
+  let a = await os.open('mail', {}, ada);
+
+  await a.getByRole('button', { name: 'Compose' }).click();
+  await a.getByRole('button', { name: 'Discard' }).click();
+  await until(async () => (await call(ada, 'GET', '/api/mail')).data.length === 1, 'blank draft gone');
+
+  await a.getByRole('button', { name: 'Compose' }).click();
+  await a.getByRole('textbox', { name: 'To' }).waitFor();
+  await a.locator('.mail-item').first().click();
+  await until(async () => (await call(ada, 'GET', '/api/mail')).data.length === 1, 'blank draft removed');
+
+  await a.getByRole('button', { name: 'Compose' }).click();
+  await os.type(a.getByLabel('Message'), 'keep me');
+  await a.getByRole('button', { name: 'Discard' }).click();
+  await a.locator('.sidebar').getByRole('button', { name: 'Trash' }).click();
+  await a.locator('.mail-item').first().click();
+  await expectText(a.locator('.mail-letter'), 'keep me');
+  await a.getByRole('button', { name: 'Move back' }).click();
+  await a.locator('.sidebar').getByRole('button', { name: /Drafts/ }).click();
+  await a.locator('.mail-item').first().click();
+  await expectText(a.getByLabel('Message'), 'keep me');
+
+  await a.getByLabel('Message').press('End');
+  await a.getByLabel('Message').pressSequentially(' until the end', { delay: 20 });
+  await ada.reload();
+  await ada.locator('.dock').waitFor();
+  await until(async () => (await call(ada, 'GET', '/api/mail')).data.some((m) => m.body === 'keep me until the end'), 'flushed');
+  a = ada.locator('.window[data-app="mail"]');
+  await a.waitFor();
+  await expectText(a.getByLabel('Message'), 'keep me until the end');
+
+  await a.getByRole('textbox', { name: 'To' }).fill('bob');
+  await a.getByRole('textbox', { name: 'To' }).press('Tab');
+  await a.getByLabel('Subject').fill('kept');
+  await a.getByLabel('Message').press('Control+Enter');
+  await a.locator('.sidebar').getByRole('button', { name: 'Sent' }).click();
+  await a.locator('.mail-item').first().click();
+  await a.getByRole('button', { name: 'Forward' }).click();
+  await expectText(a.getByLabel('Subject'), 'Fwd: kept');
+  await expectText(a.getByLabel('Message'), 'Forwarded letter');
+  await a.getByRole('button', { name: 'Discard' }).click();
+  await a.locator('.mail-item').first().click();
+  await a.getByRole('button', { name: 'Reply', exact: true }).click();
+  await expectText(a.locator('.mail-chips'), 'bob');
+  await expectText(a.getByLabel('Subject'), 'Re: kept');
+  console.log('mail drafts: ok');
+});

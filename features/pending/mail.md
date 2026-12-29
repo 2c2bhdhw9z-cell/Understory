@@ -11,3 +11,4 @@
 - Mail search: type in "Search mail" to search people, subjects, text and attachment names across folders.
 - List keys and menu: arrow keys move between letters, Delete moves one to Trash, right-click a letter for a menu.
 - Picture previews: attach an image; the recipient sees it in the letter and can open it in a new tab.
+- Drag to attach: drag a file from the Files window onto an open draft.

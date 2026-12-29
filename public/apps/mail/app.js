@@ -1,11 +1,12 @@
 // Mail: inbox, drafts, sent, archive and trash between the accounts on this server.
 import {
-  html, render, useState, useEffect, useRef, useMemo, useAutosave, SaveState, Button, IconButton, Icon, EmptyState,
+  html, render, useState, useEffect, useLayoutEffect, useRef, useMemo, useAutosave, SaveState, Button, IconButton, Icon, EmptyState,
   SearchBox, Segmented, Sidebar, SideItem, fmt, cls,
 } from '@os/ui';
 import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 
+const FILES_DRAG = 'application/x-understory-files'; // what the Files app puts on a drag
 const FOLDERS = [
   ['inbox', 'Inbox', 'inbox'], ['starred', 'Starred', 'star'], ['drafts', 'Drafts', 'file-text'],
   ['sent', 'Sent', 'send'], ['archive', 'Archive', 'archive'], ['trash', 'Trash', 'trash-2'],
@@ -23,7 +24,7 @@ const EMPTY = {
 function safeBody(text) {
   const box = document.createElement('template');
   box.innerHTML = DOMPurify.sanitize(marked.parse(String(text || ''), { gfm: true, breaks: true }), {
-    FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'option', 'video', 'audio', 'source', 'svg', 'math'],
+    FORBID_TAGS: ['style', 'form', 'input', 'button', 'textarea', 'select', 'option', 'video', 'audio', 'source', 'svg', 'math', 'dialog', 'map', 'area'],
     FORBID_ATTR: ['style', 'class', 'id', 'name', 'background', 'srcset', 'poster'],
   });
   for (const a of box.content.querySelectorAll('a')) { a.target = '_blank'; a.rel = 'noopener noreferrer'; }
@@ -48,7 +49,8 @@ function Recipients({ value, users, onChange, autoFocus, pending }) {
   const [shut, setShut] = useState(false);
   const [problem, setProblem] = useState('');
   const input = useRef();
-  useEffect(() => { if (autoFocus) input.current.focus(); }, []);
+  // Before paint: a late focus() would pull the keyboard away from a field already clicked.
+  useLayoutEffect(() => { if (autoFocus) input.current.focus(); }, []);
   const needle = text.trim().replace(/^@/, '').toLowerCase();
   const free = users.filter((u) => !value.some((v) => v.id === u.id));
   const options = needle && !shut ? free.filter((u) => u.username.toLowerCase().includes(needle) || u.displayName.toLowerCase().includes(needle))
@@ -120,14 +122,24 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
   const done = useRef(false);
   const area = useRef();
   const unknown = useRef('');
-  const saver = useAutosave(ctx, (v) => ctx.api.put(`/api/mail/drafts/${draft.id}`, v), 500);
+  const saved = useRef(null);
+  const url = `/api/mail/drafts/${draft.id}`;
   const payload = () => ({ to: latest.current.to.map((p) => p.username), subject: latest.current.subject, body: latest.current.body });
-  const change = (patch) => { Object.assign(latest.current, patch); saver.queue(payload()); };
+  const stamped = () => ({ ...payload(), rev: Date.now() });
+  const saver = useAutosave(ctx, async ({ rev, ...v }) => { await ctx.api.put(url, { ...v, rev }); saved.current = JSON.stringify(v); }, 500);
+  const change = (patch) => { Object.assign(latest.current, patch); saver.queue(stamped()); };
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (draft.to.length) { area.current?.focus(); area.current?.setSelectionRange(0, 0); }
+  }, []);
+  useEffect(() => {
+    saved.current = JSON.stringify(payload());
+    // A reload cannot wait for a save already on its way, so the newest words are sent at once.
+    const leaving = () => { if (!done.current && JSON.stringify(payload()) !== saved.current) ctx.api.put(url, stamped()).catch(() => {}); };
+    addEventListener('pagehide', leaving);
     // A letter left completely blank is not worth keeping.
     return () => {
+      removeEventListener('pagehide', leaving);
       const v = latest.current;
       if (!done.current && !v.to.length && !v.subject.trim() && !v.body.trim() && !files.current) {
         saver.flush().then(() => ctx.api.del(`/api/mail/${draft.id}`)).catch(() => {});
@@ -135,10 +147,31 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
     };
   }, []);
 
+  const attachPath = async (path) => {
+    try { onChanged(await ctx.api.post(`/api/mail/drafts/${draft.id}/attach`, { path })); } catch (e) { ctx.toast(e.message); }
+  };
   const attach = async () => {
     const path = await ctx.pickFile({ folder: '/Documents', title: 'Attach a file' });
-    if (!path) return;
-    try { onChanged(await ctx.api.post(`/api/mail/drafts/${draft.id}/attach`, { path })); } catch (e) { ctx.toast(e.message); }
+    if (path) await attachPath(path);
+  };
+  const [over, setOver] = useState(false);
+  const dragOver = (e) => {
+    if (!e.dataTransfer.types.includes(FILES_DRAG)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.dataTransfer.dropEffect = 'copy';
+    setOver(true);
+  };
+  const drop = async (e) => {
+    if (!e.dataTransfer.types.includes(FILES_DRAG)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setOver(false);
+    let items = [];
+    try { items = JSON.parse(e.dataTransfer.getData(FILES_DRAG)); } catch { return; }
+    const files = items.filter((f) => f.type !== 'dir');
+    if (files.length < items.length) ctx.toast('Folders cannot be attached. Attach the files inside them.');
+    for (const f of files) await attachPath(f.path);
   };
   const remove = async (a) => {
     try { onChanged(await ctx.api.del(`/api/mail/drafts/${draft.id}/attach/${a.id}`)); } catch (e) { ctx.toast(e.message); }
@@ -159,7 +192,8 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
   };
   const discard = async () => { await saver.flush(); done.current = true; onDiscard(draft.id, payload()); };
 
-  return html`<form class="mail-compose" onSubmit=${(e) => e.preventDefault()}
+  return html`<form class=${cls('mail-compose', over && 'dropping')} onSubmit=${(e) => e.preventDefault()}
+    onDragOver=${dragOver} onDrop=${drop} onDragLeave=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOver(false); }}
     onKeyDown=${(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); send(); } }}>
     <${Recipients} value=${to} users=${users} pending=${unknown} autoFocus=${!draft.to.length} onChange=${(v) => { setTo(v); change({ to: v }); }} />
     <div class="mail-field"><label for="mail-subject">Subject</label>
@@ -226,8 +260,8 @@ function Mail({ ctx }) {
   };
   const close = () => { setSelected(null); ctx.remember({ folder }); };
   const move = async (m, to, label) => {
-    if (selected === m.id) {
-      const i = shown.findIndex((x) => x.id === m.id);
+    const i = shown.findIndex((x) => x.id === m.id);
+    if (selected === m.id && i >= 0) {
       const next = shown[i + 1] || shown[i - 1];
       if (next && next.folder !== 'drafts' && to !== 'restore') open(next); else close();
     }

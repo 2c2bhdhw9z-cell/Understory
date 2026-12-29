@@ -86,6 +86,11 @@ export default function ({ route, store, auth, vfs, events, system, hooks, sendB
     const m = mine(c.user.id, c.params.id);
     // A last autosave may land just after the draft was put in the trash; keep the words.
     if (m.folder !== 'drafts' && !(m.folder === 'trash' && m.home === 'drafts')) throw new HttpError(409, 'That message is not a draft.');
+    // Saves sent while a page unloads can arrive out of order; an older one must not win.
+    if (typeof b.rev === 'number') {
+      if (b.rev < (m.rev || 0)) return m;
+      m.rev = b.rev;
+    }
     edit(m, b);
     save(c.user.id);
     return m;

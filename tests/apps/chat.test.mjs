@@ -139,3 +139,48 @@ await withOS(async (os) => {
   await os.shot('chat-light', ada);
   console.log('chat: ok');
 });
+
+// follow a room, Escape, earlier messages, an old search hit, reload and server restart
+await withOS(async (os) => {
+  const ada = os.page;
+  const bob = await os.newPage();
+  await os.register('ada', 'secret1', ada);
+  await os.register('bob', 'secret1', bob);
+  const call = (p, m, u, b) => os.api(m, u, b, p);
+  let c = await os.open('chat', {}, ada);
+  const box = () => c.getByRole('textbox', { name: /^Message / });
+  await c.getByRole('button', { name: 'Notify me' }).click();
+  await c.getByRole('button', { name: 'Notifying' }).waitFor();
+  await call(ada, 'POST', '/api/chat/rooms/general/messages', { text: 'needle at the very start' });
+  for (let i = 0; i < 215; i++) await call(bob, 'POST', '/api/chat/rooms/general/messages', { text: `line ${i}` });
+  await expectText(c.locator('.chat-scroll'), 'line 214');
+  await until(async () => c.locator('.chat-scroll').evaluate((e) => e.scrollHeight - e.scrollTop - e.clientHeight < 40), 'stays at the bottom');
+  await box().fill('half typed');
+  await c.locator('.chat-msg').last().hover();
+  await c.locator('.chat-msg').last().getByRole('button', { name: 'Reply' }).click();
+  await box().press('Escape');
+  assert.equal(await c.locator('.chat-context').count(), 0);
+  assert.equal(await box().inputValue(), 'half typed');
+  await c.getByLabel('Search messages').fill('needle');
+  await c.locator('.chat-hit').click();
+  await c.locator('.chat-msg.flash').filter({ hasText: 'needle at the very start' }).waitFor();
+  await sleep(2200);
+  await expectText(c.locator('.chat-scroll'), 'needle at the very start');
+  assert.equal(await box().inputValue(), 'half typed');
+  await c.getByRole('button', { name: 'New room' }).click();
+  await ada.getByRole('textbox', { name: 'Room name' }).fill('den');
+  await ada.getByRole('textbox', { name: 'Room name' }).press('Enter');
+  await expectText(c.locator('.chat-header'), '#den');
+  await until(async () => JSON.stringify((await call(ada, 'GET', '/api/prefs/shell')).data).includes((await call(ada, 'GET', '/api/prefs/chat')).data.room), 'session saved');
+  await os.restart();
+  await ada.reload();
+  await ada.locator('.dock').waitFor();
+  c = ada.locator('.window[data-app="chat"]');
+  await expectText(c.locator('.chat-header'), '#den');
+  await c.locator('.chat-side').filter({ hasText: 'general' }).click();
+  await expectText(c.locator('.chat-scroll'), 'line 214');
+  await c.getByRole('button', { name: 'Show earlier messages' }).click();
+  await expectText(c.locator('.chat-scroll'), 'needle at the very start');
+  assert.equal(await box().inputValue(), 'half typed');
+  console.log('chat history: ok');
+});
