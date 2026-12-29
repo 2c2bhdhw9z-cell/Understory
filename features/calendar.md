@@ -16,7 +16,7 @@
 - Right-click menus: right-click an event to recolour, duplicate (change the copy's date and click "Save"), download or delete it, or right-click an empty day or time slot for "New event" right there.
 - Drag to move or resize: drag an event to another day in Month view, or to another day and time in Week view ("Undo" in the message puts it back); in Week or Day view drag its top or bottom edge to change the length.
 - Overlaps and now: in Week or Day view, events at the same time sit side by side and a red line marks the current time on today.
-- Repeating events: in "Repeat" choose Daily, Weekly, Monthly or Yearly, set "Every" 2 or more, pick weekdays for weekly ones, or choose "Until" and a date.
+- Repeating events: in "Repeat" choose Daily, Weekly, Monthly or Yearly, set "Every" 2 or more, pick weekdays for weekly ones, or change "Forever" to "Until" and pick a date.
 - This one, later ones or all: open a later date of a repeating event, change or delete it (or drag it), and choose "Only this one", "This and all later ones" or "Every one".
 - Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter; "Trip 5-8 jan", "Gym every mon and wed 7-8am" and "Dentist tomorrow 9am for 30 min" work too.
 - Due tasks in the calendar: give a task a due date in Tasks, then tick its box in Month, Week, Day or Agenda, or drag it to another day to change the date.
@@ -28,7 +28,7 @@
 - Reminders: make an event that starts two minutes from now with reminder "At the start time", close Calendar, wait for the notification and click "Open" to see the event.
 - Export to .ics: choose "Calendar options" (…) and "Export to Files…" to save calendar.ics in Documents, or "Download .ics" to save it on your computer.
 - Import .ics: open an .ics file in Files, drop one on the Calendar window, or choose "Import from Files…" or "Import from this computer…" in the … menu, then click "Import"; events you already have are skipped.
-- Roots links: open a saved event and click "+ Link" to connect it to a note, task or file.
+- Links: open a saved event and click "+ Link" to connect it to a note, task or file.
 - Calendar options: the … menu sets Monday or Sunday as the first day, shows week numbers and sets the default reminder of new events.
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
 - Keyboard help: press ? to see all calendar keys.

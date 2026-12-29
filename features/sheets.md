@@ -2,23 +2,19 @@
 
 - Workbooks are files: open Sheets and press "Blank workbook"; "Untitled.sheet" appears in your Documents folder and saves itself as you work.
 - Type into cells: click a cell and type; Enter goes down, Tab goes right and the arrow keys move.
-- Edit in place: press F2 or double-click a cell; Escape cancels only that edit.
-- Formula bar: click a cell to see its formula in the bar at the top, change it there and press Enter.
+- Edit a cell: press F2 or double-click it (Escape cancels only that edit), or click it and change its formula in the bar at the top, then press Enter.
 - Live formulas: type =SUM(B2:B3) into another cell and press Enter; change B2 and the total follows.
-- Point while writing a formula: type =SUM( then drag across cells, or pick them with the arrow keys (Shift stretches), and press Enter.
+- Pick cells while writing a formula: type =SUM( then drag across cells, or pick them with the arrow keys (Shift stretches), and press Enter.
 - Functions with name suggestions: start typing =av in a cell and click AVERAGE; SUM, IF, ROUND, MEDIAN, SUMIF, COUNTIF, VLOOKUP, TODAY and more work.
 - Clear error codes: type =1/0, =nope(2) or a formula that uses its own cell to get #DIV/0!, #NAME? or #CIRC!.
-- Copy and paste formulas: press Ctrl+C on a formula, click another cell and press Ctrl+V; relative references move with it.
-- Cut and move: select cells, press Ctrl+X, click elsewhere and press Ctrl+V; formulas that used them follow to the new place.
+- Copy, cut and paste formulas: Ctrl+C then Ctrl+V on another cell shifts the cell names with it; Ctrl+X then Ctrl+V moves cells, and formulas that used them follow.
 - Fill a whole range: select cells with Shift+arrows, type =B1*2 and press Ctrl+Enter.
 - Fill series: select 1 and 2 and drag the small corner square down to get 3, 4, 5; "Item 1", Jan, weekdays and dates continue too, and double-clicking the square fills beside a filled column.
-- Select ranges: drag, Shift+click or use Shift+arrows; click a column letter, a row number or the top-left corner to select all of it.
-- Selection totals: drag across numbers and read Sum, Average and Count at the bottom right.
+- Select ranges: drag, Shift+click or use Shift+arrows (a column letter, row number or the top-left corner selects all of it); Sum, Average and Count show at the bottom right.
 - Undo and redo: press Ctrl+Z and Ctrl+Y or the two curved arrows in the toolbar.
 - Sheet tabs: press + at the bottom to add a sheet, double-click a tab to rename it and right-click it to duplicate or delete.
 - Formulas across sheets: rename a tab to Budget, then on another tab =Budget!B2 reads its cell B2.
-- Insert and delete rows or columns: right-click a row number or column letter (or press "Rows & columns"); formulas adjust.
-- Column width: drag the right edge of a column letter, or double-click that edge to fit the contents.
+- Rows and columns: right-click a row number or column letter (or press "Rows & columns") to insert or delete, and formulas adjust; drag the right edge of a column letter, or double-click it, to size the column.
 - Cell styling: select cells and use B, I, the three align buttons, "Text colour" and "Fill colour".
 - Number formats: pick Dollar, Euro, Percent, Date and so on in the format list, then use .0− and .0+ for decimal places.
 - Dates, percentages and money: type 2026-12-30, 25% or $5 and calculate with them; =SUM of $5 and $10 shows $15.00 and =TODAY() shows today.

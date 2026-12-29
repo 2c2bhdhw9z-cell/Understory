@@ -1,27 +1,21 @@
 ## Tasks
 
-- Quick add in plain words: open Tasks, type "Pay rent tomorrow 9:00 !high #home @Bills every month" in the "Add a task" line, check the chips under it, and press Enter.
-- Chips can go back to being words: type "Read Sunday paper" in the add line, press × on the date chip and then Enter; the title keeps the word "Sunday".
+- Quick add in plain words: open Tasks, type "Pay rent tomorrow 9:00 !high #home @Bills every month" in the "Add a task" line, check the labels under it and press Enter; × on a label turns it back into plain words (try "Read Sunday paper" and × the date).
 - List and tag suggestions: once a list and a tag exist, type "@" or "#" and their first letter in the add line, then press Enter or Tab to complete the name.
 - Help card: click the "?" button at the end of the add line to see the words it understands and every key.
 - Smart views with live counts: click Today, Upcoming, Overdue, All or Done on the left.
 - Day summary ring: tick a task due today and watch the ring at the top left fill (for example "1 of 4 done"); when something is late, click the red "overdue" line under it.
 - Your own lists: click + next to "Lists", type a name and press Create; tasks you add while there join the list.
 - Rename, colour and delete lists: right-click a list on the left and choose "Rename list…", a colour, or "Delete list" (its tasks move to the Inbox, with Undo).
-- Tag filter: click a tag under "Tags" to show only those tasks; click the green chip in the header to show everything again.
-- Rename or remove a tag everywhere: right-click a tag under "Tags" and choose "Rename tag…" or "Remove from all tasks".
-- Detail pane: click a task and change its title, date, priority, list, tags or notes; it saves by itself and is still there after reloading the page.
-- One-click dates: in the detail pane press Today, Tomorrow, Next week or None under Date.
-- Time of day: in the detail pane type "17:30" or "5pm" into Time and press Enter.
-- Reminders: add "Stretch 14:05" using a time two minutes from now, then close Tasks; a notification appears at that time and its Open button brings up the task.
-- Remind earlier: for a task with a date and time, set "Remind" to 10 minutes, 1 hour or 1 day before (or No reminder); the line below says when you will be told.
-- Subtasks with progress: type in "Add a subtask" and press Enter a few times, then tick them; the bar and the "1/3" on the task update.
-- Subtask menu: right-click a subtask and choose Move up, Move down, "Make it a task" or "Delete subtask" (with Undo).
-- Links (Roots): click "+ Link" at the bottom of the detail pane, search for a note, file or event and pick it; click the chip to open it, × to unlink.
-- Complete with Undo: click the circle next to a task, then "Undo" in the message (Ctrl+Z works too).
-- Completed section: finished tasks stay below under "Completed today" (or "Completed" inside a list, click to open it); click the circle again to reopen one.
+- Tags: click a tag under "Tags" to show only those tasks (the green label beside the heading removes the filter); right-click it to rename it or remove it from all tasks.
+- Details panel: click a task and change its title, date, priority, list, tags or notes; it saves by itself and is still there after reloading the page.
+- Date and time: in the details panel press Today, Tomorrow, Next week or None under Date, and type "17:30" or "5pm" into Time and press Enter.
+- Reminders: add "Stretch 14:05" (use a time two minutes from now) and close Tasks; a notification appears then and its Open button brings up the task. "Remind" in the details panel can warn you 10 minutes, 1 hour or 1 day before.
+- Subtasks: type in "Add a subtask" and press Enter a few times, then tick them and watch the "1/3" on the task; right-click a subtask to move it, delete it or "Make it a task".
+- Links (Roots): click "+ Link" at the bottom of the details panel, type part of the name of another task, a note, file or event and pick it; click its name to open it, × to unlink.
+- Complete and reopen: click the circle next to a task ("Undo" in the message or Ctrl+Z takes it back); finished tasks stay below under "Completed today" (inside a list, click "Completed"), where the circle reopens them.
 - Repeating tasks: add "Water plants every day" and complete it; the next one is created for tomorrow, and Undo removes it again.
-- Delete with Undo: click a task and press Delete (or use the bin button at the bottom of the detail pane), then click "Undo".
+- Delete with Undo: click a task and press Delete (or use the bin button at the bottom of the details panel), then click "Undo".
 - Right-click menu on tasks: right-click a task to complete it, date it (Today, Tomorrow, Next week, "Pick a date…", Remove date), set its priority, move it to a list, tag, duplicate or delete it.
 - Keyboard: click a task, then ↑↓ move, Space complete, Enter edit, Delete delete, T today, M tomorrow, 0–3 priority; N starts a new task, / searches, Esc closes.
 - Search: type in "Search tasks" to find words in titles, notes, subtasks, tags and lists, completed tasks included.
@@ -29,16 +23,12 @@
 - Drag to reorder: with sort on "My order", drag a task above another; the order stays after a reload.
 - Drag onto the sidebar: drop a task on a list to move it there, or on "Today" to make it due today.
 - Select several: Ctrl-click or Shift-click tasks (or press the checklist button at the top right), then Complete, Date, Priority, Move, Tag or Delete them together, with Undo.
-- Board view: click Board to see columns by priority, and drag a card to another column to change its priority.
-- Board by list: on the board click "By list" and drag cards between lists; dropping on "Done" completes a task and dragging it back reopens it.
-- Add inside a column: type in "+ Add a task" at the foot of a board column and press Enter.
-- Clear completed: open Done and click "Clear completed" (with Undo).
+- Board view: click Board for columns by priority (or "By list") and drag cards between them; dropping on "Done" completes a task, and "+ Add a task" at the foot of a column adds one there.
+- Done view: it shows how many tasks you finished on each of the last 7 days; "Clear completed" empties it (with Undo).
 - Open from search: press Ctrl+K, type part of a task's title and press Enter to open it in Tasks.
 - Live between tabs: with Tasks open in two browser tabs, change a task in one and the other follows without disturbing what you are typing there.
-- Small windows: drag the window narrow; views and lists move behind the button at the top left and the detail pane fills the window.
+- Small windows: drag the window narrow; views and lists move behind the button at the top left and the details panel fills the window.
 - Paste a list: copy several lines (for example "- Eggs", "- Bread tomorrow"), click the add line and press Ctrl+V; each line becomes its own task, with Undo.
-- Checklists out: click the "⋯" button at the top right of Tasks and choose "Save these tasks to Files…" (a Markdown checklist appears in Documents) or "Copy as a checklist" (then paste it into a note).
-- Add tasks from a file: click the "⋯" button at the top right of Tasks, choose "Add tasks from a file…" and pick a .md or .txt file; each line becomes a task and indented lines become its subtasks.
+- Checklists in and out: the "⋯" button saves the tasks on screen to Documents or copies them as a checklist, and "Add tasks from a file…" turns each line of a .md or .txt file in Files into a task (indented lines become subtasks).
 - Web links in notes: write a web address in a task's notes; a clickable link appears under the notes.
 - Catch up on overdue: press "Move to today" beside the Overdue heading in Today, or "Move all to today" in the Overdue view (with Undo).
-- Week chart: the Done view shows how many tasks you finished on each of the last 7 days.
