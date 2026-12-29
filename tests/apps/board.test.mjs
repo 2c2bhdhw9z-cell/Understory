@@ -111,3 +111,133 @@ await withOS(async (os) => {
   await os.shot('board-light');
 });
 console.log('board ok');
+
+// templates, pictures, several boards, search, narrow window, reload while typing
+await withOS(async (os) => {
+  await os.register('bea');
+  await os.page.evaluate(async () => {
+    const c = Object.assign(document.createElement('canvas'), { width: 320, height: 200 });
+    const g = c.getContext('2d');
+    const grad = g.createLinearGradient(0, 0, 320, 200); grad.addColorStop(0, '#2f8f5f'); grad.addColorStop(1, '#e8b04b');
+    g.fillStyle = grad; g.fillRect(0, 0, 320, 200);
+    g.fillStyle = '#fff'; g.beginPath(); g.arc(230, 60, 34, 0, 7); g.fill();
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    await fetch('/api/fs/write?path=/Pictures/leaf.png', { method: 'PUT', headers: { 'X-Understory': '1' }, body: blob });
+  });
+  const win = await os.open('board');
+  await win.getByRole('button', { name: 'Maximize' }).click().catch(() => {});
+  const stage = win.locator('.board-stage');
+  await stage.waitFor();
+  const boards = async () => (await os.api('GET', '/api/db/boards')).data;
+  const named = async (name) => (await boards()).find((b) => b.name === name);
+  await until(async () => (await boards()).length === 1, 'first board');
+
+  for (const name of ['Kanban', 'Mind map', 'Retrospective', 'Flowchart']) {
+    await win.getByRole('button', { name: 'New', exact: true }).click();
+    await os.page.getByRole('menuitem', { name: `${name} template` }).click();
+    await until(async () => (await named(name))?.elements.length > 4, name);
+    await sleep(500);
+    await os.shot(`board-t-${name.split(' ')[0].toLowerCase()}`);
+  }
+
+  // moving a flowchart shape drags its arrows along
+  const flow = await named('Flowchart');
+  const ask = flow.elements.find((e) => e.text === 'Worked?');
+  const node = win.locator(`[data-id="${ask.id}"]`);
+  let bb = await node.boundingBox();
+  await os.page.mouse.move(bb.x + bb.width / 2, bb.y + 8); await os.page.mouse.down();
+  await os.page.mouse.move(bb.x + bb.width / 2 - 200, bb.y + 8, { steps: 8 }); await os.page.mouse.up();
+  await until(async () => (await named('Flowchart')).elements.find((e) => e.id === ask.id).x < ask.x - 100, 'moved');
+
+  // picture from Files
+  await win.getByRole('button', { name: 'New', exact: true }).click();
+  await os.page.getByRole('menuitem', { name: 'Blank board' }).click();
+  await until(async () => await named('Board'), 'blank');
+  await win.getByRole('button', { name: 'Picture from Files' }).click();
+  await os.page.getByRole('dialog').getByRole('button', { name: /leaf\.png/ }).click();
+  await os.page.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click();
+  await until(async () => (await named('Board')).elements.some((e) => e.type === 'image' && e.path === '/Pictures/leaf.png'), 'image placed');
+
+  // picture dropped from the computer
+  await stage.evaluate(async (el) => {
+    const blob = await (await fetch('/api/fs/raw?path=/Pictures/leaf.png')).blob();
+    const data = new DataTransfer();
+    data.items.add(new File([blob], 'from desk.png', { type: 'image/png' }));
+    const r = el.getBoundingClientRect();
+    el.dispatchEvent(new DragEvent('drop', { bubbles: true, cancelable: true, dataTransfer: data, clientX: r.left + 250, clientY: r.top + 430 }));
+  });
+  await until(async () => (await named('Board')).elements.filter((e) => e.type === 'image').length === 2, 'dropped picture');
+
+  // resize a picture from its corner, keeping its shape
+  bb = await stage.boundingBox();
+  const before = (await named('Board')).elements[1];
+  const handle = await win.locator('.board-h-se').boundingBox();
+  await os.page.mouse.move(handle.x + 5, handle.y + 5); await os.page.mouse.down();
+  await os.page.mouse.move(handle.x + 105, handle.y + 40, { steps: 6 }); await os.page.mouse.up();
+  await until(async () => (await named('Board')).elements[1].w > before.w + 40, 'resized');
+  const after = (await named('Board')).elements[1];
+  assert.ok(Math.abs(after.w / after.h - before.w / before.h) < 0.02, 'picture kept its proportions');
+
+  // the picture follows a rename in Files
+  await os.api('POST', '/api/fs/move', { from: '/Pictures/leaf.png', to: '/Pictures/leaf renamed.png' });
+  await until(async () => (await named('Board')).elements[0].path === '/Pictures/leaf renamed.png', 'follows rename');
+
+  // text colours, then export with pictures
+  await win.getByRole('button', { name: 'Text', exact: true }).click();
+  await os.page.mouse.click(bb.x + 120, bb.y + 170);
+  await os.page.keyboard.type('Mood board: ferns & <moss>', { delay: 30 });
+  await os.page.keyboard.press('Escape');
+  await win.getByRole('button', { name: 'Colour Berry' }).click();
+  await until(async () => (await named('Board')).elements.some((e) => e.color === 'berry' && e.text.includes('<moss>')), 'coloured text');
+  await win.getByRole('button', { name: 'Export' }).click();
+  await os.page.getByRole('menuitem', { name: 'PNG to Pictures' }).click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=/Pictures/Board.png')).status === 200, 'png', 12000);
+  const shown = await os.page.context().newPage();
+  await shown.goto(os.base + '/api/fs/raw?path=/Pictures/Board.png');
+  await shown.screenshot({ path: 'tests/shots/board-export.png' });
+  await shown.close();
+
+  // rename, duplicate, delete and undo
+  await win.locator('.board-item-name', { hasText: /^Board$/ }).dblclick();
+  await os.page.getByLabel('Board name').fill('Mood');
+  await os.page.getByRole('button', { name: 'OK' }).click();
+  await until(async () => await named('Mood'), 'renamed');
+  await win.getByRole('button', { name: 'Board actions for Mood' }).click();
+  await os.page.getByRole('menuitem', { name: 'Duplicate' }).click();
+  await until(async () => (await named('Mood copy'))?.elements.length === 3, 'duplicated board');
+  await win.getByRole('button', { name: 'Board actions for Mood copy' }).click();
+  await os.page.getByRole('menuitem', { name: 'Delete board' }).click();
+  await until(async () => !(await named('Mood copy')), 'deleted');
+  await os.page.getByRole('button', { name: 'Undo', exact: true }).click();
+  await until(async () => (await named('Mood copy'))?.elements.length === 3, 'delete undone');
+  assert.equal((await named('Kanban')).elements.length, 9, 'other boards untouched');
+
+  // Ctrl+K search opens the board that holds the words
+  await win.locator('.board-item-name', { hasText: 'Kanban' }).click();
+  await win.locator('.board-name', { hasText: 'Kanban' }).waitFor();
+  await os.page.evaluate(async () => { const { apps } = await import('/core/apps.js'); const r = await (await fetch('/api/search?q=ferns', { headers: { 'X-Understory': '1' } })).json(); const hit = r.find((x) => x.collection === 'boards' && x.title === 'Mood'); await apps.open('board', { id: hit.id, collection: 'boards' }); });
+  await win.locator('.board-name', { hasText: 'Mood' }).waitFor();
+
+  // typing survives an immediate reload, and slow typing is never overwritten
+  await win.getByRole('button', { name: 'Sticky note', exact: true }).click();
+  await os.page.mouse.click(bb.x + 650, bb.y + 450);
+  await os.page.keyboard.type('first half', { delay: 60 });
+  await sleep(2500);
+  await os.page.keyboard.type(' and second half', { delay: 60 });
+  await os.page.reload();
+  await until(async () => (await named('Mood')).elements.some((e) => e.text === 'first half and second half'), 'typed text kept');
+  await os.page.locator('.window[data-app="board"] .board-name', { hasText: 'Mood' }).waitFor();
+
+  // narrow window
+  const w = os.page.locator('.window[data-app="board"]');
+  await w.getByRole('button', { name: /Restore|Maximize/ }).first().click();
+  await w.evaluate((el) => { Object.assign(el.style, { width: '520px', height: '600px', left: '60px', top: '60px' }); });
+  await sleep(500);
+  await w.getByRole('button', { name: 'Zoom to fit everything (Shift+1)' }).click();
+  await sleep(400);
+  await os.shot('board-narrow');
+  await w.getByRole('button', { name: 'Show or hide the board list' }).click();
+  await w.locator('.board-side').waitFor();
+  await os.shot('board-narrow-list');
+});
+console.log('board extras ok');
