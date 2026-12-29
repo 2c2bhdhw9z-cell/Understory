@@ -160,3 +160,39 @@ await withOS(async (os) => {
   await until(async () => !!(await foundOf(os)).terminal, 'terminal discovery');
   console.log('guide edges ok');
 });
+
+// every "Try it" button does something and breaks nothing
+await withOS(async (os) => {
+  await os.register('ada');
+  const page = os.page;
+  let guide = await os.open('guide');
+  await guide.getByRole('button', { name: /^All discoveries/ }).click();
+  const names = await guide.locator('button[title^="Try it: "]').evaluateAll((all) => all.map((b) => b.title));
+  assert.ok(names.length >= 20, `only ${names.length} buttons`);
+  const before = () => page.evaluate(() => JSON.stringify([document.querySelectorAll('.window:not(.hidden)').length, document.querySelectorAll('.window.snapped').length,
+    [...document.querySelectorAll('.chrome > *')].map((e) => e.className), !!document.querySelector('.modal-back'), document.body.className,
+    document.querySelector('.clearing.active')?.dataset.clearing, document.querySelector('.guide-main h2')?.textContent]));
+  const dead = [];
+  for (const name of names) {
+    const was = await before();
+    await guide.locator(`button[title="${name}"]`).click();
+    await until(async () => (await before()) !== was, name, 3000).catch(() => dead.push(name));
+    // put the desk back the way it was
+    if (await page.locator('body.locked').count()) { await page.getByLabel('Password').fill('secret1'); await page.getByLabel('Password').press('Enter'); await page.locator('.dock').waitFor(); }
+    if (await page.locator('.modal-back').count()) await page.keyboard.press('Escape');
+    if (await page.locator('.chrome .palette, .chrome .canopy, .chrome .sheet-back, .chrome .launcher').count()) await page.keyboard.press('Escape');
+    await page.evaluate(async () => {
+      const close = (w) => w.querySelector('[title^="Close"]')?.click();
+      document.querySelectorAll('.window:not([data-app="guide"])').forEach(close);
+    });
+    await page.locator('.clearing[data-clearing="1"]').click();
+    if (!(await page.locator('.window[data-app="guide"]:visible').count())) guide = await os.open('guide');
+    if (await page.locator('.window[data-app="guide"].snapped').count()) await page.keyboard.press('Alt+ArrowDown');
+    await guide.getByRole('button', { name: /^All discoveries/ }).click();
+  }
+  assert.deepEqual(dead, []);
+  await guide.getByRole('button', { name: /^Your grove/ }).click();
+  await guide.getByRole('button', { name: 'Surprise me' }).click();
+  await page.locator('.toast').filter({ has: page.getByRole('button', { name: 'Try it' }) }).last().waitFor();
+  console.log('guide buttons ok', names.length);
+});

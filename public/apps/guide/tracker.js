@@ -23,13 +23,18 @@ export const available = () => DISCOVERIES.filter((d) => !d.app || apps.get(d.ap
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 const tell = () => { for (const fn of listeners) fn(); };
 
+const RANKS = [[0, 'Bare soil'], [0.01, 'Seedling'], [0.25, 'Sapling'], [0.5, 'Young oak'], [0.75, 'Old growth'], [1, 'Keeper of the forest']];
+export const rankOf = (fraction) => RANKS.filter(([at]) => fraction >= at).pop()[1];
+
 function announce() {
   const list = news.splice(0);
   if (!list.length) return;
   const all = available();
   const count = all.filter((d) => found()[d.id]).length;
-  toast(`${list.length === 1 ? list[0].title : `${list[0].title}, and ${list.length - 1} more`} (${count} of ${all.length})`, {
-    title: 'Field Guide · discovered', action: 'See your grove', onAction: () => apps.open('guide', { page: 'grove' }),
+  const rank = rankOf(count / all.length);
+  const rose = rank !== rankOf(Math.max(0, count - list.length) / all.length);
+  toast(`${list.length === 1 ? list[0].title : `${list[0].title}, and ${list.length - 1} more`} (${count} of ${all.length})${rose ? `. You are now: ${rank}` : ''}`, {
+    title: 'Field Guide · discovered', action: 'See your grove', onAction: () => apps.open('guide', { page: 'grove' }), duration: rose ? 7000 : 4500,
   });
 }
 
@@ -48,11 +53,13 @@ const LOADERS = {
   trash: () => api.get('/api/fs/trash'),
   links: async () => (await api.get('/api/links')).links,
   settings: () => api.get('/api/settings'),
+  forage: () => api.get('/api/prefs/forage'),
+  shell: () => api.get('/api/prefs/shell'),
 };
 const load = (key) => (key.startsWith('db:') ? api.get(`/api/db/${key.slice(3)}`) : LOADERS[key]());
 const locked = () => document.body.classList.contains('locked');
 const COLLECTIONS = ['notes', 'tasks', 'events', 'contacts', 'habits', 'journal'];
-const ALL = [...COLLECTIONS.map((c) => `db:${c}`), 'files', 'trash', 'links', 'settings'];
+const ALL = [...COLLECTIONS.map((c) => `db:${c}`), 'files', 'trash', 'links', 'settings', 'forage', 'shell'];
 
 /** Answers what the server knows. `keys` limits the work to what changed; none means everything. */
 export async function scan(keys) {

@@ -10,3 +10,5 @@
 - Grow a ring: in the Rings chapter save a line to the postcard twice, then press Ring 1 to read the older version.
 - Make it yours: switch Dusk or Mist, accent colour and desktop weather, or lock the screen, from inside the guide.
 - App directory and shortcut list: The apps opens any app; Shortcuts shows the keys and can replay the welcome tour.
+- Surprise me: on Your grove, press Surprise me to be shown something you have not tried, with a Try it button.
+- Try it everywhere: on All discoveries every unfound line has a Try it button that opens the right app or does the action.

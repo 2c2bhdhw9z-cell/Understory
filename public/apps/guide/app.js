@@ -2,7 +2,7 @@
 // grows with every discovery.
 import { html, render, useState, useEffect, useRef, usePref, Button, Icon, fmt, cls } from '@os/ui';
 import { art } from './art.js';
-import { found, available, subscribe, start, scan } from './tracker.js';
+import { found, available, subscribe, start, scan, rankOf } from './tracker.js';
 
 export default function mount(el, ctx) {
   if (!document.getElementById('css-guide')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-guide', rel: 'stylesheet', href: '/apps/guide/style.css' }));
@@ -23,10 +23,10 @@ const CHAPTERS = [
     text: ['Press Alt+1 to Alt+4 to walk between clearings, and Alt+Shift with the number to take the focused window along.', 'Alt+E shows every window from above. Drag a window to a side or corner to snap it, or to the top to fill the screen.'] },
   { id: 'roots', title: 'Roots and Mycelium', icon: 'waypoints', art: [['mushroom', '#ab9ae8'], ['roots'], ['sapling'], ['web'], ['mushroom']],
     intro: 'Any two things can be tied together: a note to a task, a person to an event, a file to anything.',
-    text: ['Look for “Roots” under an open note, task or event and add a link. Each end then leads to the other.', 'Mycelium draws the whole network, so you can see what belongs together.'] },
+    text: ['Look for “Roots” under an open note, task or event and add a link. Each end then leads to the other.'] },
   { id: 'rings', title: 'Rings: nothing is lost', icon: 'history', art: [['stump'], ['compost'], ['acorn'], ['sapling'], ['stump']],
-    intro: 'Saved files remember older versions, deleted things wait in the trash, and Rings keeps a timeline.',
-    text: ['In Files, right-click a file and choose Version history to read or restore an earlier one.'] },
+    intro: 'Saved files remember older versions and deleted files wait in the trash.',
+    text: ['In Files, right-click a file and choose Version history to read or restore an earlier one. Deleting moves things to the trash first.'] },
   { id: 'home', title: 'Make it yours', icon: 'sun', art: [['moon'], ['lantern'], ['fireflies'], ['flower', '#e07a9d'], ['pine']],
     intro: 'Choose the light you work in. Everything here applies at once and follows you to any browser.',
     text: ['Locking keeps your windows where they are and asks for your password. A reload does not get past it.'] },
@@ -39,9 +39,6 @@ const CHAPTERS = [
 
 const KEYS = [['Ctrl+K', 'Forage: find and do anything'], ['Ctrl+/', 'Every shortcut on one sheet'], ['Alt+A', 'All apps'], ['Alt+E', 'Canopy view'],
   ['Alt+1 … 4', 'Go to a clearing'], ['Alt+Left / Right', 'Snap the window'], ['Alt+Up', 'Maximize or restore'], ['Alt+D', 'Show the desktop'], ['Alt+W', 'Close the window'], ['Alt+L', 'Lock the screen']];
-
-const RANKS = [[0, 'Bare soil'], [0.01, 'Seedling'], [0.25, 'Sapling'], [0.5, 'Young oak'], [0.75, 'Old growth'], [1, 'Keeper of the forest']];
-const rankOf = (f) => RANKS.filter(([at]) => f >= at).pop()[1];
 
 /** The same keys a person would press, so the shell does exactly what it always does. */
 const press = (code, key, { alt = false, shift = false } = {}) => dispatchEvent(new KeyboardEvent('keydown', { code, key, altKey: alt, shiftKey: shift, bubbles: true, cancelable: true }));
@@ -273,6 +270,14 @@ function Guide({ ctx }) {
     keys: () => [button('Show every shortcut', () => act('shortcuts'), true), button('Replay the welcome tour', () => act('tour')), button('Show all apps', () => act('launcher'))],
   };
 
+  /** A random thing still to find: opens its chapter and says what to do. */
+  const wander = () => {
+    const left = list.filter((d) => !got[d.id] && d.id !== picked);
+    const d = left[Math.floor(Math.random() * left.length)] || list.find((x) => !got[x.id]);
+    if (!d) return;
+    setPicked(d.id);
+    ctx.toast(d.how, { title: d.title, action: 'Try it', onAction: () => act(d.act), duration: 9000 });
+  };
   const chapterFinds = (id) => list.filter((d) => d.chapter === id);
   const next = () => {
     const out = [];
@@ -289,15 +294,17 @@ function Guide({ ctx }) {
           : `${rankOf(done / list.length)}: ${done} of ${list.length} discovered. The shadows show what has not grown yet; click one to learn how.`}</p>
       <${Grove} list=${list} got=${got} picked=${picked} onPick=${setPicked} />
       ${one && html`<${Finds} list=${[one]} got=${got} onTry=${act} />`}
-      <${Finds} list=${next()} got=${got} onTry=${act} heading=${done < list.length ? 'Where to wander next' : ''} />`;
+      <${Finds} list=${next()} got=${got} onTry=${act} heading=${done < list.length ? 'Where to wander next' : ''} />
+      ${done < list.length && html`<div class="guide-row guide-tries"><${Button} icon="compass" onClick=${wander}>Surprise me<//><span class="muted small">Picks something you have not tried and shows you how.</span></div>`}`;
   } else if (chapter.id === 'all') {
     body = html`<h2>All discoveries</h2><p class="guide-intro">${done} of ${list.length} found. They tick off by themselves.</p>
       ${CHAPTERS.filter((c) => chapterFinds(c.id).length).map((c) => html`<${Finds} key=${c.id} list=${chapterFinds(c.id)} got=${got} onTry=${act} heading=${c.title} />`)}`;
   } else {
     body = html`<h2>${chapter.title}</h2>
       <${Scene} pieces=${chapter.art} />
-      <p class="guide-intro">${chapter.intro}</p>
+      <p class="guide-intro">${chapter.intro}${chapter.id === 'rings' && installed('rings') ? ' Rings keeps a timeline of what you did.' : ''}</p>
       ${chapter.text.map((t) => html`<p key=${t}>${t}</p>`)}
+      ${chapter.id === 'roots' && installed('mycelium') && html`<p>Mycelium draws the whole network, so you can see what belongs together.</p>`}
       ${tries[chapter.id] && html`<div class="guide-row guide-tries" aria-label="Try it">${tries[chapter.id]()}</div>`}
       ${chapter.id === 'roots' && html`<${TieRoot} ctx=${ctx} />`}
       ${chapter.id === 'rings' && html`<${Postcard} ctx=${ctx} />`}
