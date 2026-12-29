@@ -1,0 +1,212 @@
+// Standard and scientific keypad around one editable expression, with history and memory.
+import { html, useState, useEffect, useRef, useLayoutEffect, usePref, Segmented, IconButton, Button, cls } from '@os/ui';
+import { evaluate, format, grouped } from './engine.js';
+import { BACKSPACE, SQRT, CBRT } from './glyphs.js';
+
+// [label, text to insert | {do}, kind, accessible name]
+const K = (label, v, kind, name) => ({ label, v: v ?? label, kind, name: name || label });
+const fn = (label, text = label) => K(label, { fn: text }, 'fn');
+const BASIC = [
+  K('MC', { do: 'mc' }, 'mem', 'Memory clear'), K('MR', { do: 'mr' }, 'mem', 'Memory recall'), K('M+', { do: 'madd' }, 'mem', 'Memory add'), K('M−', { do: 'msub' }, 'mem', 'Memory subtract'), K('MS', { do: 'ms' }, 'mem', 'Memory store'),
+  K('(', '(', 'op'), K(')', ')', 'op'), K('%', '%', 'op', 'Percent'), K('C', { do: 'clear' }, 'op', 'Clear'), K(BACKSPACE, { do: 'back' }, 'op', 'Backspace'),
+  K('7'), K('8'), K('9'), K('÷', '÷', 'op', 'Divide'), K('x²', { post: '^2' }, 'op', 'Square'),
+  K('4'), K('5'), K('6'), K('×', '×', 'op', 'Multiply'), K(SQRT, { fn: 'sqrt' }, 'op', 'Square root'),
+  K('1'), K('2'), K('3'), K('−', '−', 'op', 'Minus'), K('1/x', { do: 'recip' }, 'op', 'Reciprocal'),
+  K('±', { do: 'negate' }, 'op', 'Change sign'), K('0'), K('.', '.', undefined, 'Decimal point'), K('+', '+', 'op', 'Plus'), K('=', { do: 'equals' }, 'eq', 'Equals'),
+];
+const SCIENCE = [
+  fn('sin'), fn('cos'), fn('tan'), K('π', 'π', 'fn', 'Pi'), K('e', 'e', 'fn', 'Euler’s number'),
+  fn('asin'), fn('acos'), fn('atan'), K('xʸ', { post: '^' }, 'fn', 'Power'), K('n!', { post: '!' }, 'fn', 'Factorial'),
+  fn('ln'), fn('log'), K('10ˣ', { fn: '10^' }, 'fn', 'Ten to the power'), K('eˣ', { fn: 'exp' }, 'fn', 'e to the power'), K(CBRT, { fn: 'cbrt' }, 'fn', 'Cube root'),
+  fn('sinh'), fn('cosh'), fn('tanh'), fn('|x|', 'abs'), K('mod', ' mod ', 'fn'),
+];
+
+export function Calc({ ctx, width }) {
+  const [mode, setMode] = usePref(ctx, 'mode', 'standard');
+  const [deg, setDeg] = usePref(ctx, 'deg', true);
+  const [history, setHistory] = usePref(ctx, 'history', []);
+  const [memory, setMemory] = usePref(ctx, 'memory', null);
+  const [ans, setAns] = usePref(ctx, 'ans', 0);
+  const [expr, setExpr] = usePref(ctx, 'draft', '');
+  const [fresh, setFresh] = useState(false); // the field holds a result: a digit starts over, an operator carries on
+  const [last, setLast] = useState('');
+  const [error, setError] = useState('');
+  const [drawer, setDrawer] = useState(false);
+  const input = useRef();
+  const caret = useRef(null);
+  const live = useRef({});
+  const narrow = width < (mode === 'scientific' ? 740 : 560);
+
+  let preview = null;
+  try { if (expr.trim()) preview = evaluate(expr, { deg, ans }); } catch { /* unfinished */ }
+
+  useLayoutEffect(() => {
+    const el = input.current;
+    if (caret.current === null || !el) return;
+    el.value = expr;
+    el.setSelectionRange(caret.current, caret.current);
+    el.scrollLeft = caret.current >= expr.length ? el.scrollWidth : el.scrollLeft;
+    caret.current = null;
+  });
+  useEffect(() => { const t = setTimeout(() => input.current?.focus({ preventScroll: true }), 30); return () => clearTimeout(t); }, []);
+
+  const change = (text, at = text.length, isFresh = false) => {
+    caret.current = at;
+    setExpr(text);
+    setFresh(isFresh);
+    setError('');
+  };
+  const insert = (text) => {
+    const el = input.current;
+    const now = el.value;
+    if (fresh) {
+      const operator = /^\s*([+\-−×÷*/^%!]|mod)/.test(text);
+      const base = operator && /^[%!^]/.test(text) && now.startsWith('-') ? `(${now})` : now;
+      return change(operator ? base + text : text);
+    }
+    const a = el.selectionStart ?? now.length;
+    const b = el.selectionEnd ?? a;
+    change(now.slice(0, a) + text + now.slice(b), a + text.length);
+  };
+
+  const equals = () => {
+    const source = input.current.value.trim();
+    if (!source) return;
+    try {
+      const value = evaluate(source, { deg, ans });
+      const result = format(value);
+      setLast(`${source} =`);
+      change(result, result.length, true);
+      setAns(value);
+      if (source !== result) setHistory((h) => [{ expr: source, result, at: Date.now() }, ...h].slice(0, 100));
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+
+  const currentValue = () => {
+    try { return evaluate(input.current.value, { deg, ans }); } catch (e) { setError(input.current.value.trim() ? e.message : 'Enter a number first'); return null; }
+  };
+
+  const ACTIONS = {
+    equals,
+    clear: () => { change(''); setLast(''); },
+    back: () => {
+      const el = input.current;
+      const now = el.value;
+      let a = el.selectionStart ?? now.length;
+      const b = el.selectionEnd ?? a;
+      if (a === b && a > 0) {
+        const word = /(a?(sin|cos|tan)h?|ln|log|sqrt|cbrt|abs|exp|√)\($| mod $/.exec(now.slice(0, a));
+        a -= word ? word[0].length : 1;
+      }
+      change(now.slice(0, a) + now.slice(b), a);
+    },
+    negate: () => {
+      const now = input.current.value;
+      const wrapped = /^-\((.*)\)$/.exec(now);
+      const next = wrapped ? wrapped[1] : /^-[\d.]+$/.test(now) ? now.slice(1) : /^[\d.]+$/.test(now) ? '-' + now : now ? `-(${now})` : '-';
+      change(next, next.length, fresh);
+    },
+    recip: () => { const now = input.current.value; if (now) change(`1/(${now})`); },
+    mc: () => setMemory(null),
+    mr: () => memory !== null && insert(memory < 0 ? `(${format(memory)})` : format(memory)),
+    ms: () => { const v = currentValue(); if (v !== null) setMemory(v); },
+    madd: () => { const v = currentValue(); if (v !== null) setMemory((m) => (m ?? 0) + v); },
+    msub: () => { const v = currentValue(); if (v !== null) setMemory((m) => (m ?? 0) - v); },
+  };
+
+  const press = (key) => {
+    const v = key.v;
+    if (typeof v === 'string') insert(v);
+    else if (v.do) ACTIONS[v.do]();
+    else if (v.post) insert(v.post);
+    else {
+      const now = input.current.value;
+      const open = v.fn === '10^' ? '10^(' : `${v.fn}(`;
+      if (fresh) change(`${open}${now})`, open.length + now.length + 1);
+      else insert(open);
+    }
+    input.current.focus({ preventScroll: true });
+  };
+
+  const onKeyDown = (e) => {
+    if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
+    else if (fresh && e.key.length === 1) { e.preventDefault(); insert(e.key); }
+    else if (e.key === 'ArrowUp' && history.length) {
+      // Up and down walk back through earlier sums, like a shell.
+      e.preventDefault();
+      const i = history.findIndex((h) => h.expr === expr);
+      change(history[Math.min(history.length - 1, i + 1)].expr);
+    } else if (e.key === 'ArrowDown' && history.length) {
+      e.preventDefault();
+      const i = history.findIndex((h) => h.expr === expr);
+      change(i > 0 ? history[i - 1].expr : '');
+    }
+  };
+
+  // Typing works even when the keypad or the history has the focus.
+  live.current = { insert, equals, back: ACTIONS.back };
+  useEffect(() => {
+    const el = ctx.window.el;
+    const onKey = (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest?.('input, textarea, select') || !input.current) return;
+      const onButton = e.target.closest?.('button');
+      if (/^[0-9a-z+\-*/^().%!π√]$/i.test(e.key)) live.current.insert(e.key);
+      else if (e.key === '=' || (e.key === 'Enter' && !onButton)) live.current.equals();
+      else if (e.key === 'Backspace') live.current.back();
+      else return;
+      e.preventDefault();
+      input.current.focus({ preventScroll: true });
+    };
+    el.addEventListener('keydown', onKey);
+    return () => el.removeEventListener('keydown', onKey);
+  }, []);
+
+  const clearHistory = () => {
+    const old = history;
+    setHistory([]);
+    ctx.toast('History cleared', { action: 'Undo', onAction: () => setHistory(old) });
+  };
+
+  const keypad = (keys, extra) => html`<div class=${cls('calc-keys', extra)}>${keys.map((k) => html`
+    <button type="button" key=${k.name} class=${cls('calc-key', k.kind && 'calc-key-' + k.kind)} aria-label=${k.name} title=${k.name}
+      disabled=${memory === null && (k.v.do === 'mr' || k.v.do === 'mc')}
+      onMouseDown=${(e) => e.preventDefault()} onClick=${() => press(k)}>${k.label}</button>`)}</div>`;
+
+  const historyPane = html`<aside class=${cls('calc-history', narrow && 'calc-history-over')} aria-label="History">
+    <div class="calc-history-head"><strong>History</strong>
+      ${history.length > 0 && html`<${Button} small variant="ghost" icon="trash-2" onClick=${clearHistory}>Clear history<//>`}
+      ${narrow && html`<${IconButton} icon="x" title="Close history" onClick=${() => setDrawer(false)} />`}</div>
+    ${!history.length && html`<div class="muted small calc-pad">Results you work out with = are kept here.</div>`}
+    <ul>${history.map((h, i) => html`<li key=${h.at + ':' + i}>
+      <button type="button" class="calc-history-expr" title="Edit this calculation again" onClick=${() => { change(h.expr); setDrawer(false); input.current.focus(); }}>${h.expr}</button>
+      <button type="button" class="calc-history-result" title="Insert this result" onClick=${() => { insert(h.result.startsWith('-') ? `(${h.result})` : h.result); setDrawer(false); input.current.focus(); }}>= ${grouped(h.result)}</button>
+    </li>`)}</ul>
+  </aside>`;
+
+  return html`<div class="calc-calc">
+    <div class="calc-sheet">
+      <div class="calc-bar">
+        <${Segmented} value=${mode} onChange=${setMode} options=${[{ value: 'standard', label: 'Standard' }, { value: 'scientific', label: 'Scientific' }]} />
+        ${mode === 'scientific' && html`<${Segmented} value=${deg ? 'deg' : 'rad'} onChange=${(v) => setDeg(v === 'deg')} options=${[{ value: 'deg', label: 'DEG' }, { value: 'rad', label: 'RAD' }]} />`}
+        <div class="spacer"></div>
+        ${memory !== null && html`<span class="chip calc-mem" title="Value in memory">M = ${format(memory)}</span>`}
+        ${narrow && html`<${IconButton} icon="history" title="History" active=${drawer} onClick=${() => setDrawer(!drawer)} />`}
+      </div>
+      <div class="calc-display">
+        <div class="calc-last" title=${last}>${fresh ? last : ''}</div>
+        <input ref=${input} class="calc-input" type="text" spellcheck="false" autocomplete="off" aria-label="Expression" placeholder="0"
+          value=${expr} onInput=${(e) => { setExpr(e.target.value); setFresh(false); setError(''); }} onKeyDown=${onKeyDown}
+          onPointerDown=${() => setFresh(false)} />
+        <output class=${cls('calc-preview', error && 'calc-error')} aria-live="polite">${error || (preview !== null && !fresh && format(preview) !== expr ? `= ${grouped(format(preview))}` : fresh && preview !== null && Math.abs(preview) >= 1000 ? grouped(expr) : '')}</output>
+      </div>
+      <div class=${cls('calc-pads', mode === 'scientific' && 'calc-pads-sci')}>
+        ${mode === 'scientific' && keypad(SCIENCE, 'calc-keys-sci')}
+        ${keypad(BASIC, 'calc-keys-basic')}
+      </div>
+    </div>
+    ${(!narrow || drawer) && historyPane}
+  </div>`;
+}
