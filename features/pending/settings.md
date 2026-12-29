@@ -1,6 +1,6 @@
 ## Settings
 
-- Themes: click Settings in the dock and, under Appearance, click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto follows your device's light or dark mode).
+- Themes: click Settings in the dock and, under Appearance, click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto takes your device's light or dark mode).
 - Accent colour: in Appearance click Moss, Amber, Berry, Lake, Clay or Violet; buttons, highlights and the dock dot take that colour at once.
 - Wallpaper: in Appearance click Forest, Rain, Snow or Plain; the desktop behind the windows changes.
 - Living garden switch: in Appearance turn "Living garden" off and the desktop plants disappear; turn it on and they return.

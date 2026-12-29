@@ -46,7 +46,7 @@ const isDocId = (v) => { try { return typeof v === 'string' && !!DB.checkId(v); 
 /** "/a/report.txt" → "/a/report (imported).txt", then "(imported 2)", … */
 function importedName(p, n) {
   const ext = path.posix.extname(p);
-  const base = path.posix.basename(p, ext).slice(0, 150);
+  const base = path.posix.basename(p, ext).slice(0, 140); // names are capped at 180
   return path.posix.join(path.posix.dirname(p), `${base} (imported${n > 1 ? ` ${n}` : ''})${ext.slice(0, 20)}`);
 }
 

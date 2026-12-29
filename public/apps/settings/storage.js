@@ -10,7 +10,7 @@ function Donut({ parts, total, files }) {
   return html`<svg class="settings-donut" viewBox="0 0 120 120" role="img" aria-label=${`Files by kind, ${fmt.bytes(total)} in total`}>
     <circle cx="60" cy="60" r=${RADIUS} fill="none" stroke-width="16" style="stroke:var(--surface-3)" />
     ${parts.filter((p) => p.bytes > 0).map((p) => {
-      const length = (p.bytes / total) * AROUND;
+      const length = (p.bytes / (total || 1)) * AROUND;
       const ring = html`<circle key=${p.kind} class=${`settings-kind-${p.kind}`} cx="60" cy="60" r=${RADIUS} fill="none" stroke-width="16"
         stroke-dasharray=${`${length} ${AROUND - length}`} stroke-dashoffset=${-turned} transform="rotate(-90 60 60)"><title>${p.label}: ${fmt.bytes(p.bytes)}</title></circle>`;
       turned += length;
@@ -54,7 +54,7 @@ export function Storage({ ctx }) {
     <${Group} title="Files by kind">
       ${!usage.files ? html`<p class="muted">No files yet. Files you create or upload are counted here by kind.</p>` : html`
         <div class="settings-usage">
-          <${Donut} parts=${parts} total=${usage.bytes || 1} files=${usage.files} />
+          <${Donut} parts=${parts} total=${usage.bytes} files=${usage.files} />
           <ul class="settings-legend" aria-label="Usage by kind">
             ${parts.filter((p) => p.bytes > 0).map((p) => html`<li key=${p.kind}>
               <span class=${`settings-key settings-kind-${p.kind}`}></span><span class="grow">${p.label}</span>
