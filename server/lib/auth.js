@@ -52,6 +52,19 @@ export class Auth {
     return crypto.timingSafeEqual(a, Buffer.from(user.hash, 'hex'));
   }
 
+  /** The caller checks the current password first. */
+  setPassword(user, password) {
+    user.salt = crypto.randomBytes(16).toString('hex');
+    user.hash = hashPassword(String(password), user.salt);
+    this.saveUsers();
+  }
+
+  /** Forgets the user record. The caller ends the sessions and removes the data. */
+  removeUser(userId) {
+    delete this.users()[userId];
+    this.saveUsers();
+  }
+
   /** Throws 429 after 10 wrong passwords for one key within 5 minutes. */
   guard(key, ok) {
     const now = Date.now();

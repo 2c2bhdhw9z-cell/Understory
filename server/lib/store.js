@@ -6,7 +6,17 @@ export class Store {
   constructor(root) {
     this.root = path.resolve(root);
     this.cache = new Map();
+    this.wiped = [];
     fs.mkdirSync(this.root, { recursive: true });
+  }
+
+  isWiped(rel) { return this.wiped.some((dir) => rel.startsWith(dir)); }
+
+  /** Deletes a folder for good (a deleted account): cached values go too, and late writes into it are ignored. */
+  wipe(rel) {
+    this.wiped.push(rel + '/');
+    for (const key of [...this.cache.keys()]) if (key.startsWith(rel + '/')) this.cache.delete(key);
+    fs.rmSync(this.file(rel), { recursive: true, force: true });
   }
 
   file(rel) {
@@ -37,6 +47,7 @@ export class Store {
   }
 
   writeBin(rel, data) {
+    if (this.isWiped(rel)) return;
     const p = this.file(rel);
     fs.mkdirSync(path.dirname(p), { recursive: true });
     const tmp = `${p}.${process.pid}.tmp`;

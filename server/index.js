@@ -55,7 +55,7 @@ function route(method, pattern, handler, opts = {}) {
 
 route('GET', '/api/health', () => ({ ok: true, name: 'Understory', uptime: Math.round((Date.now() - startedAt) / 1000), users: Object.keys(auth.users()).length }), { public: true });
 
-const hooks = { register: [] };
+const hooks = { register: [], deleteUser: [] };
 
 route('POST', '/api/auth/register', async (c) => {
   const user = auth.register(await c.json());
