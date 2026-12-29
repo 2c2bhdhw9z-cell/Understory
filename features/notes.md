@@ -1,23 +1,20 @@
 ## Notes
 
 - Notes that save themselves: open Notes from the dock, click "New note", type a title, press Enter, type some text and reload the page at once; everything is still there.
-- Edit, Split and Preview views: click "Edit", "Split" or "Preview" at the top right to see the Markdown, both side by side, or the finished page.
-- Bold, italic and code buttons: select a word and click the B, I or code button above the text; click again to remove it (Ctrl+Z undoes).
-- Heading menu: put the caret on a line, click the "H2" button and choose Heading 1, 2, 3 or Normal text.
+- Edit, Split and Preview views: click "Edit", "Split" or "Preview" at the top right to see the text as you typed it, both side by side, or the finished page.
+- Formatting buttons: select a word and click the B, I, code, quote or web link button above the text (or select several lines and click code for a code block); a second click removes bold, italic or code, and Ctrl+Z undoes.
+- Heading menu: click in a line, then the "H2" button, and choose Heading 1, 2, 3 or Normal text.
 - List, numbered list and checklist buttons: select some lines and click one of the three list buttons; click it again to remove the markers.
-- Quote, code block and web link buttons: select text and click the quote or link button, or select several lines and click the code button.
 - Formatting shortcuts: in the text use Ctrl+B, Ctrl+I, Ctrl+E (code), Ctrl+K with words selected (link), Ctrl+Shift+7/8/9 (lists), Ctrl+Shift+. (quote) and Ctrl+Alt+1/2/3 (headings).
 - Lists continue by themselves: type "- milk" and press Enter for the next item (numbers count up); Enter on an empty item ends the list.
 - Tab to indent: on a list line press Tab to nest it under the item above and Shift+Tab to move it back (press Esc first if you want Tab to leave the text).
 - Paste a link over words: select words and paste a web address to turn them into a link.
 - Clickable checkboxes: type "- [ ] water plants" and click the box in the preview; the text changes to [x] and the item is struck through.
-- Wiki links with suggestions: type "[[" and part of another note's title, then choose with the arrow keys and Enter or with a click.
-- Open or create from a link: click a [[link]] in the preview to open that note; a dashed link creates the missing note.
+- Links between notes: type "[[" and part of another note's title and pick it with the arrow keys and Enter or a click; in the preview click a link to open that note, and a dashed link creates the missing note.
 - Renaming keeps links: change the title of a note that others link to and click into the text; their [[links]] follow, with Undo in the message.
 - Backlinks: the right panel lists the notes that link to the open one, with the linking line; click one to open it.
 - Mentions without a link: name another note's title in plain words; open that note and the right panel lists the mention, where "Link" turns it into a [[link]].
-- Tag suggestions: type "#" and the first letters of a tag you already use, then press Enter or click to complete it.
-- Tags: write #travel in a note; it appears under "Tags" on the left with a count, and clicking it (or the tag in the preview) shows only those notes.
+- Tags: write #travel in a note; it appears under "Tags" on the left with a count, clicking it (or the tag in the preview) shows only those notes, and typing "#tra" later suggests it for Enter to complete.
 - Pin: click the pin button by the title (or right-click a note > "Pin to top") and the note stays above the others under "Pinned".
 - Search with highlighting: type in "Search notes"; matching words are marked in the list and preview, "#tag" searches tags, and Enter opens the first result scrolled to the word.
 - Sorting: use the menu above the list to sort by "Last edited", "Date created" or "Title A–Z".
@@ -25,16 +22,11 @@
 - Word count and reading time: the line under the text shows words, characters, reading time and tasks done.
 - Daily note: click "Daily note" to open today's note with a to-do box ready; clicking again returns to the same note.
 - Templates: click the four-squares button ("Start from a template") and choose Meeting notes, Journal entry, Checklist or Project plan.
-- Duplicate: click the "⋯" button > "Duplicate" (or right-click a note > "Duplicate").
-- Note list menu and keys: right-click a note in the list for Rename, Pin, Duplicate, Download and Move to Trash, or click a note and use ↑/↓, F2 to rename and Delete to trash it.
-- Version history: click the clock button, pick a version to preview it and click "Restore this version"; "Save a version now" keeps one at once (while typing, one is kept at most every 2 minutes).
-- Compare versions: in Version history click "Changes" to see the lines added and removed since the chosen version.
-- Trash with Undo: click the bin button by the title and then "Undo" in the message to bring the note straight back.
-- Trash view: click "Trash" on the left, open a note and "Restore" it, "Delete forever", or use "Empty trash".
-- Export to Files: "⋯" > "Export .md to Files…" > Save; the file appears in Documents.
-- Download: "⋯" > "Download .md" saves the note to your computer.
-- Copy as HTML: "⋯" > "Copy as HTML", then paste into a mail or document editor.
-- Import from Files: click the upload arrow ("Import a .md or .txt from Files"), pick a file and click Open; it becomes a new note.
+- Note list menu and keys: right-click a note in the list for Rename, Pin, Duplicate, Download and Move to Trash (Duplicate is also under "⋯"), or click a note and use ↑/↓, F2 to rename and Delete to trash it.
+- Version history: click the clock button, pick a version to preview it ("Changes" shows the lines added and removed since then) and click "Restore this version"; "Save a version now" keeps one at once (while typing, one is kept at most every 2 minutes).
+- Trash: click the bin button beside the title, then "Undo" in the message to bring the note straight back; or click "Trash" on the left, open a note and "Restore" it, "Delete forever", or use "Empty trash".
+- Export: the "⋯" button offers "Export .md to Files…" (Save puts it in Documents), "Download .md" (saves to your computer) and "Copy as HTML" (paste into a mail or document editor).
+- Import from Files: click the upload arrow ("Import a .md or .txt from Files"), pick a file (the up arrow leaves Documents) and click Open; it becomes a new note.
 - Edit files in place: double-click a .md or .txt file in Files (or use the folder button in Notes); what you type is saved back into that file, and the clock button lists older versions.
 - Focus mode: click the two-arrows button to hide everything but your writing; press Esc or "Exit focus" to return.
 - Linked items (Roots): in the right panel click "+ Link", search for a file, task or event and pick it; click the chip to open it.
