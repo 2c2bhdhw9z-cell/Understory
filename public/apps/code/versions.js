@@ -4,8 +4,8 @@ import { nameOf } from './tree.js';
 
 /** Line diff as [{ type: ' ' | '+' | '-', text }] turning `before` into `after`. */
 export function diffLines(before, after) {
-  const a = before.split('\n');
-  const b = after.split('\n');
+  const a = before ? before.split('\n') : [];
+  const b = after ? after.split('\n') : [];
   let start = 0;
   while (start < a.length && start < b.length && a[start] === b[start]) start++;
   let endA = a.length;

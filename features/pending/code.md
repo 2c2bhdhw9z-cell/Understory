@@ -28,3 +28,4 @@
 - Open from Files: double-click a .js, .ts, .json, .html, .css, .py or .xml file in Files and it opens in Code.
 - Go to file: press Ctrl+P (or the compass button), type part of a name and press Enter.
 - Drag to organise: drag a file or folder onto a folder in the tree to move it; drop files from your computer onto the tree to add them.
+- SVG and pictures: open an .svg file and click "Preview" to see it; clicking a picture in the tree opens it in its own app.

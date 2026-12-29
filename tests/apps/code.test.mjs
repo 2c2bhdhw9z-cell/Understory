@@ -340,4 +340,20 @@ fetch('/api/fs/all').then(() => console.log('api: reached'), () => console.log('
   await expectText(win.locator('.code-pageconsole'), 'outside this project');
   assert.ok(!(await win.locator('.code-page').getAttribute('srcdoc')).includes('do-not-leak'));
   await button('Close the output').click();
+
+  step('SVG previews; a picture in the tree opens in its own app, not as text');
+  await page.evaluate(async () => {
+    const { fs } = await import('/core/data.js');
+    await fs.write('/Projects/site/leaf.svg', '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10" width="80" height="80"><circle cx="5" cy="5" r="4" fill="green"/></svg>');
+    const png = Uint8Array.from(atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='), (c) => c.charCodeAt(0));
+    await fs.write('/Projects/site/dot.png', png);
+  });
+  await row('leaf.svg').click();
+  await win.locator('.code-tab.active', { hasText: 'leaf.svg' }).waitFor();
+  await button('Preview').click();
+  await frame.locator('circle').waitFor();
+  await button('Close the output').click();
+  await row('dot.png').click();
+  await until(async () => (await page.locator('.window:not([data-app="code"])').count()) > 0, 'viewer window');
+  assert.equal(await tab('dot.png').count(), 0);
 });

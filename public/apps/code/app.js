@@ -13,7 +13,7 @@ import { prettyJson } from './json.js';
 const MAX_OPEN = 1_500_000;
 const RELOAD = 'reload';
 const NO_FILES = [];
-const isPage = (p) => ['.html', '.htm'].includes(extOf(p));
+const isPage = (p) => ['.html', '.htm', '.svg'].includes(extOf(p));
 const isMarkdown = (p) => ['.md', '.markdown'].includes(extOf(p));
 
 function cursorOf(state) {
@@ -164,7 +164,13 @@ function Code({ ctx }) {
       if (info.type === 'dir') return null;
       if (info.size > MAX_OPEN) { ctx.toast(`${info.name} is too large to edit here (${Math.round(info.size / 1024)} KB).`); return null; }
       const bytes = await ctx.fs.readBytes(path);
-      if (bytes.subarray(0, 8000).includes(0)) { ctx.toast(`${info.name} is not a text file.`); return null; }
+      if (bytes.subarray(0, 8000).includes(0)) {
+        // Pictures, music and the like open in the app made for them.
+        const viewer = ctx.openersFor(path).find((x) => x.id !== 'code');
+        if (viewer) ctx.openApp(viewer.id, { path });
+        else ctx.toast(`${info.name} is not a text file.`);
+        return null;
+      }
       if (!S.alive) return null;
       const tab = { id: info.id, path: info.path, modified: info.modified, dirty: false };
       tab.state = makeState(tab, new TextDecoder().decode(bytes));
