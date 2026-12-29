@@ -126,6 +126,17 @@ await withOS(async (os) => {
   await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
   await saved(doc, /see the guide<\/a>.*<img [^>]*alt="leaf"/, 'picture from Files');
 
+  // ---- pictures pasted or dropped onto the page
+  await body.locator('p', { hasText: 'see the guide' }).click(); await press('End');
+  await page.evaluate((b64) => {
+    const el = document.querySelector('.writer-page');
+    const file = (name) => { const dt = new DataTransfer(); dt.items.add(new File([Uint8Array.from(atob(b64), (c) => c.charCodeAt(0))], name, { type: 'image/png' })); return dt; };
+    el.dispatchEvent(new ClipboardEvent('paste', { clipboardData: file('pasted.png'), bubbles: true, cancelable: true }));
+    const box = el.querySelector('p').getBoundingClientRect();
+    el.dispatchEvent(new DragEvent('drop', { dataTransfer: file('dropped.png'), bubbles: true, cancelable: true, clientX: box.left + 5, clientY: box.top + 5 }));
+  }, png);
+  await saved(doc, /(?=[\s\S]*alt="pasted")(?=[\s\S]*alt="dropped")/, 'pasted and dropped pictures');
+
   // ---- find and replace
   await press('Control+f');
   const bar2 = win.getByRole('search');

@@ -14,7 +14,7 @@
 - Undo and redo: press the arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
 - Tables: press the table button, set rows and columns, press “Insert”; Tab moves between cells and adds a row at the end.
 - Table editing: with the caret in a table, use the bar at the bottom (or right-click) to add or delete rows, columns or the table.
-- Pictures: press the picture button, then “Upload from this computer…” or “Picture from Files…”; the picture is embedded in the document.
+- Pictures: press the picture button, then “Upload from this computer…” or “Picture from Files…”; the picture is embedded in the document. Pasting or dropping a picture file works too.
 - Picture size and placing: click a picture and choose 25%, 50%, 75% or Full, an alignment, or “Remove picture”.
 - Find and replace: press Ctrl+F, type, step through matches, use “Match case”, “Replace” or “Replace all”.
 - Outline: press the panel button in the top bar and click a heading to jump to it.
