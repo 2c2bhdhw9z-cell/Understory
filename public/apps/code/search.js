@@ -99,8 +99,8 @@ export function SearchPanel({ ctx, files, textOf, onOpen, onReplace, tick }) {
     <div class="code-searchrow">
       <input ref=${input} class="input grow" type="text" aria-label="Search in files" placeholder="Search in files" value=${query}
         onInput=${(e) => setQuery(e.target.value)} onKeyDown=${(e) => e.key === 'Enter' && state.results?.[0] && onOpen(state.results[0].path, state.results[0].hits[0].line, state.results[0].hits[0].from, state.results[0].hits[0].to)} />
-      <button type="button" class=${cls('code-opt', caseSensitive && 'on')} title="Match case" aria-pressed=${caseSensitive} onClick=${() => setCase(!caseSensitive)}>Aa</button>
-      <button type="button" class=${cls('code-opt', regex && 'on')} title="Regular expression" aria-pressed=${regex} onClick=${() => setRegex(!regex)}>.*</button>
+      <button type="button" class=${cls('code-opt', caseSensitive && 'on')} title="Match case" aria-label="Match case" aria-pressed=${caseSensitive} onClick=${() => setCase(!caseSensitive)}>Aa</button>
+      <button type="button" class=${cls('code-opt', regex && 'on')} title="Regular expression" aria-label="Regular expression" aria-pressed=${regex} onClick=${() => setRegex(!regex)}>.*</button>
     </div>
     <div class="code-searchrow">
       <input class="input grow" type="text" aria-label="Replace with" placeholder="Replace with" value=${replacement} onInput=${(e) => setReplacement(e.target.value)} />
