@@ -7,7 +7,7 @@ import { showProperties, showQuickView, showVersions, askConflict } from './ui/d
 import * as ops from './lib/ops.js';
 import { createUploader, readDrop } from './lib/upload.js';
 import { clipboard, setClipboard, onClipboard, dragging, DRAG_TYPE } from './lib/shared.js';
-import { describe, folderName, kindOf, nameProblem, parentOf, plural, sortItems, uniqueName } from './lib/util.js';
+import { describe, folderName, kindOf, nameProblem, parentOf, plainSnippet, plural, sortItems, uniqueName } from './lib/util.js';
 
 const NONE = { ids: new Set(), anchor: null, cursor: null };
 const HOME = { kind: 'folder', path: '/' };
@@ -36,7 +36,7 @@ async function searchAll(ctx, q) {
   if (!needle) return [];
   // All names come from the file list; content matches (with snippets) come from the search index.
   const [all, hits] = await Promise.all([ctx.fs.all(), ctx.api.get(`/api/search?q=${encodeURIComponent(needle)}`)]);
-  const snippets = new Map(hits.filter((h) => h.type === 'file' && h.snippet && h.snippet !== h.path).map((h) => [h.id, h.snippet]));
+  const snippets = new Map(hits.filter((h) => h.type === 'file' && h.snippet && h.snippet !== h.path).map((h) => [h.id, plainSnippet(h.snippet)]));
   const score = (f) => {
     const name = f.name.toLowerCase();
     return name.startsWith(needle) ? 4 : name.includes(needle) ? 3 : snippets.has(f.id) ? 1 : 0;
@@ -117,7 +117,13 @@ function Files({ ctx }) {
 
   // ------------------------------------------------------------ loading
   const dialogOpen = () => !!document.querySelector('.modal-back');
-  const focusView = () => { if (!dialogOpen()) viewRef.current?.focus({ preventScroll: true }); };
+  /** Takes focus back to the listing without ever pulling it out of a field or another window. */
+  const focusView = ({ fromRename = false } = {}) => {
+    const active = document.activeElement;
+    if (dialogOpen() || (active && active !== document.body && !ctx.window.el.contains(active))) return;
+    if (active?.matches('input:not([type="checkbox"]), textarea') && !(fromRename && active.classList.contains('files-rename'))) return;
+    viewRef.current?.focus({ preventScroll: true });
+  };
 
   async function load() {
     const target = S.loc;
@@ -362,7 +368,7 @@ function Files({ ctx }) {
   }
 
   async function renameDone(item, name, viaBlur) {
-    const stop = () => { setRenaming((r) => (r?.id === item.id ? null : r)); if (!viaBlur) focusView(); return true; };
+    const stop = () => { setRenaming((r) => (r?.id === item.id ? null : r)); if (!viaBlur) focusView({ fromRename: true }); return true; };
     const clean = name?.trim();
     if (name === null || clean === item.name) return stop();
     const problem = nameProblem(clean);
@@ -396,13 +402,16 @@ function Files({ ctx }) {
   const copy = (list) => list.length && setClipboard('copy', list);
 
   async function paste(folder = currentFolder()) {
-    if (!folder || !clipboard.items.length) return;
+    if (!clipboard.items.length) return;
+    if (!folder) { ctx.toast('Open a folder to paste into it.'); return; }
     const mode = clipboard.mode;
     const sources = [];
     for (const item of clipboard.items) {
       try { sources.push(await ctx.fs.statId(item.id)); } catch { ctx.toast(`“${item.name}” is no longer there.`); }
     }
     if (!sources.length) return;
+    // Cutting and pasting in the same place just ends the cut.
+    if (mode === 'cut' && sources.every((f) => parentOf(f.path) === folder)) { setClipboard(null, []); return; }
     const done = await ops.transfer(ctx, sources, folder, mode === 'cut' ? 'move' : 'copy');
     if (mode === 'cut' && done.length) setClipboard(null, []);
     if (folder === currentFolder()) S.want = done.map((d) => d.info.id);
@@ -488,7 +497,7 @@ function Files({ ctx }) {
     const done = await uploader.add(wanted.map((f) => ({ path: target(f.rel), file: f.file, overwrite: overwrite.has(topOf(f.rel)) })));
     const good = done.filter((j) => j.status === 'done');
     if (good.length) ctx.toast(`Uploaded ${good.length === 1 ? `“${good[0].result.name}”` : plural(good.length, 'file')} to ${folderName(folder)}.`);
-    if (folder === currentFolder()) S.want = good.map((j) => j.result.id);
+    if (folder === currentFolder() && !S.renaming) S.want = good.map((j) => j.result.id);
     after();
     if (done.every((j) => j.status === 'done' || j.status === 'cancelled')) {
       clearTimeout(S.uploadTimer);
@@ -695,7 +704,7 @@ function Files({ ctx }) {
   function sortBy(sortKey) {
     const dir = activeSort?.key === sortKey ? -activeSort.dir : ['modified', 'size', 'trashed'].includes(sortKey) ? -1 : 1;
     const next = { key: sortKey, dir };
-    if (S.loc.kind === 'folder' || S.loc.kind === 'starred') setSort(next);
+    if ((S.loc.kind === 'folder' || S.loc.kind === 'starred') && SORTS.some(([k]) => k === sortKey)) { setSort(next); setSortOverride(null); }
     else setSortOverride(next);
   }
   const sortEntries = () => SORTS.map(([k, label]) => ({
@@ -892,7 +901,7 @@ function Files({ ctx }) {
       { label: 'Delete forever', icon: 'x-circle', variant: 'danger', onClick: () => purge([f]) },
     ] : [
       { label: 'Open', icon: f.type === 'dir' ? 'folder-open' : 'external-link', onClick: () => open(f) },
-      f.type === 'file' && { label: 'Enlarge', icon: 'maximize-2', onClick: () => quickView(f) },
+      f.type === 'file' && ctx.openersFor(f.path).length > 0 && { label: 'Enlarge', icon: 'maximize-2', onClick: () => quickView(f) },
       { label: f.starred ? 'Unstar' : 'Star', icon: 'star', onClick: () => star([f], !f.starred) },
       { label: 'Download', icon: 'download', onClick: () => download([f]) },
       f.type === 'file' && kindOf(f) === 'archive' && { label: 'Extract', icon: 'folder-open', onClick: () => extract(f) },
@@ -944,7 +953,7 @@ function Files({ ctx }) {
       <${Crumbs} loc=${loc} onGo=${(next) => go(next)} onMenu=${placeMenu} drop=${drop} dropKey=${dropKey} max=${narrow ? 2 : 4} />
       <div class="files-search" onKeyDown=${(e) => {
         if (e.key === 'Enter') { e.preventDefault(); searchEverywhere(); }
-        else if (e.key === 'ArrowDown' && S.shown.length) { e.preventDefault(); e.stopPropagation(); selectOnly(S.shown[0]); focusView(); }
+        else if (e.key === 'ArrowDown' && S.shown.length) { e.preventDefault(); e.stopPropagation(); selectOnly(S.shown[0]); viewRef.current.focus(); }
       }}>
         <${SearchBox} inputRef=${searchRef} value=${query} onInput=${onQuery} placeholder=${loc.kind === 'search' ? 'Search all files' : 'Filter or search'} />
       </div>

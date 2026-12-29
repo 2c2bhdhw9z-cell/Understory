@@ -2,7 +2,7 @@
 import { downloadBlob } from '@os/ui';
 import { createZip, readZip } from './zip.js';
 import { MAX_FILE } from './upload.js';
-import { describe, folderName, plural, stemOf, topLevel, uniqueName } from './util.js';
+import { describe, folderName, parentOf, plural, stemOf, topLevel, uniqueName } from './util.js';
 import { askConflict } from '../ui/dialogs.js';
 
 const MAX_ARCHIVE_CONTENT = 256 * 1024 * 1024;
@@ -103,7 +103,8 @@ export async function transfer(ctx, items, folder, mode, { quiet = false } = {})
 
 export async function restore(ctx, items) {
   const done = await each(ctx, items, (item) => ctx.fs.restore(item.id));
-  if (done.length) ctx.toast(`Restored ${describe(done)}.`);
+  const folders = new Set(done.map((f) => parentOf(f.path)));
+  if (done.length) ctx.toast(`Restored ${describe(done)}${folders.size === 1 ? ` to ${folderName([...folders][0])}` : ''}.`);
   return done;
 }
 
@@ -192,7 +193,7 @@ export async function compress(ctx, items, folder, onStatus) {
     if (zip.length > MAX_FILE) throw new Error('The archive would be larger than the 64 MB file limit.');
     const name = uniqueName(archiveName(topLevel(items)), await listing(ctx, folder));
     const info = await ctx.fs.write(ctx.paths.join(folder, name), zip, { overwrite: false });
-    ctx.toast(`Created “${info.name}”.`);
+    ctx.toast(`Created “${info.name}” in ${folderName(folder)}.`);
     return info;
   } catch (e) {
     ctx.toast(e.message, { title: 'Could not compress' });

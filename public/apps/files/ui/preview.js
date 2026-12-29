@@ -111,7 +111,7 @@ export function PreviewPane({ ctx, selected, here, inTrash, actions, onClose }) 
   let body;
   if (!selected.length) {
     body = html`<div class="files-preview-head"><${Icon} name=${here.icon} size=${44} /><h3>${here.name}</h3><div class="muted small">${here.summary}</div></div>
-      ${here.folder && !inTrash && html`<${Roots} key=${here.folder.id} ctx=${ctx} item=${fileRef(here.folder)} class="files-roots" />`}
+      ${here.folder && here.folder.id !== 'root' && !inTrash && html`<${Roots} key=${here.folder.id} ctx=${ctx} item=${fileRef(here.folder)} class="files-roots" />`}
       <p class="muted small files-hint">Select something to preview it here.</p>`;
   } else if (!one) {
     const bytes = selected.reduce((n, f) => n + (f.size || 0), 0);

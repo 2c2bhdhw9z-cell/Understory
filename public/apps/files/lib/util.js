@@ -51,6 +51,9 @@ export function kindLabel(f) {
 }
 
 export const plural = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
+
+/** A content snippet without Markdown punctuation. */
+export const plainSnippet = (text) => String(text).replace(/(^|\s)#{1,6}\s|[*`|]+|(^|\s)>\s/g, ' ').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\s+/g, ' ').trim();
 export const sizeLabel = (f) => (f.type === 'dir' ? plural(f.items ?? 0, 'item') : fmt.bytes(f.size));
 export const describe = (items) => (items.length === 1 ? `“${items[0].name}”` : plural(items.length, 'item'));
 

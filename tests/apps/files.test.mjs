@@ -1,6 +1,6 @@
 /** Clicks through every feature of the Files app like a person would. */
 import { execFileSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync, rmSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { withOS, expectText, assert, until, sleep } from '../harness.mjs';
@@ -217,6 +217,48 @@ await withOS(async (os) => {
   await dropFiles(place('Music'), [['for-music.txt', 'onto the sidebar']]);
   await until(async () => (await listing('/Music')).includes('for-music.txt'), 'drop on sidebar');
 
+  step('a real drop from the computer, folders and all');
+  const pack = path.join(scratch, 'expedition');
+  mkdirSync(path.join(pack, 'photos', 'empty'), { recursive: true });
+  writeFileSync(path.join(pack, 'route.txt'), 'north, then up');
+  writeFileSync(path.join(pack, 'photos', 'note.md'), '# cairn');
+  writeFileSync(path.join(scratch, 'loose.txt'), 'on its own');
+  const cdp = await page.context().newCDPSession(page);
+  const dropReal = async (locator, files) => {
+    const b = await locator.boundingBox();
+    const at = { x: b.x + b.width / 2, y: b.y + b.height - 40, data: { items: [], files, dragOperationsMask: 1 } };
+    for (const type of ['dragEnter', 'dragOver', 'drop']) await cdp.send('Input.dispatchDragEvent', { type, ...at });
+  };
+  await dropReal(win.locator('.files-view'), [pack, path.join(scratch, 'loose.txt')]);
+  await item('expedition').waitFor();
+  await item('loose.txt').waitFor();
+  await until(async () => (await exists('/Downloads/expedition/photos/note.md')) && (await exists('/Downloads/expedition/photos/empty')), 'whole tree uploaded');
+  assert.equal(await read('/Downloads/expedition/route.txt'), 'north, then up');
+  await dropReal(item('expedition'), [path.join(scratch, 'loose.txt')]);
+  await until(async () => exists('/Downloads/expedition/loose.txt'), 'dropped onto a folder');
+
+  step('upload a whole folder from the menu');
+  await go('Projects').catch(async () => { await go('Home'); await item('Projects').dblclick(); });
+  await win.locator('.files-view').click({ button: 'right', position: { x: 300, y: 300 } });
+  const [folderChooser] = await Promise.all([page.waitForEvent('filechooser'), menu('Upload a folder').click()]);
+  await folderChooser.setFiles(pack);
+  await item('expedition').waitFor();
+  await until(async () => exists('/Projects/expedition/photos/note.md'), 'folder upload keeps the tree');
+  await go('Downloads');
+
+  step('a finishing upload never pulls focus out of the search box');
+  await page.route('**/api/fs/write?path=%2FDownloads%2Flate*', async (route) => { await sleep(1200); await route.continue().catch(() => {}); });
+  await chooseFiles(tool('Upload'), [{ name: 'late.txt', mimeType: 'text/plain', buffer: Buffer.from('slow') }]);
+  const filterBox = win.getByRole('textbox', { name: 'Filter or search' });
+  await filterBox.click();
+  await filterBox.pressSequentially('la', { delay: 60 });
+  await until(async () => exists('/Downloads/late.txt'), 'late upload');
+  await sleep(600);
+  await filterBox.pressSequentially('te', { delay: 60 });
+  assert.equal(await filterBox.inputValue(), 'late');
+  await filterBox.fill('');
+  await page.unroute('**/api/fs/write?path=%2FDownloads%2Flate*');
+
   step('a big upload shows progress and can be cancelled');
   await page.route('**/api/fs/write?path=%2FDownloads%2Fslow*', async (route) => { await sleep(1500); await route.continue().catch(() => {}); });
   await chooseFiles(tool('Upload'), [{ name: 'slow-a.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(3_000_000, 1) }, { name: 'slow-b.bin', mimeType: 'application/octet-stream', buffer: Buffer.alloc(3_000_000, 2) }]);
@@ -340,6 +382,10 @@ await withOS(async (os) => {
 
   step('copy, cut, paste, duplicate and clashes');
   await item('field-notes.txt').click();
+  await page.keyboard.press('Control+x');
+  await page.keyboard.press('Control+v'); // pasting where it was cut from just ends the cut
+  await until(async () => !(await item('field-notes.txt').getAttribute('class')).includes('cut'), 'cut ended');
+  assert.equal(await tool('Paste (Ctrl+V)').isDisabled(), true);
   await item('budget.csv').click({ modifiers: ['Control'] });
   await page.keyboard.press('Control+c');
   await expectText(win.locator('.statusbar'), '2 items copied');
