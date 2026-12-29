@@ -100,3 +100,21 @@
   .sheets-toolbar::after { content: ''; flex-basis: 100%; order: 1; }
   .sheets-toolbar .sheets-format, .sheets-toolbar .sheets-format ~ * { order: 2; }
 }
+
+/* ---------------------------------------------------------------- touch */
+.sheets-grip { position: absolute; z-index: 4; width: 34px; height: 34px; margin: -17px 0 0 -17px; touch-action: none; }
+.sheets-grip::after { content: ''; position: absolute; left: 10px; top: 10px; width: 14px; height: 14px; box-sizing: border-box; border-radius: 50%; background: var(--accent-line); border: 2px solid var(--surface); }
+html.touch .sheets-barbtns .iconbtn { width: 38px; height: 38px; }
+html.touch .sheets-suggest .btn { min-height: 36px; font-size: 13px; }
+html.touch .sheets-tab { min-height: 36px; min-width: 44px; }
+html.touch .sheets-tabs .iconbtn { width: 36px; height: 36px; }
+html.touch .sheets-chart figcaption { height: 42px; }
+html.touch .sheets-chartbtns .iconbtn { width: 36px; height: 36px; }
+html.touch .sheets-grow { width: 34px; height: 34px; }
+/* One row of tools that swipes sideways, so the grid keeps the height. */
+html.phone .sheets-toolbar { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+html.phone .sheets-toolbar > * { flex: none; }
+html.phone .sheets-toolbar::after, html.phone .sheets-toolbar .spacer { display: none; }
+html.phone .sheets-bar { padding: 4px 6px; }
+html.phone .sheets-bar .input { height: 36px; min-width: 0; }
+html.phone .sheets-bar .sheets-name { width: 64px; padding: 3px 4px; }
