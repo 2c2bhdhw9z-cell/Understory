@@ -2,7 +2,8 @@
  * The demo account's world. When "demo" registers (the "Explore with the demo account" button on the sign-in
  * screen) its empty account is filled with one linked story: a neglected wood being brought back. Nothing is
  * written for any other account. The only shared thing is a public chat room holding demo's own messages.
- * Content lives in server/demo/; every date is worked out on the day of seeding.
+ * Content lives in server/demo/; every date is worked out on the day of seeding, and again when "demo" signs
+ * in on a later day.
  */
 import fs from 'node:fs';
 import { id } from '../lib/util.js';
@@ -39,13 +40,23 @@ export function demoClock(now = new Date()) {
   };
 }
 
-export default function ({ store, vfs, db, system, hooks, publicDir }) {
-  function seed(user) {
+export default function ({ store, vfs, db, system, hooks, publicDir, auth }) {
+  /**
+   * Fills the account. Run again on a later day (`prev` is the marker written before) it re-dates the wood to
+   * today: whatever the visitor changed or deleted stays as they left it, and their own things are not touched.
+   */
+  function seed(user, prev = null) {
     const uid = user.id;
     const marker = `u/${uid}/demo.json`;
-    if (store.read(marker, null)) return;
-    store.write(marker, { seededAt: Date.now() });
+    if (!prev && store.read(marker, null)) return;
     const t = demoClock();
+    store.write(marker, { ...prev, seededAt: t.now, day: t.day(0) });
+    const stamps = { ...prev?.docs }; // "collection/id" -> updatedAt as written here
+    const fileStamps = { ...prev?.files }; // path -> modified as written here
+    /** Still as written? (Markers from before stamps existed fall back to the time of seeding.) */
+    const untouched = (now, key, written) => now !== undefined && (written ? now === written[key] : now <= prev.seededAt);
+    /** Preferences, links and the like are only set up once. */
+    const prefs = (app, value) => { if (!prev) system.setPrefs(uid, app, value); };
     const activity = [];
     const ids = {}; // file path -> node id
     const manifests = readManifests(publicDir);
@@ -67,7 +78,17 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
     /** Writes a file made `made` days ago; `drafts` are earlier contents, kept as versions. */
     function file(path, data, made, { changed = made, drafts = [] } = {}) {
       let info;
-      for (const [i, content] of [...drafts, data].entries()) info = vfs.write(uid, path, Buffer.from(content), { snapshot: i > 0 });
+      if (prev) {
+        const node = vfs.resolve(uid, path);
+        if (node) ids[path] = node.id;
+        if (!node || !untouched(node.modified, path, prev.files)) return node ? vfs.info(uid, node) : null;
+        const bytes = Buffer.from(data);
+        store.writeBin(vfs.blob(uid, node.id), bytes); // no version and no "edited" entry for a change of dates
+        node.size = bytes.length;
+        info = vfs.info(uid, node);
+      } else {
+        for (const [i, content] of [...drafts, data].entries()) info = vfs.write(uid, path, Buffer.from(content), { snapshot: i > 0 });
+      }
       const from = t.ts(-made, 10, 12);
       const to = changed === made ? from : t.ts(-changed, 16, 40);
       stamp(info.id, from, to);
@@ -79,6 +100,8 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       }
       logFile(info, from, to);
       ids[path] = info.id;
+      fileStamps[path] = to;
+      vfs.save(uid);
       return info;
     }
 
@@ -96,7 +119,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
         file('/Music/Willow-waltz.wav', audio.willowWaltz(), 2),
       ];
       file('/Music/Willow-Brook.song', F.willowSong(), 7, { changed: 2 });
-      put('playlists', [{ id: 'demo-workparty', name: 'Work party tea break', tracks: tracks.map((f) => f.id) }], 6);
+      put('playlists', [{ id: 'demo-workparty', name: 'Work party tea break', tracks: tracks.filter(Boolean).map((f) => f.id) }], 6);
     });
 
     part('documents', () => {
@@ -109,6 +132,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       file('/Documents/species.csv', F.speciesCsv(), 21);
       for (const [path, content] of Object.entries(F.projectFiles)) file(path, content, 10, { changed: path.endsWith('.js') ? 2 : 10 });
       file('/Downloads/Cwm-Nursery-invoice.txt', F.invoice(t), 2);
+      if (prev) return;
       file('/Documents/Old-fence-quote.txt', 'Fencing quote, superseded by the one from Price Fencing.\n', 30);
       vfs.trash(uid, '/Documents/Old-fence-quote.txt');
       for (const path of ['/Documents/Planting-plan.sheet', '/Pictures/Wood-map.png', '/Documents/Grant-application.page', '/Projects/sapling-planner']) {
@@ -130,9 +154,12 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       const app = manifests.find((a) => (a.collections || []).some((c) => c.name === collection));
       const titleField = app?.collections.find((c) => c.name === collection).title || 'title';
       docs.forEach(({ made, edited, ...doc }, i) => {
+        const key = `${collection}/${doc.id}`;
+        if (prev && !untouched(all[doc.id]?.updatedAt, key, prev.docs)) return;
         const createdAt = made ?? Math.min(t.ts(-ago, 9, 0) + i * 1000, t.now - 1000);
         const updatedAt = Math.max(createdAt, edited ?? createdAt);
         all[doc.id] = { ...doc, createdAt, updatedAt };
+        stamps[key] = updatedAt;
         if (!app) return;
         const ref = `doc:${collection}:${doc.id}`;
         const info = { ref, title: String(doc[titleField] || '(untitled)').slice(0, 80), app: app.id };
@@ -150,7 +177,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       const planting = docs.find((d) => d.id === 'demo-n-planting');
       planting.history = [{ at: planting.made, takenAt: t.ts(-12, 19, 0), title: planting.title, body: C.oldPlanting }];
       put('notes', docs);
-      system.setPrefs(uid, 'notes', { last: 'demo-n-home' });
+      prefs('notes', { last: 'demo-n-home' });
     });
 
     part('tasks', () => {
@@ -172,7 +199,11 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
 
     part('habits', () => put('habits', C.habits(t).map((h) => ({ ...h, id: `demo-h-${h.id}`, made: t.ts(-33, 8, 0), edited: h.days[t.day(0)] ? t.ts(0, 8, 5) : t.ts(-1, 21, 0) }))));
 
-    part('journal', () => put('journal', C.journal(t).map(({ ago, ...entry }) => ({ ...entry, made: t.ts(-ago, 20, 15) })).reverse()));
+    part('journal', () => {
+      // One entry per date: once the visitor has written or edited one, the journal keeps its dates.
+      if (prev && Object.values(db.docs(uid, 'journal')).some((d) => !untouched(d.updatedAt, `journal/${d.id}`, prev.docs))) return;
+      put('journal', C.journal(t).map(({ ago, ...entry }) => ({ ...entry, made: t.ts(-ago, 20, 15) })).reverse());
+    });
 
     part('ledger', () => {
       put('ledger_accounts', C.ACCOUNTS.map(([name, opening]) => ({ id: `acc-${name.toLowerCase()}`, name, opening })), 96);
@@ -210,7 +241,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       }
       put('flashcards', cards, 17);
       put('cardlog', log);
-      system.setPrefs(uid, 'cards', { seeded: true });
+      prefs('cards', { seeded: true });
     });
 
     part('clock', () => {
@@ -227,7 +258,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
         return d.getTime();
       };
       put('alarms', alarms.map((a) => ({ ...a, nextAt: a.enabled ? Math.min(...a.days.map((d) => nextAt(a.time, d))) : null })), 20);
-      for (const day of alarms[0].days) {
+      for (const day of prev ? [] : alarms[0].days) {
         system.setReminder(uid, `clock.alarm.demo-alarm-gauge.${day}`, { app: 'clock', title: alarms[0].label, body: 'Alarm · weekdays', at: nextAt(alarms[0].time, day), repeat: 'weekly', args: { tab: 'alarms', id: 'demo-alarm-gauge' } });
       }
       put('timers', [['demo-timer-kettle', 'Kettle for the volunteers', 4], ['demo-timer-tea', 'Tea break', 15]].map(([timerId, name, minutes]) => (
@@ -236,7 +267,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
         const at = t.ts(-ago, hour, 25);
         return { id: `demo-focus${i + 1}`, date: t.day(-ago), start: `${String(hour).padStart(2, '0')}:00`, at, minutes: 25, label, made: at };
       }));
-      system.setPrefs(uid, 'clock', { cities: C.CITIES });
+      prefs('clock', { cities: C.CITIES });
     });
 
     part('board', () => {
@@ -260,7 +291,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       ];
       if (ids['/Pictures/Wood-map.png']) elements.push(el('image', { x: 870, y: -10, w: 420, h: 280, path: '/Pictures/Wood-map.png', fileId: ids['/Pictures/Wood-map.png'], name: 'Wood-map.png' }));
       put('boards', [{ id: 'demo-board', name: 'Winter plan', elements, text: elements.map((e) => e.text).filter(Boolean).join('\n'), made: t.ts(-14, 20, 0), edited: t.ts(-1, 19, 30) }]);
-      system.setPrefs(uid, 'board', { last: 'demo-board' });
+      prefs('board', { last: 'demo-board' });
     });
 
     part('reader', () => {
@@ -275,14 +306,14 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
     });
 
     part('app settings', () => {
-      system.setPrefs(uid, 'calculator', {
+      prefs('calculator', {
         history: C.SUMS.map(([expr, result], i) => ({ expr, result, at: t.ts(-2 - i, 18, 0) })),
         functions: [{ id: 1, expr: '1.2*ln(x+1)', on: true, color: 0 }, { id: 2, expr: '0.25*x', on: true, color: 1 }],
       });
       const project = '/Projects/sapling-planner';
-      system.setPrefs(uid, 'code', { open: ['/Projects', project], tabs: [`${project}/index.html`, `${project}/planner.js`], active: `${project}/planner.js` });
-      system.setPrefs(uid, 'studio', { draft: { path: '/Music/Willow-Brook.song' } });
-      system.setPrefs(uid, 'writer', { recent: [{ id: ids['/Documents/Grant-application.page'], path: '/Documents/Grant-application.page', at: t.ts(-1, 16, 40) }] });
+      prefs('code', { open: ['/Projects', project], tabs: [`${project}/index.html`, `${project}/planner.js`], active: `${project}/planner.js` });
+      prefs('studio', { draft: { path: '/Music/Willow-Brook.song' } });
+      prefs('writer', { recent: [{ id: ids['/Documents/Grant-application.page'], path: '/Documents/Grant-application.page', at: t.ts(-1, 16, 40) }] });
     });
 
     part('sketch', () => {
@@ -299,13 +330,13 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
 
     part('games', () => {
       const solved = [[1, 3], [2, 3], [2, 2], [3, 3]];
-      system.setPrefs(uid, 'fireflies', { progress: Object.fromEntries(solved.map(([moves, stars], i) => [`c${i + 1}`, { moves, stars }])) });
-      system.setPrefs(uid, 'rootbound', { stats: { sapling: { played: 5, won: 3, lost: 2, drawn: 0, streak: 2, best: 2, margin: 7 } } });
+      prefs('fireflies', { progress: Object.fromEntries(solved.map(([moves, stars], i) => [`c${i + 1}`, { moves, stars }])) });
+      prefs('rootbound', { stats: { sapling: { played: 5, won: 3, lost: 2, drawn: 0, streak: 2, best: 2, margin: 7 } } });
     });
 
     // ------------------------------------------------------------ Roots
 
-    part('links', () => {
+    if (!prev) part('links', () => {
       const note = (k) => `doc:notes:demo-n-${k}`;
       const task = (k) => `doc:tasks:demo-t-${k}`;
       const event = (k) => `doc:events:demo-e-${k}`;
@@ -340,6 +371,11 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       const me = { id: uid, username: user.username, displayName: user.displayName, color: user.color };
       const box = store.read(`u/${uid}/mail.json`, {});
       for (const { id: mailId, ago, attach, ...letter } of C.letters(t)) {
+        const at = ago ? t.ts(-ago, 8, 45) : t.now + 2000; // today's letter sits above the standard welcome
+        if (prev) { // read, starred and filed stay as the visitor has them
+          if (box[mailId]) Object.assign(box[mailId], { createdAt: at, updatedAt: at });
+          continue;
+        }
         const attachments = [];
         if (attach && ids[attach]) {
           const { node, data } = vfs.read(uid, attach);
@@ -347,15 +383,26 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
           store.writeBin(`u/${uid}/mail-att/${attId}`, data);
           attachments.push({ id: attId, name: node.name, size: data.length, mime: node.mime });
         }
-        const at = ago ? t.ts(-ago, 8, 45) : t.now + 2000; // today's letter sits above the standard welcome
         box[mailId] = { id: mailId, folder: 'inbox', home: 'inbox', from: TEAM, to: [me], attachments, createdAt: at, updatedAt: at, ...letter };
       }
       const at = t.ts(-1, 21, 10);
-      box['demo-draft'] = { id: 'demo-draft', folder: 'drafts', home: 'drafts', from: me, to: [], ...C.draftLetter(t), attachments: [], read: true, starred: false, createdAt: at, updatedAt: at };
+      if (!prev || untouched(box['demo-draft']?.updatedAt, 'mail/demo-draft', prev.docs)) {
+        box['demo-draft'] = { id: 'demo-draft', folder: 'drafts', home: 'drafts', from: me, to: [], ...C.draftLetter(t), attachments: [], read: true, starred: false, createdAt: at, updatedAt: at };
+        stamps['mail/demo-draft'] = at;
+      }
       store.write(`u/${uid}/mail.json`, box);
     });
 
     part('chat', () => {
+      if (prev) {
+        const file = 'shared/chat/messages/demo-willow-brook.json';
+        const when = new Map(C.chatLines.map(([ago, hour, minute], i) => [`demo-msg${i + 1}`, t.ts(-ago, hour, minute)]));
+        const messages = store.read(file, null);
+        if (!messages) return;
+        for (const m of messages) if (m.seeded && m.from === uid && when.has(m.id)) m.createdAt = when.get(m.id);
+        store.write(file, messages.sort((a, b) => a.createdAt - b.createdAt));
+        return;
+      }
       // The same starting value as the chat module, so #general is never lost if this is the first read.
       const rooms = store.read('shared/chat/rooms.json', () => ({
         general: { id: 'general', type: 'room', name: 'general', topic: 'Everyone on this server', members: [], createdBy: null, createdAt: 0 },
@@ -370,18 +417,40 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       system.setPrefs(uid, 'chat', { room: rid });
     });
 
-    part('notification', () => {
+    if (!prev) part('notification', () => {
       system.notify(uid, { title: 'Willow Brook Wood is ready to explore', body: 'This demo account is full of a small woodland. Open this to start at the home note.', app: 'notes', args: { id: 'demo-n-home', collection: 'notes' } });
     });
 
     // Last, so that the history reads as weeks of work instead of one busy second.
     part('activity', () => {
-      activity.sort((a, b) => b.at - a.at);
-      store.write(`u/${uid}/activity.json`, activity.slice(0, 2000));
+      // On a refresh, what was written here before for the re-dated items goes; everything else stays.
+      const fresh = new Set(activity.map((a) => a.ref));
+      const seeded = (a) => a.seed || (!prev.docs && a.at <= prev.seededAt);
+      const kept = prev ? system.activity(uid).filter((a) => !(seeded(a) && fresh.has(a.ref))) : [];
+      const all = [...activity.map((a) => ({ ...a, seed: true })), ...kept].sort((a, b) => b.at - a.at);
+      store.write(`u/${uid}/activity.json`, all.slice(0, 2000));
     });
+
+    store.write(marker, { seededAt: t.now, day: t.day(0), docs: stamps, files: fileStamps });
   }
 
+  const isDemo = (user) => user.username.toLowerCase() === 'demo';
   hooks.register.push((user) => {
-    if (user.username.toLowerCase() === 'demo') seed(user);
+    if (isDemo(user)) seed(user);
   });
+
+  // "Explore with the demo account" signs in to the same account every time: on a later day, bring the wood up to date.
+  const login = auth.login.bind(auth);
+  auth.login = (credentials) => {
+    const user = login(credentials);
+    if (isDemo(user)) {
+      try {
+        const prev = store.read(`u/${user.id}/demo.json`, null);
+        if (prev && (prev.day || demoClock(new Date(prev.seededAt)).day(0)) < demoClock().day(0)) seed(user, prev);
+      } catch (e) {
+        console.error('Demo content: could not bring the dates up to today:', e);
+      }
+    }
+    return user;
+  };
 }
