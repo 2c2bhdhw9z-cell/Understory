@@ -6,6 +6,7 @@ import { marked } from 'marked';
 import DOMPurify from 'dompurify';
 import ICONS from '/vendor/icons.js';
 import { applyChange } from './data.js';
+import { settings } from './state.js';
 
 export const html = htm.bind(h);
 export { h, render, Fragment, useState, useEffect, useRef, useMemo, useCallback, useLayoutEffect, useReducer };
@@ -142,7 +143,9 @@ export const SaveState = ({ status }) => html`<span class="muted small">${status
 
 /** Date helpers shared by apps. */
 export const fmt = {
-  time: (t) => new Date(t).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+  time: (t) => new Date(t).toLocaleTimeString([], settings.get('clock24', true)
+    ? { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' }
+    : { hour: 'numeric', minute: '2-digit', hourCycle: 'h12' }),
   date: (t) => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short', year: 'numeric' }),
   shortDate: (t) => new Date(t).toLocaleDateString([], { day: 'numeric', month: 'short' }),
   dateTime: (t) => `${fmt.shortDate(t)}, ${fmt.time(t)}`,

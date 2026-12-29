@@ -1,0 +1,87 @@
+.settings {
+  container-type: inline-size;
+  --settings-text: #8cc474; --settings-images: #6cbfdc; --settings-audio: #edae49; --settings-video: #e07a9d; --settings-other: #ab9ae8;
+}
+:root[data-theme='light'] .settings { --settings-text: #4f8f45; --settings-images: #2b85a6; --settings-audio: #b07710; --settings-video: #b34b70; --settings-other: #7561bb; }
+
+.settings-body { display: flex; flex: 1; min-height: 0; }
+.settings-nav { width: 184px; padding: 10px 8px; }
+.settings-nav .side-item { padding: 8px 10px; }
+.settings-page { max-width: 660px; margin: 0 auto; padding: 20px 24px 32px; }
+.settings-page > h2 { margin-bottom: 16px; }
+
+.settings-group { display: flex; flex-direction: column; gap: 10px; margin: 0 0 26px; }
+.settings-group > h3 { margin: 0; font-size: 15px; }
+.settings-group > p { margin: 0; }
+.settings-group.boxed { gap: 6px; }
+.settings-group.boxed > h3 { margin-bottom: 4px; }
+.settings-group.danger { border: 1px solid color-mix(in srgb, var(--danger) 55%, transparent); border-radius: var(--radius); padding: 14px; }
+.settings-error { color: var(--danger); font-size: 13px; }
+.settings-error:empty { display: none; }
+
+.settings-row { display: flex; align-items: center; gap: 14px; padding: 10px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.settings-row.switch { display: flex; }
+.settings-row .grow { display: flex; flex-direction: column; }
+.settings-row-title { font-weight: 600; }
+
+.settings-choices { display: flex; flex-wrap: wrap; gap: 10px; }
+.settings-choice { display: flex; flex-direction: column; border: 0; background: transparent; color: var(--text); font: 13px var(--font-ui); cursor: pointer; padding: 0; }
+.settings-choices.tiles .settings-choice { width: 164px; align-items: flex-start; gap: 3px; padding: 6px 6px 8px; border: 2px solid var(--border); border-radius: var(--radius); background: var(--surface-2); }
+.settings-choices.tiles.four .settings-choice { width: 128px; }
+.settings-choices.tiles .settings-choice:hover { background: var(--surface-3); }
+.settings-choices.tiles .settings-choice.active { border-color: var(--accent); }
+.settings-choice-name { font-weight: 600; padding: 2px 2px 0; }
+.settings-choices.tiles .settings-choice .muted { padding: 0 2px; }
+.settings-preview { display: block; width: 100%; border-radius: 6px; }
+.settings-choices.swatches .settings-choice { width: 52px; align-items: center; gap: 6px; }
+.settings-swatch, .settings-dot { display: flex; align-items: center; justify-content: center; border-radius: 50%; box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.18); }
+.settings-swatch { width: 34px; height: 34px; }
+.settings-dot { width: 28px; height: 28px; color: #10200f; }
+.settings-choice.active .settings-swatch, .settings-choice.active .settings-dot { outline: 2px solid var(--text); outline-offset: 2px; }
+.settings-choices.dots { padding: 2px; }
+.settings-label { font-size: 13px; }
+
+.settings-profile { display: flex; align-items: flex-start; gap: 18px; }
+.settings-profile .avatar.big { margin-top: 2px; }
+.settings-profile label, .settings-form label, .settings-dialog label { gap: 4px; }
+.settings-form { max-width: 340px; }
+
+.settings-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.settings-list:empty { display: none; }
+.settings-item { display: flex; align-items: center; gap: 12px; padding: 10px 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }
+.settings-item .grow .row { gap: 6px; }
+.settings-chip-on { border-color: var(--accent); color: var(--text); }
+.settings-dialog h3, .settings-dialog p { margin: 0; }
+
+.settings-usage { display: flex; align-items: center; gap: 24px; flex-wrap: wrap; }
+.settings-donut { width: 150px; height: 150px; flex: none; }
+.settings-donut-total { font: 600 15px var(--font-display); fill: var(--text); }
+.settings-donut-files { font: 10px var(--font-ui); fill: var(--muted); }
+.settings-legend { list-style: none; margin: 0; padding: 0; flex: 1; min-width: 220px; display: flex; flex-direction: column; gap: 7px; }
+.settings-legend li { display: flex; align-items: center; gap: 10px; }
+.settings-key { width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.settings-percent { width: 40px; text-align: right; }
+.settings-kind-Text { stroke: var(--settings-text); background: var(--settings-text); }
+.settings-kind-Images { stroke: var(--settings-images); background: var(--settings-images); }
+.settings-kind-Audio { stroke: var(--settings-audio); background: var(--settings-audio); }
+.settings-kind-Video { stroke: var(--settings-video); background: var(--settings-video); }
+.settings-kind-Other { stroke: var(--settings-other); background: var(--settings-other); }
+table.grid .settings-number { text-align: right; white-space: nowrap; }
+
+.settings-import ul { margin: 0; padding-left: 18px; }
+.settings-import fieldset { display: flex; flex-direction: column; gap: 6px; margin: 0; padding: 8px 12px; border: 1px solid var(--border); border-radius: var(--radius-s); }
+.settings-import input[type='radio'], .settings-import input[type='checkbox'] { accent-color: var(--accent); margin: 0 6px 0 0; vertical-align: -2px; }
+
+.settings-about { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.settings-about-name { font: 700 22px var(--font-display); }
+table.grid .settings-keys { text-align: right; white-space: nowrap; }
+.settings-keys kbd { display: inline-block; min-width: 26px; margin-left: 4px; padding: 1px 7px; text-align: center; font: 11px var(--font-mono); background: var(--surface-2); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: 5px; }
+
+@container (max-width: 600px) {
+  .settings-body { flex-direction: column; }
+  .settings-nav { flex-direction: row; flex-wrap: wrap; flex: none; width: auto; padding: 6px; border-right: 0; border-bottom: 1px solid var(--border); }
+  .settings-nav .side-item { width: auto; padding: 5px 8px; }
+  .settings-page { padding: 14px 14px 24px; }
+  .settings-profile { flex-direction: column; align-items: stretch; }
+  .settings-profile .avatar.big { align-self: center; }
+}
