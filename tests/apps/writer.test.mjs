@@ -191,5 +191,94 @@ await withOS(async (os) => {
   await page.locator('.modal').getByRole('button', { name: 'Letter.page' }).click();
   await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
   await expectText(body, 'Yours sincerely');
+
+  // ---- import .md and .html from this computer, .txt from Files
+  const menu = async (item) => { await btn('More: export, import, save as').click(); await page.getByRole('menuitem', { name: item }).click(); };
+  const importLocal = async (name, text) => {
+    const pick = page.waitForEvent('filechooser');
+    await menu('Import from this computer…');
+    await (await pick).setFiles({ name, mimeType: 'text/plain', buffer: Buffer.from(text) });
+    await until(async () => (await win.getByLabel('Document name').inputValue()) === name.replace(/\.\w+$/, ''), 'imported ' + name);
+  };
+  await importLocal('Trail.md', '# Trail\n\nA **long** walk\nover two lines.\n\n- [x] boots\n- [ ] map\n\n| Hill | Height |\n|---|---|\n| Tor | 300 |\n\n```\ngo north\n```\n');
+  await saved('/Documents/Trail.page', /<h1>Trail<\/h1><p>A <strong>long<\/strong> walk over two lines\.<\/p><ul class="checklist"><li data-checked="true">boots<\/li><li data-checked="false">map<\/li><\/ul><table>.*<td>300<\/td>.*<pre><code>go north/s, 'markdown imported');
+  await os.shot('writer-import');
+  await importLocal('Page.html', '<html><head><title>x</title><style>p{}</style></head><body>\n  <h2>Kept</h2>\n  <p onclick="alert(1)" style="position:fixed; color: red">Plain <script>window.bad=1</script>\n     text</p>\n  <img src=x onerror="window.bad=2">\n  <a href="javascript:window.bad=3">no</a>\n</body></html>');
+  await saved('/Documents/Page.page', /<h2>Kept<\/h2><p style="color: red;?">Plain text<\/p><p>no<\/p>/, 'html imported');
+  const clean = String(await read('/Documents/Page.page'));
+  assert.ok(!/script|onclick|onerror|javascript:|position|<title|<style/i.test(clean), 'import is sanitised: ' + clean);
+  await os.api('GET', '/api/health');
+  await page.evaluate(async () => { const { fs } = await import('/core/data.js'); await fs.write('/Documents/list.txt', 'First part\nsecond line\n\nNew paragraph'); await fs.write('/Documents/Evil.page', '<article class="w-doc"><p>safe</p><img src="x" onerror="window.bad=4"><script>window.bad=5</script><div class="modal-back" style="position:fixed;inset:0">cover</div></article>'); });
+  await menu('Import from Files…');
+  await page.locator('.modal').getByRole('button', { name: 'list.txt' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
+  await saved('/Documents/list.page', /<p>First part<br>second line<\/p><p>New paragraph<\/p>/, 'text imported from Files');
+  await os.open('writer', { path: '/Documents/Evil.page' });
+  await expectText(body, 'safe');
+  assert.equal(await page.evaluate(() => window.bad), undefined, 'nothing in a document can run');
+  assert.equal(await body.locator('[class], script, img').count(), 0, 'no foreign classes or scripts survive');
+
+  // ---- export: downloads and a copy in Files
+  await os.open('writer', { path: '/Documents/Trail.page' });
+  await expectText(body, 'go north');
+  const download = async (item) => { const got = page.waitForEvent('download'); await menu(item); const d = await got; return { name: d.suggestedFilename(), text: (await import('node:fs')).readFileSync(await d.path(), 'utf8') }; };
+  const md = await download('Download as Markdown');
+  assert.equal(md.name, 'Trail.md');
+  assert.match(md.text, /^# Trail\n\nA \*\*long\*\* walk over two lines\.\n\n- \[x\] boots\n- \[ \] map\n\n\| Hill \| Height \|\n\| --- \| --- \|\n\| Tor \| 300 \|\n\n```\ngo north\n```\n$/);
+  const txt = await download('Download as plain text');
+  assert.match(txt.text, /Trail\n\nA long walk over two lines\.\n\n\[x\] boots\n\[ \] map\n\nHill\tHeight\nTor\t300/);
+  const htm = await download('Download as HTML');
+  assert.match(htm.text, /^<!doctype html>[\s\S]*<title>Trail<\/title>[\s\S]*<h1>Trail<\/h1>/);
+  await menu('Save a copy to Files…');
+  await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+  await saved('/Documents/Trail.md', /# Trail/, 'markdown copy in Files');
+
+  // ---- print: only the sheet is printed
+  await page.evaluate(() => { window.print = () => { window.printed = document.querySelector('.writer-print-root')?.innerText; }; });
+  await btn('Print (Ctrl+P)').click();
+  assert.match(await page.evaluate(() => window.printed || ''), /Trail[\s\S]*go north/);
+  await page.emulateMedia({ media: 'print' });
+  await os.shot('writer-print');
+  assert.equal(await page.locator('.dock').isVisible(), false, 'desktop hidden in print');
+  await page.emulateMedia({ media: 'screen' });
+  await page.evaluate(() => dispatchEvent(new Event('afterprint')));
+  assert.equal(await page.locator('.writer-print-root').count(), 0);
+
+  // ---- version history: preview and restore
+  await body.locator('h1').click(); await press('End'); await type(' changed');
+  await saved('/Documents/Trail.page', /Trail changed/);
+  await btn('Version history').click();
+  const history = win.getByRole('complementary', { name: 'Version history' });
+  await history.locator('.writer-version').first().click();
+  const old = win.getByLabel('Version preview');
+  await expectText(old, 'go north');
+  assert.ok(!(await old.innerText()).includes('changed'), 'the preview shows the old text');
+  await os.shot('writer-versions');
+  await btn('Restore this version').click();
+  await saved('/Documents/Trail.page', /<h1>Trail<\/h1>/, 'restored');
+  await until(async () => (await history.locator('.writer-version').count()) >= 2, 'the replaced text became a version');
+  await history.getByRole('button', { name: 'Keep this version' }).click();
+  await until(async () => (await history.locator('.writer-version').count()) >= 3, 'kept on demand');
+  await history.getByRole('button', { name: 'Close history' }).click();
+
+  // ---- focus mode, reload, and changes made elsewhere
+  await btn('Focus mode (Ctrl+Shift+F)').click();
+  await btn('Exit focus (Esc)', true).waitFor();
+  assert.equal(await win.locator('.writer-format').isVisible(), false);
+  await type(' focused');
+  await os.shot('writer-focus');
+  await press('Escape');
+  await win.locator('.writer-format').waitFor();
+  await body.locator('h1').click(); await press('End'); await type(' just before reload');
+  await sleep(150);
+  await page.reload();
+  await page.locator('.dock').waitFor();
+  await expectText(body, 'just before reload');
+  await os.api('POST', '/api/fs/move', { from: '/Documents/Trail.page', to: '/Documents/Ridge.page' });
+  await until(async () => (await win.getByLabel('Document name').inputValue()) === 'Ridge', 'follows a rename made in Files');
+  await os.api('POST', '/api/fs/trash', { path: '/Documents/Ridge.page' });
+  await expectText(win.getByRole('alert'), 'moved to the Trash');
+  await btn('Restore it').click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=%2FDocuments%2FRidge.page')).status === 200, 'restored from Trash');
 });
 console.log('writer ok');

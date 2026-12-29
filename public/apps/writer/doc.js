@@ -42,7 +42,7 @@ export function sanitize(html) {
     if (el.tagName === 'A') {
       const href = safeUrl(el.getAttribute('href'));
       if (href) el.setAttribute('href', href);
-      else el.removeAttribute('href');
+      else el.replaceWith(...el.childNodes);
     }
     if (el.tagName === 'IMG' && !safeSrc(el.getAttribute('src'))) el.replaceWith(el.getAttribute('alt') || '');
   }
@@ -270,6 +270,7 @@ export function importHtml(name, text) {
 }
 
 function collapse(root) {
+  root.normalize();
   const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT);
   const texts = [];
   while (walker.nextNode()) texts.push(walker.currentNode);

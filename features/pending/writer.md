@@ -1,0 +1,24 @@
+## Writer
+
+- Page view and autosave: open Writer, click “Blank” and type; the text sits on a paper sheet and the bar says “Saved” shortly after.
+- Bold, italic, underline, strikethrough: select text and press the B, I, U or S button (Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X).
+- Headings: choose “Heading 1” to “Heading 3” in the style box, or type # and a space at the start of a line.
+- Bulleted and numbered lists: press the list buttons or type “- ” or “1. ”; Tab and Shift+Tab change the level.
+- Checklists: press the checklist button, type items with Enter, then click a box to tick it.
+- Quote and code block: press the quote or code button; Enter on an empty last line leaves a code block.
+- Alignment: press the left, centre, right or justify button.
+- Text colour and highlight: select words, press the “A” or paint bucket button and pick a colour.
+- Fonts and sizes: select words and choose from the Font and Font size boxes.
+- Links: select words, press Ctrl+K or the link button, enter an address and press “Save link”; click a link to Open, Edit or Remove it.
+- Horizontal rule: press the line button at the end of the formatting bar.
+- Undo and redo: press the arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
+- Tables: press the table button, set rows and columns, press “Insert”; Tab moves between cells and adds a row at the end.
+- Table editing: with the caret in a table, use the bar at the bottom (or right-click) to add or delete rows, columns or the table.
+- Pictures: press the picture button, then “Upload from this computer…” or “Picture from Files…”; the picture is embedded in the document.
+- Picture size and placing: click a picture and choose 25%, 50%, 75% or Full, an alignment, or “Remove picture”.
+- Find and replace: press Ctrl+F, type, step through matches, use “Match case”, “Replace” or “Replace all”.
+- Outline: press the panel button in the top bar and click a heading to jump to it.
+- Word and character count with a goal: read the bottom bar; press “Set word goal” and watch the progress bar.
+- Templates: on the start screen or with the new-document button choose Letter, Report, CV, Minutes or Story.
+- Rename and Save as: edit the name at the top and press Enter, or use the “…” menu and “Save as…”.
+- Open and recent documents: press the home button to see recent documents and click one, or press “Open…”.

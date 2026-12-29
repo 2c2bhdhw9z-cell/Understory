@@ -20,6 +20,7 @@
   caret-color: #161c18; cursor: text; user-select: text;
 }
 .writer-page ::selection { background: #b9d8a6; }
+.writer-page h1, .writer-page h2, .writer-page h3, .writer-page h4 { font-family: inherit; }
 .writer-page h1 { font-size: 2em; margin: .1em 0 .5em; line-height: 1.2; }
 .writer-page h2 { font-size: 1.45em; margin: 1em 0 .4em; line-height: 1.25; }
 .writer-page h3 { font-size: 1.18em; margin: .9em 0 .3em; }
