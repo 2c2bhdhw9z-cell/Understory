@@ -188,7 +188,9 @@ function Mycelium({ ctx }) {
   const select = (ref, center) => {
     if (picking && ref && ref !== picking) { grow(picking, ref); setPicking(null); return; }
     setSelected(ref);
-    if (ref && center) setTimeout(() => web.current.center(ref, root.current.clientWidth >= 720 ? 300 : 0), 30);
+    const wide = root.current.clientWidth >= 720;
+    // In a narrow window the card covers the lower part, so the node moves up above it.
+    if (ref && (center || !wide)) setTimeout(() => web.current.center(ref, 0, wide ? 0 : host.current.clientHeight * 0.62), 80);
   };
   const link = async (a, b) => {
     try {
@@ -292,17 +294,16 @@ function Mycelium({ ctx }) {
         ${needle && html`<div class="mycelium-results" role="listbox" aria-label="Search results">
           ${results.map((r) => html`<button type="button" role="option" class="list-item" key=${r.ref} onClick=${() => {
             setQuery('');
-            if (!linked.has(r.ref)) setUnlinked(true);
             if (hidden.includes(r.label)) setHidden(hidden.filter((x) => x !== r.label));
-            select(r.ref); setTimeout(() => web.current.center(r.ref, narrow ? 0 : 300), 120);
+            select(r.ref, true);
           }}><${Dot} label=${r.label} /><span class="grow ellipsis">${r.title}</span><span class="chip">${r.label}</span></button>`)}
           ${!results.length && html`<div class="muted small pad">Nothing is called that.</div>`}
         </div>`}
       </div>
-      <${Button} icon="link" small onClick=${linkTwo}>Link two items<//>
-      <${Button} icon="sprout" small onClick=${growDialog}>Grow a path<//>
-      <${Button} icon=${replay === null ? 'play' : 'square'} small disabled=${!links.length} title="Watch the web grow in the order you linked things" onClick=${() => { setSelected(null); setPath(null); setReplay(replay === null ? 0 : null); }}>${replay === null ? 'Replay growth' : 'Stop'}<//>
-      <${Switch} checked=${unlinked} onChange=${setUnlinked} label="Unlinked recent items" />
+      <${Button} icon="link" small onClick=${linkTwo}>${narrow ? 'Link' : 'Link two items'}<//>
+      <${Button} icon="sprout" small onClick=${growDialog}>${narrow ? 'Path' : 'Grow a path'}<//>
+      <${Button} icon=${replay === null ? 'play' : 'square'} small disabled=${!links.length} title="Watch the web grow in the order you linked things" onClick=${() => { setSelected(null); setPath(null); setReplay(replay === null ? 0 : null); }}>${replay !== null ? 'Stop' : narrow ? 'Replay' : 'Replay growth'}<//>
+      <${Switch} checked=${unlinked} onChange=${setUnlinked} label=${narrow ? 'Unlinked' : 'Unlinked recent items'} />
     </div>
     ${types.length > 0 && html`<div class="mycelium-types" role="group" aria-label="Filter by type">
       ${types.map(([label, count]) => html`<button type="button" key=${label} class=${cls('mycelium-type', hidden.includes(label) && 'off')} aria-pressed=${!hidden.includes(label)}

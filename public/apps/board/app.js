@@ -198,7 +198,7 @@ function Board({ ctx }) {
       s.els = s.els.filter((e) => e.id !== el.id);
       s.sel.delete(el.id);
       if (ed.before) commit(ed.before); else { s.past.pop(); save(); }
-    } else if (ed.before && el && el.text !== ed.original) commit(ed.before);
+    } else if (ed.before && el && (el.text !== ed.original || ed.restyled)) commit(ed.before);
     if (refocus === true) stage.current?.focus({ preventScroll: true });
     redraw();
   }
@@ -222,8 +222,8 @@ function Board({ ctx }) {
     change(front ? [...outside, ...inside] : [...inside, ...outside]);
   };
   const restyle = (patch) => {
-    if (!s.sel.size || s.editing) return redraw();
-    change(s.els.map((e) => {
+    if (!s.sel.size) return redraw();
+    const next = s.els.map((e) => {
       if (!s.sel.has(e.id)) return e;
       if (patch.paper !== undefined) return e.type === 'note' ? { ...e, color: patch.paper } : e;
       if (patch.color !== undefined) return e.type === 'note' || e.type === 'image' || e.type === 'card' ? e : { ...e, color: patch.color };
@@ -231,7 +231,9 @@ function Board({ ctx }) {
       if (e.type === 'text') return fitElement({ ...e, size: TEXT_SIZES[patch.size] });
       if (e.type === 'note' || e.type === 'image' || e.type === 'card') return e;
       return { ...e, sw: (e.type === 'hl' ? HL_WIDTHS : WIDTHS)[patch.size] };
-    }));
+    });
+    if (!s.editing) return change(next);
+    s.els = next; s.editing.restyled = true; save(); redraw();
   };
   const paste = (at) => {
     if (!clipboard) return;
@@ -490,6 +492,8 @@ function Board({ ctx }) {
       const el = { id: uid(), type: 'note', x: p.x - 90, y: p.y - 30, w: 180, h: 150, text: '', color: s.paper };
       add([el]); startEdit(el.id, false);
     } else if (tool === 'text') {
+      const under = pick(s.els, p, 4 / s.view.z, mapById(s.els));
+      if (under?.type === 'text' || under?.type === 'note') { s.tool = 'select'; return startEdit(under.id); }
       const size = TEXT_SIZES[s.size];
       const el = fitElement({ id: uid(), type: 'text', x: p.x, y: p.y - size * 0.65, w: 0, h: 0, text: '', size, color: s.color });
       add([el]); startEdit(el.id, false);
@@ -681,6 +685,7 @@ function Board({ ctx }) {
     else if (mod && k === 'y') redo();
     else if (mod && k === 'a') { s.sel = new Set(s.els.map((x) => x.id)); s.tool = 'select'; redraw(); }
     else if (mod && k === 'd') duplicate();
+    else if (mod && k === 's') saver.flush().then(() => ctx.toast('Boards save by themselves. All changes are saved.'));
     else if (mod && (k === '=' || k === '+')) zoomAt(s.view.z * 1.2);
     else if (mod && k === '-') zoomAt(s.view.z / 1.2);
     else if (mod && k === '0') zoomAt(1);
@@ -728,6 +733,8 @@ function Board({ ctx }) {
     el.addEventListener('keydown', kd);
     el.addEventListener('keyup', ku);
     for (const t of ['copy', 'cut', 'paste']) document.addEventListener(t, cb);
+    const letGo = () => { s.space = false; };
+    addEventListener('blur', letGo);
     const theme = new MutationObserver(redraw);
     theme.observe(document.documentElement, { attributes: true });
     const size = new ResizeObserver(([entry]) => { setNarrow(entry.contentRect.width < 760); redraw(); });
@@ -764,6 +771,7 @@ function Board({ ctx }) {
       el.removeEventListener('keydown', kd);
       el.removeEventListener('keyup', ku);
       for (const t of ['copy', 'cut', 'paste']) document.removeEventListener(t, cb);
+      removeEventListener('blur', letGo);
       theme.disconnect(); size.disconnect(); offArgs(); offDb?.(); offFs?.();
     };
   }, []);
@@ -838,7 +846,7 @@ function Board({ ctx }) {
         ${s.editing && byId.get(s.editing.id) && html`<${Editor} key=${s.editing.id} el=${byId.get(s.editing.id)} byId=${byId} view=${view} ink=${theme.ink} onInput=${typed} onDone=${(refocus) => finishEdit(refocus === true)} />`}
       </div>
 
-      <div class="board-top">
+      <div class="board-top" onMouseDown=${(e) => e.preventDefault()}>
         <div class="board-bar" role="toolbar" aria-label="Board tools">
           <${IconButton} icon="panel-left" title="Show or hide the board list" active=${listOpen} onClick=${toggleList} />
           <span class="board-sep"></span>
@@ -864,12 +872,12 @@ function Board({ ctx }) {
         </div>`}
       </div>
 
-      ${s.id && !s.els.length && !s.drag && html`<div class="board-hint">
+      ${s.id && !s.els.length && !s.drag && s.tool === 'select' && html`<div class="board-hint">
         <p>Draw with the tools above, or double-click anywhere to write.</p>
         <div class="row wrap">${TEMPLATES.map((t) => html`<button type="button" class="btn" key=${t.id} onClick=${() => useTemplate(t)}>${t.name}</button>`)}</div>
       </div>`}
 
-      <div class="board-bottom">
+      <div class="board-bottom" onMouseDown=${(e) => e.preventDefault()}>
         <div class="board-pill">
           <button type="button" class="btn btn-small btn-ghost board-name ellipsis" title="Rename this board" onClick=${() => { const b = s.boards?.find((x) => x.id === s.id); if (b) rename({ ...b, name: s.name }); }}>${s.name || 'Loading…'}</button>
           <${SaveState} status=${saver.status} />

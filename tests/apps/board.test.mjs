@@ -304,3 +304,27 @@ await withOS(async (os) => {
   await os.page.locator('.window[data-app="notes"]').waitFor();
 });
 console.log('board cards ok');
+
+// choosing a colour before or while typing keeps the text box; the text tool edits existing writing
+await withOS(async (os) => {
+  await os.register('eve');
+  const win = await os.open('board');
+  await win.locator('.board-hint').waitFor();
+  const bb = await win.locator('.board-stage').boundingBox();
+  const els = async () => (await os.api('GET', '/api/db/boards')).data[0].elements;
+  await win.getByRole('button', { name: 'Text', exact: true }).click();
+  await os.page.mouse.click(bb.x + 200, bb.y + 250);
+  await win.getByRole('button', { name: 'Colour Lake' }).click();
+  await win.getByRole('button', { name: 'Size L' }).click();
+  await os.page.keyboard.type('Blue heading', { delay: 40 });
+  await os.page.keyboard.press('Escape');
+  await until(async () => (await els()).some((e) => e.text === 'Blue heading' && e.color === 'lake' && e.size === 40), 'colour kept the box');
+  await win.getByRole('button', { name: 'Text', exact: true }).click();
+  await os.page.mouse.click(bb.x + 230, bb.y + 250);
+  await os.page.keyboard.type(' again', { delay: 40 });
+  await os.page.keyboard.press('Escape');
+  await until(async () => { const l = await els(); return l.length === 1 && l[0].text === 'Blue heading again'; }, 'edited, not duplicated');
+  await os.page.keyboard.press('Control+z');
+  await until(async () => (await els())[0].text === 'Blue heading', 'undo restores the words');
+});
+console.log('board typing ok');

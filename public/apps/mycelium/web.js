@@ -353,12 +353,12 @@ export function createWeb(canvas, host, on) {
       if (next.path?.join() !== path?.refs.join()) path = next.path ? { refs: next.path, at: performance.now() } : null;
     },
     /** Glides the view to one node (or the whole web). */
-    center(ref, inset = 0) {
+    center(ref, inset = 0, below = 0) {
       const n = nodes.get(ref);
       if (!n) return;
       userMoved = true;
       const z = Math.max(view.z, 1);
-      glide = { z, x: (width - inset) / 2 - n.x * z, y: height / 2 - n.y * z };
+      glide = { z, x: (width - inset) / 2 - n.x * z, y: (height - below) / 2 - n.y * z };
     },
     fit: () => { userMoved = false; fit(); },
     zoomBy,

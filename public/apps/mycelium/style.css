@@ -35,3 +35,5 @@
 .mycelium-thumb { max-width: 100%; max-height: 160px; object-fit: contain; border-radius: var(--radius-s); background: var(--surface-2); }
 .mycelium-conn { display: flex; align-items: center; gap: 4px; }
 .mycelium-conn .list-item { display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; }
+.mycelium-narrow .mycelium-find { flex-basis: 120px; }
+.mycelium-narrow .mycelium-head { gap: 6px; }
