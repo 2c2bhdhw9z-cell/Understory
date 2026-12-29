@@ -84,6 +84,16 @@ const check = (v) => {
   return v;
 };
 
+/** a + b. When decimals nearly cancel, only the digits the operands can vouch for are kept: 0.1+0.2−0.3 is 0. */
+const add = (a, b) => {
+  const sum = a + b;
+  if (Number.isInteger(a) && Number.isInteger(b)) return check(sum);
+  const noise = Math.max(Math.abs(a), Math.abs(b)) * Number.EPSILON;
+  if (Math.abs(sum) <= 2 * noise) return 0;
+  const digits = Math.floor(Math.log10(Math.abs(sum) / noise));
+  return check(digits < 15 ? Number(sum.toPrecision(Math.max(2, digits))) : sum);
+};
+
 /** Parses once; the returned function evaluates with {deg, ans, x}. */
 export function compile(source) {
   const tokens = tokenize(source);
@@ -102,8 +112,8 @@ export function compile(source) {
       const right = term();
       const l = left;
       // "200 + 10%" means ten per cent of 200, as on a pocket calculator.
-      if (right.percent) left = (env) => { const a = l(env); const d = a * right(env); return check(op === '+' ? a + d : a - d); };
-      else left = op === '+' ? (env) => check(l(env) + right(env)) : (env) => check(l(env) - right(env));
+      if (right.percent) left = (env) => { const a = l(env); const d = a * right(env); return add(a, op === '+' ? d : -d); };
+      else left = op === '+' ? (env) => add(l(env), right(env)) : (env) => add(l(env), -right(env));
     }
     depth--;
     return left;
