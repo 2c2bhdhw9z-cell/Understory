@@ -204,11 +204,19 @@ function TextEditor({ ctx, file }) {
   const [text, setText] = useState(null);
   const fresh = useRef(true);
   const ref = useRef();
+  // Renames and moves are followed as they happen: a save made while the page is
+  // unloading gets only one request out, so it cannot look the path up first.
+  const path = useRef(file.path);
+  useEffect(() => ctx.fs.subscribe(async () => {
+    try { path.current = (await ctx.fs.statId(file.id)).path; }
+    catch (e) { if (e.status === 404) path.current = null; }
+  }), []);
   const saver = useAutosave(ctx, async (value) => {
-    const now = await ctx.fs.statId(file.id);
-    // The first save of a session keeps the old content as a version.
-    await ctx.fs.write(now.path, value, { snapshot: fresh.current });
+    if (!path.current) throw new Error('This file is in the Trash now.');
+    const snapshot = fresh.current; // the first save of a session keeps the old content as a version
     fresh.current = false;
+    try { await ctx.fs.write(path.current, value, { snapshot }); }
+    catch (e) { fresh.current = snapshot; throw e; }
   }, 700);
   useEffect(() => { ctx.fs.readText(file.path).then(setText).catch((e) => ctx.toast(e.message)); }, []);
   useEffect(() => { if (text !== null) ref.current?.focus(); }, [text === null]);
