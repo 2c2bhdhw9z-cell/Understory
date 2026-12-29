@@ -102,6 +102,10 @@ await withOS(async (os) => {
   await expectText(win.locator('.rings-stats'), 'Birthdays today');
   await expectText(win.locator('.rings-stats'), 'Linnea Holm');
   await expectText(win.locator('.rings-stats'), 'This week:');
+  await expectText(win.locator('.rings-rhythm'), 'Busiest on ');
+  await win.locator('.rings-side').evaluate((e) => { e.scrollTop = 300; });
+  await os.shot('rings-rhythm');
+  await win.locator('.rings-side').evaluate((e) => { e.scrollTop = 0; });
   await expectText(win.locator('.rings-stats'), 'One week ago');
   await win.getByRole('tab', { name: 'Week' }).click();
   await sleep(200);

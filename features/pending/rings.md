@@ -7,6 +7,7 @@
 - Week, month, quarter: click Week, Month or Quarter above the trunk.
 - Streaks and totals: the right column shows today, the last 7 days, your day streak, the longest streak, the busiest day and a bar per day (per week for Quarter).
 - On this day: under "On this day" the right column lists birthdays in Contacts today and what happened, or was dated, a week, months or years ago today.
+- Your rhythm: the right column names your busiest weekday and hour, with a bar per weekday and a strip for the 24 hours.
 - This week against last: the right column says how many items the last 7 days hold and how many more or fewer than the 7 before.
 - Highlight one app: click an app under "Apps in this range" to fade the others on the trunk; click it again to show all.
 - Watch the tree grow: click "Replay growth" under the trunk and the rings appear day by day; "Stop" ends it.

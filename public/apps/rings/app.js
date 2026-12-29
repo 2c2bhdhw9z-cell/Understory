@@ -43,7 +43,7 @@ function Trunk({ days, seed, theme, only, selected, onSelect, onMenu }) {
     const box = stage.current.getBoundingClientRect();
     const x = e.clientX - box.left;
     const y = e.clientY - box.top;
-    setHover({ i, x: x > box.width / 2 ? Math.max(4, x - 244) : x + 16, y: Math.max(4, Math.min(y + 16, box.height - 190)) });
+    setHover({ i, x: Math.max(4, Math.min(x > box.width / 2 ? x - 244 : x + 16, box.width - 232)), y: Math.max(4, Math.min(y + 16, box.height - 190)) });
   };
   const key = (e) => {
     const step = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key];
@@ -110,6 +110,29 @@ function Bars({ days, onDay }) {
       <span style=${`height:${b.value ? Math.max(8, (b.value / max) * 100) : 2}%`}></span></button>`)}</div></div>`;
 }
 
+/** Which weekdays and hours things usually happen, over everything on record. */
+function Rhythm({ data }) {
+  const week = Array(7).fill(0); // Monday first
+  const hours = Array(24).fill(0);
+  for (const [day, items] of data.days) {
+    week[(parseDay(day).getDay() + 6) % 7] += items.length;
+    // Habit check-offs carry a date but no time of day.
+    for (const it of items) if (it.action !== 'checked off') hours[new Date(it.at).getHours()]++;
+  }
+  const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
+  const topDay = week.indexOf(Math.max(...week));
+  const topHour = hours.indexOf(Math.max(...hours));
+  const hourName = (h) => fmt.time(new Date(2000, 0, 1, h).getTime());
+  return html`<div class="rings-rhythm"><div class="side-title">Your rhythm</div>
+    <div class="muted small">Busiest on ${names[topDay]}s${hours[topHour] ? `, around ${hourName(topHour)}` : ''}.</div>
+    <div class="rings-week">${week.map((v, i) => html`<div key=${i} title=${`${names[i]}s: ${count(v, 'item')}`}>
+      <span class="bar"><span style=${`height:${v ? Math.max(8, (v / week[topDay]) * 100) : 2}%`}></span></span><span class="muted">${names[i].slice(0, 2)}</span></div>`)}</div>
+    <div class="rings-hours" aria-label="Activity by hour of the day">${hours.map((v, h) => html`<span key=${h} title=${`${hourName(h)}: ${count(v, 'item')}`}
+      style=${v ? `background:color-mix(in srgb, var(--accent-line) ${Math.round(25 + (75 * v) / hours[topHour])}%, var(--surface-3))` : ''}></span>`)}</div>
+    <div class="rings-hours-scale muted"><span>${hourName(0)}</span><span>${hourName(12)}</span><span>${hourName(23)}</span></div>
+  </div>`;
+}
+
 function Stats({ data, days, today, legend, only, setOnly, onDay, onOpen, onMenu }) {
   const s = streaks(data, today);
   const total = days.reduce((a, d) => a + d.items.length, 0);
@@ -138,6 +161,7 @@ function Stats({ data, days, today, legend, only, setOnly, onDay, onOpen, onMenu
         title=${only === app ? 'Show every app' : `Highlight ${name} on the trunk`} onClick=${() => setOnly(only === app ? null : app)}>
         <span class="rings-dot" style=${`background:${colorOf(app)}`}></span>${name} <span class="muted">${n}</span></button>`)}
         ${!legend.length && html`<span class="muted small">Nothing in this range yet.</span>`}</div></div>
+    <${Rhythm} data=${data} />
     <div><div class="side-title">On this day</div>
       ${memories.map((m) => html`<div class="rings-memory" key=${m.label}>
         <button type="button" class="rings-best" onClick=${() => onDay(m.day)}>${m.label} · ${shortDay(m.day)}</button>
