@@ -182,7 +182,7 @@ await withOS(async (os) => {
   ]);
   await item('sunrise.png').waitFor();
   await win.getByRole('region', { name: 'Uploads' }).getByText('Uploaded 2 files').waitFor();
-  await until(async () => item('sunrise.png').locator('img.files-thumb').evaluate((i) => i.naturalWidth === 640), 'thumbnail');
+  await until(async () => item('sunrise.png').locator('.files-thumb img').evaluate((i) => i.naturalWidth === 192), 'small thumbnail');
   await win.getByRole('button', { name: 'Hide uploads' }).click();
   await go('Documents');
   await chooseFiles(tool('Upload'), [

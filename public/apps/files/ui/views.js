@@ -1,13 +1,32 @@
 /** The grid and list views, thumbnails and the inline rename box. */
 import { html, useState, useEffect, useLayoutEffect, useRef, Icon, cls } from '@os/ui';
-import { fileUrl } from './preview.js';
+import { cachedThumb, loadThumb } from '../lib/thumbs.js';
 import { iconFor, kindLabel, kindOf, parentOf, placeLabel, sizeLabel, whenLabel } from '../lib/util.js';
 
 export function Thumb({ ctx, file, size }) {
+  const image = kindOf(file) === 'image' && !file.trashedAt;
+  const [src, setSrc] = useState(() => (image ? cachedThumb(file) : null));
   const [broken, setBroken] = useState(false);
-  useEffect(() => setBroken(false), [file.modified]);
-  if (kindOf(file) === 'image' && !broken && !file.trashedAt) {
-    return html`<img class="files-thumb" style=${`width:${size}px;height:${size}px`} src=${fileUrl(ctx, file)} alt="" loading="lazy" draggable=${false} onError=${() => setBroken(true)} />`;
+  const holder = useRef();
+  useEffect(() => {
+    setBroken(false);
+    if (!image) return undefined;
+    const ready = cachedThumb(file);
+    setSrc(ready);
+    if (ready) return undefined;
+    let alive = true;
+    // Only pictures that come into view are fetched.
+    const observer = new IntersectionObserver((entries) => {
+      if (!entries.some((e) => e.isIntersecting)) return;
+      observer.disconnect();
+      loadThumb(ctx, file).then((url) => alive && setSrc(url), () => alive && setBroken(true));
+    });
+    observer.observe(holder.current);
+    return () => { alive = false; observer.disconnect(); };
+  }, [file.id, file.modified]);
+  if (image && !broken) {
+    return html`<span ref=${holder} class="files-thumb" style=${`width:${size}px;height:${size}px`}>
+      ${src && html`<img src=${src} alt="" draggable=${false} onError=${() => setBroken(true)} />`}</span>`;
   }
   return html`<${Icon} name=${iconFor(file)} size=${size} class=${`files-ic files-ic-${kindOf(file)}`} />`;
 }

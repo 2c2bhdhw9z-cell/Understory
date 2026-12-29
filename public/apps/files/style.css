@@ -33,7 +33,8 @@ span.files-crumb { cursor: default; flex-shrink: 1; }
 .files-tile { display: flex; flex-direction: column; align-items: center; gap: 4px; min-width: 0; padding: 8px 6px; border: 1px solid transparent; border-radius: var(--radius); cursor: default; }
 .files-tile:hover { background: var(--surface-2); }
 .files-art { position: relative; display: flex; align-items: center; justify-content: center; width: 80px; height: 74px; }
-.files-thumb { object-fit: cover; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--bg); flex: none; }
+.files-thumb { display: block; flex: none; overflow: hidden; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--bg); }
+.files-thumb img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .files-tile .files-name { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; font-size: 12.5px; line-height: 1.3; overflow-wrap: anywhere; }
 .files-tile .files-snippet { max-width: 100%; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; text-align: center; font-size: 11px; }
 .files-where { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 11px; }
