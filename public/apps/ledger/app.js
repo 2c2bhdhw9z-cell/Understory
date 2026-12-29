@@ -131,8 +131,8 @@ function Ledger({ ctx }) {
     // Keeping the date keeps the day of the month it is anchored to (the 31st stays the 31st).
     if (edit.rule) await ruleCol.update(edit.id, { ...ruleFrom(value, every, value.date), ...(old?.next === value.date ? { day: old.day } : {}) });
     else {
-      await txCol.update(edit.id, value);
-      if (every) await ruleCol.create(ruleFrom(value, every, M.advance(value.date, every)));
+      const rule = every && await ruleCol.create(ruleFrom(value, every, M.advance(value.date, every)));
+      await txCol.update(edit.id, rule ? { ...value, recurring: rule.id } : value);
       setMonthRaw(M.monthOf(value.date));
     }
     setEdit(null);
@@ -213,7 +213,7 @@ function Ledger({ ctx }) {
 
   const form = (draft, onChange, onSubmit, extra) => html`<${TxForm} draft=${draft} onChange=${onChange} onSubmit=${onSubmit} categories=${categories} accounts=${accounts} payees=${payees} history=${history} ...${extra}>${extra.buttons}<//>`;
   const editForm = (item) => html`<div class="ledger-editing" key=${item.id}>
-    ${form(edit.draft, (draft) => setEdit({ ...edit, draft }), saveEdit, { id: 'ledger-edit', submitLabel: 'Save', recurring: edit.rule ? true : undefined, transfers: edit.draft.kind === 'transfer', buttons: html`
+    ${form(edit.draft, (draft) => setEdit({ ...edit, draft }), saveEdit, { id: 'ledger-edit', submitLabel: 'Save', recurring: edit.rule ? true : rules.some((r) => r.id === txs.find((t) => t.id === edit.id)?.recurring) ? false : undefined, transfers: edit.draft.kind === 'transfer', buttons: html`
       <${Button} onClick=${() => { setEdit(null); setProblem(''); }}>Cancel<//>
       <${Button} variant="danger" icon="trash-2" onClick=${() => remove(item.id, edit.rule ? ruleCol : txCol)}>Delete<//>` })}
     ${problem && html`<div class="ledger-problem" role="alert">${problem}</div>`}

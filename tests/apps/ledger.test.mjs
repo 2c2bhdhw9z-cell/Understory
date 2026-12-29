@@ -244,6 +244,9 @@ await withOS(async (os) => {
   await editor.getByLabel('Repeats').selectOption('weekly');
   await editor.getByRole('button', { name: 'Save' }).click();
   await until(async () => (await all('ledger_rules')).length === 2, 'made recurring');
+  await rows.first().locator('.ledger-rowmain').click();
+  assert.equal(await editor.getByLabel('Repeats').count(), 0, 'an entry that already repeats cannot start a second rule');
+  await editor.getByRole('button', { name: 'Cancel' }).click();
 
   step('link, search from Ctrl+K, colour, opening balance');
   await os.api('POST', '/api/db/notes', { title: 'Warranty card', body: 'x' });

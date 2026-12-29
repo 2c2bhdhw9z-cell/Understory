@@ -215,6 +215,16 @@ await withOS(async (os) => {
   await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
   await until(async () => (await doc('Zed Quick'))?.color === '#2f6f8f', 'imported back');
 
+  step('a birthday typed key by key');
+  await win.locator('.contacts-rowmain', { hasText: 'Ada' }).click();
+  await detail.getByLabel('Birthday', { exact: true }).focus();
+  await page.keyboard.type('03', { delay: 150 });
+  await page.keyboard.type('09', { delay: 150 });
+  await page.keyboard.type('1984', { delay: 700 });
+  await until(async () => (await doc('Ada')).birthday === '1984-03-09', 'typed date saved');
+  await sleep(900);
+  assert.equal(await detail.getByLabel('Birthday', { exact: true }).inputValue(), '1984-03-09');
+
   step('copy buttons and several at once');
   await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
   await win.locator('.contacts-rowmain', { hasText: 'Ada' }).click();
