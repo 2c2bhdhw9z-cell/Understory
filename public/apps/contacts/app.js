@@ -212,11 +212,13 @@ function Contacts({ ctx }) {
     const c = await col.get(id);
     const people = await ctx.api.get('/api/users').catch(() => []);
     const low = (s) => String(s || '').trim().toLowerCase().replace(/^@/, '');
+    // Never guess past an outside email address, or towards yourself: the letter could reach the wrong person.
     const u = c.account ? people.find((x) => low(x.username) === low(c.account))
-      : people.find((x) => [low(c.email), low(c.name)].includes(low(x.username)) || (c.name && low(x.displayName) === low(c.name)));
+      : !c.email.includes('@') && people.find((x) => x.id !== ctx.user.id && ([low(c.email), low(c.name)].includes(low(x.username)) || (c.name && low(x.displayName) === low(c.name))));
     if (u) return ctx.openApp('mail', { to: u.username });
+    if (c.account) return ctx.alert(`There is no account called “${c.account}” on this server. Check “Account here”.`);
     if (!c.email) return ctx.alert(`${c.name || 'This contact'} has no account on this server. Fill in “Account here” or an email address first.`);
-    if (await ctx.confirm(`Mail in Understory reaches accounts on this server, and ${c.name || 'this contact'} has none. Open your computer’s mail program for ${c.email} instead?`, { title: 'Send outside Understory', ok: 'Open' })) {
+    if (await ctx.confirm(`Understory Mail reaches accounts on this server; to write to one, fill in “Account here”. Open your computer’s mail program for ${c.email} instead?`, { title: 'Send outside Understory', ok: 'Open' })) {
       Object.assign(document.createElement('a'), { href: `mailto:${c.email}` }).click();
     }
   };

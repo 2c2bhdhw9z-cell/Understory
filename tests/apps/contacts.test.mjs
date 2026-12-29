@@ -143,3 +143,93 @@ await withOS(async (os) => {
   await os.shot('contacts-narrow');
 }, {});
 console.log('contacts ok');
+
+await withOS(async (os) => {
+  const { page } = os;
+  await os.register('carol');
+  await os.logout();
+  await os.register('ada');
+  const win = await os.open('contacts');
+  const detail = win.locator('.contacts-detail');
+  const name = win.getByLabel('Name', { exact: true });
+  const all = async () => (await os.api('GET', '/api/db/contacts')).data;
+  const doc = async (n) => (await all()).find((c) => c.name === n);
+  const menu = (label) => page.getByRole('menuitem', { name: label });
+  const create = async (n) => {
+    await win.getByRole('button', { name: 'New contact' }).click();
+    await until(() => name.evaluate((e) => e === document.activeElement && !e.value), 'name focused');
+    await page.keyboard.type(n, { delay: 50 });
+  };
+
+  step('untouched new cards vanish; typing survives an immediate reload');
+  await win.getByRole('button', { name: 'New contact' }).click();
+  await until(async () => (await all()).length === 1, 'blank made');
+  await create('Ada');
+  await until(async () => (await all()).length === 1 && await doc('Ada'), 'reused the blank card');
+  await win.getByRole('button', { name: 'New contact' }).click();
+  await until(async () => (await all()).length === 2, 'second blank');
+  await win.locator('.contacts-rowmain', { hasText: 'Ada' }).click();
+  await until(async () => (await all()).length === 1, 'blank dropped');
+  await create('Zed Quick');
+  await page.reload();
+  await page.locator('.dock').waitFor();
+  await win.waitFor();
+  await until(async () => await doc('Zed Quick'), 'flushed on reload');
+
+  step('account field, colour, year unknown, mail outside, keys and right-click');
+  await win.locator('.contacts-rowmain', { hasText: 'Zed' }).click();
+  await os.type(detail.getByLabel('Account here (for Mail)'), 'carol');
+  await detail.getByRole('button', { name: 'Colour 2' }).click();
+  await detail.getByLabel('Birthday', { exact: true }).fill('1990-07-14');
+  await detail.getByLabel('Year unknown').check();
+  await until(async () => { const c = await doc('Zed Quick'); return c.birthday === '--07-14' && c.color === '#2f6f8f' && c.account === 'carol'; }, 'saved extras');
+  await detail.getByRole('button', { name: 'Write mail' }).click();
+  const mail = page.locator('.window[data-app="mail"]');
+  await mail.locator('.mail-chips .chip', { hasText: 'carol' }).waitFor();
+  await mail.getByRole('button', { name: 'Close' }).first().click();
+  await win.locator('.contacts-rowmain', { hasText: 'Ada' }).click();
+  await os.type(detail.getByLabel('Email'), 'ada@elsewhere.example');
+  await detail.getByRole('button', { name: 'Write mail' }).click();
+  await page.locator('.modal', { hasText: 'Open your computer’s mail program' }).getByRole('button', { name: 'Cancel' }).click();
+  await win.locator('.contacts-rowmain', { hasText: 'Ada' }).press('ArrowDown');
+  await until(async () => (await name.inputValue()) === 'Zed Quick', 'arrow moves');
+  await win.locator('.contacts-rowmain', { hasText: 'Zed' }).press('Delete');
+  await until(async () => (await all()).length === 1, 'Delete key');
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).last().click();
+  await until(async () => (await all()).length === 2, 'undone');
+  await win.locator('.contacts-rowmain', { hasText: 'Zed' }).click({ button: 'right' });
+  await menu('Add to favourites').click();
+  await until(async () => (await doc('Zed Quick')).favorite, 'favourite from menu');
+
+  step('single export, save to Files, import from Files');
+  await win.locator('.contacts-rowmain', { hasText: 'Zed' }).click();
+  await detail.getByRole('button', { name: 'Export vCard' }).click();
+  await menu('Save to Files…').click();
+  await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=' + encodeURIComponent('/Documents/Zed Quick.vcf'))).status === 200, 'saved file');
+  await detail.getByRole('button', { name: 'Delete' }).click();
+  await until(async () => (await all()).length === 1, 'deleted');
+  await win.getByRole('button', { name: 'Import' }).click();
+  await menu('vCard from Files…').click();
+  await page.locator('.modal').getByText('Zed Quick.vcf').click();
+  await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
+  await until(async () => (await doc('Zed Quick'))?.color === '#2f6f8f', 'imported back');
+
+  step('Roots link, Ctrl+K search and unique tag view');
+  const note = (await os.api('POST', '/api/db/notes', { title: 'Meeting notes', body: 'x' })).data;
+  await win.locator('.contacts-rowmain', { hasText: 'Ada' }).click();
+  await detail.getByRole('button', { name: '+ Link' }).click();
+  await os.type(page.getByLabel('Search items to link'), 'Meeting');
+  await page.locator('.modal .list-item', { hasText: 'Meeting notes' }).click();
+  await detail.locator('.root-open', { hasText: 'Meeting notes' }).waitFor();
+  assert.ok(note.id);
+  await win.getByRole('button', { name: 'Close' }).first().click();
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('Zed Qu', { delay: 60 });
+  await page.getByText('Contact', { exact: true }).waitFor();
+  await page.keyboard.press('Enter');
+  await win.waitFor();
+  await until(async () => (await name.inputValue()) === 'Zed Quick', 'opened from search');
+});
+console.log('contacts extras ok');
+

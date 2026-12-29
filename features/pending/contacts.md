@@ -11,4 +11,10 @@
 - Open .vcf from Files: open any .vcf file in Files and confirm "Import".
 - Export vCard: press "Export" (the shown list) and choose "Download .vcf".
 - Find and merge duplicates: press "Find duplicates", then "Merge all"; details are combined and "Undo" splits them again.
-- Write mail: press "Write mail" on a contact whose name matches an account here; Mail opens with that person in "To".
+- Write mail: put a username in "Account here (for Mail)" (or name a contact with no email like the account) and press "Write mail"; Mail opens with them in "To". Outside addresses offer your computer's mail program.
+- Birthday without a year: tick "Year unknown" under the birthday.
+- Export one contact or save to Files: press "Export vCard" on a contact, or "Export", then "Save to Files…".
+- Import from Files: press "Import", choose "vCard from Files…".
+- Keyboard and right-click: arrow keys move through the list, Delete removes (with Undo), right-click a row for Open, Favourite, Write mail and Delete.
+- Roots links: press "+ Link" at the bottom of a contact to connect a note, task, event or file.
+- Search from anywhere: press Ctrl+K, type a contact's name and press Enter.
