@@ -47,8 +47,8 @@ function PassphraseForm({ close, run, change }) {
     <h3>${change ? 'Change your passphrase' : 'Lock your journal with a passphrase'}</h3>
     ${!change && html`<p>Entry text, mood and tags are encrypted in this browser before they are saved. The server only stores ciphertext. The dates you wrote on stay visible, and copies you exported earlier stay readable.</p>`}
     <p class="journal-warn"><${Icon} name="alert-triangle" size=${18} /><span><strong>A lost passphrase cannot be recovered.</strong> There is no reset. Without it, your entries are gone for good.</span></p>
-    ${change && html`<label>Current passphrase<input class="input" type="password" autocomplete="current-password" value=${current} onInput=${(e) => { setCurrent(e.target.value); setError(''); }} /></label>`}
-    <label>Passphrase<input ref=${first} class="input" type="password" autocomplete="new-password" value=${a} onInput=${(e) => { setA(e.target.value); setError(''); }} /></label>
+    ${change && html`<label>Current passphrase<input ref=${first} class="input" type="password" autocomplete="current-password" value=${current} onInput=${(e) => { setCurrent(e.target.value); setError(''); }} /></label>`}
+    <label>Passphrase<input ref=${change ? undefined : first} class="input" type="password" autocomplete="new-password" value=${a} onInput=${(e) => { setA(e.target.value); setError(''); }} /></label>
     <label>Repeat passphrase<input class="input" type="password" autocomplete="new-password" value=${b} onInput=${(e) => { setB(e.target.value); setError(''); }} /></label>
     <label class="journal-check"><input type="checkbox" checked=${sure} onChange=${(e) => { setSure(e.target.checked); setError(''); }} /> I understand that nobody can recover a lost passphrase</label>
     ${error && html`<p class="journal-error" role="alert">${error}</p>`}
@@ -114,18 +114,19 @@ function Year({ entries, today, onPick }) {
   const start = addDays(monday, -52 * 7);
   const days = [];
   for (let d = start; d <= today; d = addDays(d, 1)) days.push(d);
-  const written = days.filter((d) => byDate.has(d)).length;
-  const total = entries.reduce((n, e) => n + words(e.body), 0);
+  const shown = entries.filter((e) => e.date >= start && e.date <= today);
+  const written = shown.length;
+  const total = shown.reduce((n, e) => n + words(e.body), 0);
   return html`<h3>The last year</h3>
     <div class="journal-year" role="group" aria-label=${`${written} days written in the last year`}>
       ${days.map((d) => {
         const e = byDate.get(d);
         const mood = e && moodOf(e.mood);
         return html`<button type="button" key=${d} data-day=${d} class=${cls('journal-leaf', e && 'written')} style=${mood ? `background:${mood.color}` : ''}
-          tabindex=${e ? 0 : -1} title=${`${shortDate(d)}${mood ? ` · ${mood.name}` : e ? ' · written' : ''}`} aria-label=${shortDate(d)} onClick=${() => onPick(d)}></button>`;
+          tabindex=${e ? 0 : -1} title=${`${shortDate(d)}${mood ? ` · ${mood.name}` : ''}${e ? ` · ${words(e.body)} ${words(e.body) === 1 ? 'word' : 'words'}` : ''}`} aria-label=${shortDate(d)} onClick=${() => onPick(d)}></button>`;
       })}
     </div>
-    <p class="muted">${written} ${written === 1 ? 'day' : 'days'} written this year · ${total} words in all · ${entries.length ? Math.round(total / entries.length) : 0} words per entry.</p>`;
+    <p class="muted">${written} ${written === 1 ? 'day' : 'days'} written in the last year · ${total} words in all · ${written ? Math.round(total / written) : 0} words per entry.</p>`;
 }
 
 function MoodChart({ entries, today, onPick }) {
@@ -456,7 +457,7 @@ function Journal({ ctx }) {
   const reminder = async () => {
     const list = await ctx.reminders.list().catch(() => []);
     const on = list.some((r) => r.id === 'journal-daily');
-    const value = await ctx.prompt(on ? 'Daily reminder time (leave empty to turn it off)' : 'Remind me to write every day at', { title: 'Daily reminder', value: ctx.prefs.get('remindAt', '20:00'), ok: 'Save' });
+    const value = await ctx.prompt(on ? 'Daily reminder time (leave empty to turn it off)' : 'Remind me to write every day at', { title: 'Daily reminder', value: ctx.prefs.get('remindAt', '20:00'), ok: 'Save', allowEmpty: true });
     if (value === null) return;
     if (!value.trim()) { await ctx.reminders.remove('journal-daily').catch(() => {}); return ctx.toast('Daily reminder off.'); }
     const m = value.trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
