@@ -38,3 +38,7 @@
 .contacts-inputrow .input { flex: 1; min-width: 0; }
 .contacts-bulk { position: sticky; top: 0; z-index: 2; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; padding: 8px 10px; background: var(--surface-2); border-bottom: 1px solid var(--border); }
 .contacts-check { margin: 0 0 0 12px; width: 16px; height: 16px; accent-color: var(--accent); flex: none; }
+/* Narrow: the actions fit one row, search and the two drop-downs the next. */
+.contacts.narrow .toolbar .btn { padding-left: 8px; padding-right: 8px; }
+.contacts.narrow .toolbar .spacer { display: none; }
+.contacts.narrow .toolbar .search { flex: 1; width: auto; min-width: 140px; }
