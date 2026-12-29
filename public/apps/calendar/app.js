@@ -336,9 +336,12 @@ function Calendar({ ctx }) {
     parsedRemind !== null && reminderLabel(parsedRemind, p.allDay).toLowerCase(),
   ].filter(Boolean).join(' · ');
 
+  const adding = useRef('');
   const submitQuick = async (e) => {
     e.preventDefault();
     if (!parsed) return quickInput.current.focus();
+    if (adding.current === quick) return; // a second Enter before the box has cleared
+    adding.current = quick;
     const text = quick;
     const { title: name, date, endDate, start, end, allDay, location, repeat, every, weekdays, until } = parsed;
     const id = newId();
@@ -347,6 +350,7 @@ function Calendar({ ctx }) {
     const when = allDay ? dayName(date, SHORT) : `${dayName(date, SHORT)}, ${formatTime(start, clock24)}`;
     if (await store.apply([{ id, after }], `Added “${after.title}” on ${when}`)) reveal(date);
     else setQuick(text);
+    adding.current = '';
   };
 
   // ---------------------------------------------------------------- import and export

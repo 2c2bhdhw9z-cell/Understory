@@ -68,6 +68,13 @@ export function Editor({ ctx, session, clock24, onSave, onDelete, onDuplicate, o
   const title = useRef();
   const closing = useRef(false);
   const openedAt = useRef(Date.now());
+  const busy = useRef(false);
+  /** A second Enter or click while a save is on its way must not make a twin. */
+  const once = async (job) => {
+    if (busy.current) return;
+    busy.current = true;
+    try { await job(); } finally { busy.current = false; }
+  };
 
   // ---------------------------------------------------------------- draft
 
@@ -164,14 +171,14 @@ export function Editor({ ctx, session, clock24, onSave, onDelete, onDuplicate, o
   // ---------------------------------------------------------------- leaving
 
   const error = problem(form);
-  const save = async () => {
+  const save = () => once(async () => {
     commitStart();
     commitEnd();
     if (problem(formRef.current)) return;
     const values = tidy(toValues(formRef.current));
     const unchanged = base && same(toValues(formRef.current), clean.current);
     if (await onSave(values, unchanged)) dropDraft();
-  };
+  });
   const requestClose = async () => {
     if (dirty()) {
       const ok = await ctx.confirm(base ? 'Your changes to this event are not saved.' : 'This new event is not saved.', { title: 'Discard changes?', ok: 'Discard', danger: true });
@@ -201,8 +208,8 @@ export function Editor({ ctx, session, clock24, onSave, onDelete, onDuplicate, o
     <aside class="cal-editor" role="dialog" aria-label=${base ? 'Edit event' : 'New event'} onKeyDown=${onKey}>
       <header class="cal-editor-head">
         <h3 class="grow ellipsis">${base ? 'Edit event' : 'New event'}</h3>
-        ${base && html`<${IconButton} icon="copy" title="Duplicate" onClick=${() => onDuplicate(tidy(toValues(formRef.current)))} />
-          <${IconButton} icon="trash-2" title="Delete" onClick=${onDelete} />`}
+        ${base && html`<${IconButton} icon="copy" title="Duplicate" onClick=${() => once(() => onDuplicate(tidy(toValues(formRef.current))))} />
+          <${IconButton} icon="trash-2" title="Delete" onClick=${() => once(onDelete)} />`}
         <${Button} small title="Close (Esc)" onClick=${requestClose}>Cancel<//>
         <${Button} small variant="primary" disabled=${!!error} title="Save (Enter)" onClick=${save}>Save<//>
       </header>

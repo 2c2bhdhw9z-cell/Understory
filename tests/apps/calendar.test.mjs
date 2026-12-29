@@ -838,8 +838,28 @@ await withOS(async (os) => {
   await editor.waitFor();
   assert.deepEqual([await field('Start date').inputValue(), await field('End date').inputValue()], [TUE, THU]);
   await field('Title').fill('Fair');
-  await save();
+  await editor.getByRole('button', { name: 'Save', exact: true }).dblclick(); // one event, not two
+  await closed();
+  await sleep(300);
+  assert.equal((await events()).filter((e) => e.title === 'Fair').length, 1);
   await win.locator('.cal-tg-strip .cal-chip', { hasText: 'Fair' }).waitFor();
+
+  // Enter pressed twice adds one event.
+  await win.getByLabel('Quick add').fill('Twice friday 9am');
+  await win.getByLabel('Quick add').press('Enter');
+  await press('Enter');
+  await sleep(500);
+  assert.equal((await events()).filter((e) => e.title === 'Twice').length, 1);
+
+  // The end date follows a start date typed by hand, field by field.
+  await press('Escape');
+  await win.getByRole('button', { name: 'New event' }).click();
+  await field('Start date').click({ position: { x: 14, y: 16 } });
+  await page.keyboard.type('03152027', { delay: 80 });
+  assert.deepEqual([await field('Start date').inputValue(), await field('End date').inputValue()], ['2027-03-15', '2027-03-15']);
+  await editor.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Discard' }).click();
+  await closed();
 
   // An .ics file dropped on the window is offered for import.
   const ics = ['BEGIN:VCALENDAR', 'BEGIN:VEVENT', 'UID:drop-1', 'SUMMARY:Dropped in', `DTSTART;VALUE=DATE:${MON.replaceAll('-', '')}`, 'END:VEVENT', 'END:VCALENDAR'].join('\r\n');
