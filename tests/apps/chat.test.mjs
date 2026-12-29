@@ -1,0 +1,113 @@
+import { withOS, expectText, assert, until, sleep } from '../harness.mjs';
+
+await withOS(async (os) => {
+  const ada = os.page;
+  const bob = await os.newPage();
+  const eve = await os.newPage();
+  await os.register('ada', 'secret1', ada);
+  await os.register('bob', 'secret1', bob);
+  await os.register('eve', 'secret1', eve);
+  const call = (p, method, url, body) => os.api(method, url, body, p);
+  const a = await os.open('chat', {}, ada);
+  const b = await os.open('chat', {}, bob);
+  const box = (w) => w.getByRole('textbox', { name: /^Message / });
+  const side = (w, name) => w.locator('.chat-side').filter({ hasText: name });
+  const msg = (w, text) => w.locator('.chat-msg').filter({ hasText: text });
+  const say = async (w, text) => { await box(w).fill(text); await box(w).press('Enter'); };
+
+  // online dots, typing indicator, live delivery in the public room
+  await until(async () => (await side(b, 'ada').locator('.chat-presence.on').count()) === 1, 'ada shows online');
+  await os.type(box(a), 'hello from ada');
+  await expectText(b.locator('.chat-typing'), 'ada is typing');
+  await box(a).press('Enter');
+  await expectText(b.locator('.chat-scroll'), 'hello from ada');
+  assert.equal(await box(a).inputValue(), '');
+
+  // a new room appears for everyone
+  await a.getByRole('button', { name: 'New room' }).click();
+  await ada.getByRole('textbox', { name: 'Room name' }).fill('garden');
+  await ada.getByRole('button', { name: 'Create', exact: true }).click();
+  await side(b, 'garden').waitFor();
+
+  // direct message: unread badge and notification for bob, who is looking elsewhere
+  await side(a, 'bob').click();
+  await expectText(a.locator('.chat-header'), '@bob');
+  await say(a, 'secret plan <img src=x onerror=alert(1)> https://example.com/x');
+  await expectText(side(b, 'ada').locator('.badge'), '1');
+  await expectText(bob.locator('.toasts'), 'Message from ada');
+  assert.equal(await a.locator('.chat-text img').count(), 0);
+
+  // privacy: eve cannot find, read or write the conversation
+  const dm = (await call(ada, 'GET', '/api/chat')).data.rooms.find((r) => r.type === 'dm').id;
+  const first = (await call(ada, 'GET', `/api/chat/rooms/${dm}/messages`)).data.messages[0].id;
+  assert.ok(!(await call(eve, 'GET', '/api/chat')).data.rooms.some((r) => r.id === dm));
+  for (const [method, url, body] of [
+    ['GET', `/api/chat/rooms/${dm}/messages`], ['POST', `/api/chat/rooms/${dm}/messages`, { text: 'hi' }],
+    ['PATCH', `/api/chat/rooms/${dm}/messages/${first}`, { text: 'x' }], ['DELETE', `/api/chat/rooms/${dm}/messages/${first}`],
+    ['POST', `/api/chat/rooms/${dm}/messages/${first}/react`, { emoji: '👍' }], ['POST', `/api/chat/rooms/${dm}/typing`],
+    ['POST', `/api/chat/rooms/${dm}/read`, {}], ['POST', `/api/chat/rooms/${dm}/follow`, { follow: true }], ['POST', '/api/chat/viewing', { room: dm }],
+  ]) assert.equal((await call(eve, method, url, body)).status, 404, `${method} ${url}`);
+  assert.deepEqual((await call(eve, 'GET', '/api/chat/search?q=secret')).data, []);
+  assert.equal((await call(bob, 'PATCH', `/api/chat/rooms/${dm}/messages/${first}`, { text: 'forged' })).status, 403);
+  assert.equal((await call(bob, 'DELETE', `/api/chat/rooms/${dm}/messages/${first}`)).status, 403);
+
+  // react, reply with a quote, edit and delete
+  await side(b, 'ada').click();
+  await msg(b, 'secret plan').hover();
+  await msg(b, 'secret plan').getByRole('button', { name: 'Add reaction' }).click();
+  await b.getByRole('dialog', { name: 'Emoji' }).getByRole('button', { name: '🎉', exact: true }).click();
+  await expectText(a.locator('.chat-reactions'), '🎉 1');
+  await a.locator('.chat-reactions button').click();
+  await expectText(b.locator('.chat-reactions'), '🎉 2');
+  await msg(b, 'secret plan').hover();
+  await msg(b, 'secret plan').getByRole('button', { name: 'Reply' }).click();
+  await say(b, 'count me in');
+  await expectText(a.locator('.chat-quote'), 'secret plan');
+  await expectText(b.locator('.chat-scroll'), 'count me in');
+  await box(b).press('ArrowUp');
+  await until(async () => (await box(b).inputValue()) === 'count me in', 'arrow up edits the last message');
+  await say(b, 'count me in, gladly');
+  await expectText(a.locator('.chat-scroll'), 'gladly (edited)');
+  await say(b, 'oops');
+  await msg(b, 'oops').hover();
+  await msg(b, 'oops').getByRole('button', { name: 'Delete' }).click();
+  await bob.locator('.modal').getByRole('button', { name: 'Delete' }).click();
+  await expectText(a.locator('.chat-scroll'), 'Message deleted');
+
+  // emoji picker writes into the box; unsent text survives a reload
+  await os.type(box(b), 'see you ');
+  await b.locator('.chat-composer').getByRole('button', { name: 'Emoji' }).click();
+  await b.getByRole('dialog', { name: 'Emoji' }).getByRole('button', { name: '🌿', exact: true }).click();
+  await sleep(700);
+  await bob.reload();
+  await bob.locator('.dock').waitFor();
+  const b2 = await os.open('chat', {}, bob);
+  await until(async () => (await box(b2).inputValue()) === 'see you 🌿', 'draft kept');
+  await box(b2).press('Enter');
+  await expectText(a.locator('.chat-scroll'), 'see you 🌿');
+  await os.shot('chat-main', ada);
+
+  // unread counts and search
+  await side(a, 'general').click();
+  await say(b2, 'are you there');
+  await expectText(side(a, 'bob').locator('.badge'), '1');
+  await a.getByLabel('Search messages').fill('secret');
+  await a.locator('.chat-hit').first().click();
+  await expectText(a.locator('.chat-header'), 'bob');
+  await expectText(a.locator('.chat-scroll'), 'secret plan');
+  await until(async () => (await side(a, 'bob').locator('.badge').count()) === 0, 'badge cleared');
+
+  // a message to someone with Chat closed still reaches them
+  await side(b2, 'eve').click();
+  await expectText(b2.locator('.chat-header'), '@eve');
+  await say(b2, 'ping eve');
+  await expectText(eve.locator('.toasts'), 'Message from bob');
+  await eve.locator('.toast').filter({ hasText: 'Message from bob' }).getByRole('button', { name: 'Open' }).click();
+  await expectText(eve.locator('.window[data-app="chat"] .chat-scroll'), 'ping eve');
+
+  await call(ada, 'PATCH', '/api/settings', { theme: 'light' });
+  await sleep(400);
+  await msg(a, 'see you').hover();
+  await os.shot('chat-light', ada);
+  console.log('chat: ok');
+});
