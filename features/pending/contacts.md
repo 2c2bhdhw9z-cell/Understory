@@ -1,0 +1,14 @@
+## Contacts
+- Add and edit people: press "New contact", type a name, email, phone, company, address or notes; everything saves by itself and survives a reload.
+- Delete with Undo: open a contact, press "Delete", then "Undo" in the message.
+- Favourites: press the star beside a contact and open "Favourites" in the sidebar.
+- Tags and groups: type in "Add a tag" and press Enter; the tag appears in the sidebar as a group.
+- Search and sort: type in "Search contacts" (also finds notes and tags) or use "Sort by" (first name, last name, company, recently added).
+- Initials avatars: each contact gets a coloured circle with their initials; pick another under "Avatar colour".
+- Birthdays list: enter a "Birthday" and open "Birthdays" in the sidebar to see who is next, in how many days and what age.
+- Yearly birthday reminder: with a birthday set, "Remind me every year at 09:00" adds a server reminder that follows edits and deletion.
+- Import vCard: press "Import", choose "vCard from this computer…" and pick a .vcf; cards already there are skipped and Undo removes the new ones.
+- Open .vcf from Files: open any .vcf file in Files and confirm "Import".
+- Export vCard: press "Export" (the shown list) and choose "Download .vcf".
+- Find and merge duplicates: press "Find duplicates", then "Merge all"; details are combined and "Undo" splits them again.
+- Write mail: press "Write mail" on a contact whose name matches an account here; Mail opens with that person in "To".

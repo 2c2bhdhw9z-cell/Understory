@@ -1,0 +1,12 @@
+{
+  "name": "Contacts",
+  "description": "People, birthdays and tags, with vCard in and out",
+  "category": "Connect",
+  "order": 12,
+  "icon": "icon.svg",
+  "window": { "width": 940, "height": 620, "minWidth": 420, "minHeight": 360 },
+  "single": true,
+  "opens": [".vcf"],
+  "openPriority": 10,
+  "collections": [{ "name": "contacts", "label": "Contact", "title": "name", "text": ["email", "phone", "org", "notes"] }]
+}

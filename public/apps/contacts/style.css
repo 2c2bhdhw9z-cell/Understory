@@ -1,0 +1,36 @@
+.contacts .toolbar .search { width: 190px; }
+.contacts-side { width: 176px; }
+.contacts-list { width: 280px; flex: none; overflow: auto; border-right: 1px solid var(--border); }
+.contacts-list.full:only-child, .contacts.narrow .contacts-list { flex: 1; width: auto; border-right: 0; }
+.contacts-listhead { padding: 8px 12px; border-bottom: 1px solid var(--border); }
+.contacts-row { display: flex; align-items: center; border-bottom: 1px solid var(--border); padding-right: 6px; }
+.contacts-row:hover { background: var(--surface-2); }
+.contacts-row.active { background: color-mix(in srgb, var(--accent) 22%, transparent); }
+.contacts-rowmain { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; padding: 8px 6px 8px 12px; cursor: pointer; }
+.contacts-rowtext { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.contacts-avatar { display: inline-flex; flex: none; align-items: center; justify-content: center; border-radius: 50%; color: #fff; font-weight: 700; font-family: var(--font-ui); }
+.contacts-star.on { color: var(--warning); }
+.contacts-star.on svg { fill: currentColor; }
+.contacts-soon { background: var(--accent); color: var(--on-accent); border-color: transparent; }
+.contacts-detail { flex: 1; min-width: 0; overflow: auto; padding: 16px 18px; display: flex; flex-direction: column; gap: 12px; }
+.contacts-detail > * { flex: none; }
+.contacts-none { justify-content: center; }
+.contacts-head { display: flex; align-items: center; gap: 12px; }
+.contacts-name.input { flex: 1; min-width: 0; font: 600 20px var(--font-display); }
+.contacts-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.contacts-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(210px, 1fr)); gap: 12px; }
+.contacts-field { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.contacts-field > span { font-size: 12px; color: var(--muted); font-weight: 600; }
+.contacts-field textarea, .contacts-field input { font-family: var(--font-ui); }
+.contacts-wide { grid-column: 1 / -1; }
+.contacts-next { color: var(--text-2); }
+.contacts-tags { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.contacts-tags .input { flex: 1; min-width: 160px; }
+.contacts-tags .chip { font-size: 12px; padding-right: 3px; }
+.contacts-tags .chip button { border: 0; background: transparent; color: var(--muted); cursor: pointer; padding: 0 4px; font-size: 14px; }
+.contacts-swatches { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.contacts-swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.contacts-swatch.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface) inset; }
+.contacts-foot { text-align: right; }
+.contacts-dups { display: flex; flex-direction: column; gap: 10px; }
+.contacts-dup { display: flex; flex-direction: column; gap: 6px; }
