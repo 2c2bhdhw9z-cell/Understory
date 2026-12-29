@@ -1,0 +1,11 @@
+{
+  "name": "Sketch",
+  "description": "Layered painting with leaf and mandala symmetry",
+  "category": "Make",
+  "order": 1,
+  "icon": "icon.svg",
+  "window": { "width": 1120, "height": 720, "minWidth": 520, "minHeight": 420 },
+  "single": true,
+  "opens": [".png", ".jpg", ".jpeg", ".webp", ".gif"],
+  "openPriority": 40
+}

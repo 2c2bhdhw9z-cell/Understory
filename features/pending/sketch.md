@@ -1,0 +1,20 @@
+## Sketch
+- Brush, pencil and marker: pick Brush, Pencil or the marker nib in the left tool rail (or press B, P, M) and drag on the picture; each leaves its own kind of line.
+- Eraser: pick Eraser (E) and drag over paint to remove it.
+- Fill bucket: draw a closed rectangle, pick Fill bucket (F), choose a colour and click inside it; the Tolerance slider widens or narrows what gets filled.
+- Line, rectangle and ellipse: pick Line, Rectangle or Ellipse and drag; hold Shift for straight angles, squares and circles, or tick "Filled shape" for solid ones.
+- Text: pick Text (T), click the picture, type, and press Enter to place it (Text size and Font are in the right panel).
+- Eyedropper: pick Eyedropper (I) and click a colour in the picture to paint with it.
+- Select and move: pick "Select and move" (S), drag a box, then drag inside the box to move those pixels; Delete clears them and Esc drops them.
+- Size and opacity: drag the Size and Opacity sliders in the right panel before drawing ([ and ] also change the size).
+- Colours: click a palette dot, use the custom colour square or type a hex code; colours you have painted with appear under Recent.
+- Layers: in the right panel press Add layer, draw, then use the eye to hide it, the Layer slider for opacity, the arrows to reorder, "Merge down", Duplicate or Delete layer; double-click a name to rename.
+- Undo and redo: press the curved arrows in the toolbar or Ctrl+Z / Ctrl+Shift+Z.
+- Zoom and pan: use the zoom buttons or Ctrl+scroll, scroll or pick Pan (H) to move around, and press "Fit to window" to reset.
+- Leaf symmetry: choose "Leaf (mirror)" in the Symmetry menu and draw on one side; the stroke is mirrored on the other.
+- Mandala symmetry: choose "Mandala (radial)" (or "Cross (4-way)") and a petal count, then draw; the stroke repeats around the centre, and the fill bucket fills all matching petals at once.
+- Canvas size: press New to choose the size of a fresh picture, or the "Canvas size" button to resize the current one.
+- Save to Pictures: press Save, keep or change the name, and the PNG appears in Files under Pictures (Ctrl+S saves again to the same file).
+- Open a picture: press Open and pick a PNG, JPEG, WebP or GIF from your files.
+- Download: press the download arrow to get the picture as a PNG on your computer.
+- Draft: draw something, close the window or reload the page, open Sketch again and the unsaved drawing with its layers is still there.
