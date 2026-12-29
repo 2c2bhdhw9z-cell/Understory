@@ -1,30 +1,31 @@
 ## Code
 
-- Project tree: open Code from the dock or launcher; the left side shows the Projects folder, where a click folds a folder or opens a file.
-- New file and new folder: click "New file" or "New folder" above the editor (or right-click in the tree), type a name such as `notes/todo.js` and press Enter.
-- Rename, duplicate and delete: right-click a file or folder for Rename (F2), Duplicate and Delete (Del key); "Undo" in the message brings a deleted item back.
+- Project tree: open Code from All apps (the grid button on the dock, or Alt+A); the left side shows your Projects folder, where a click folds a folder or opens a file.
+- New file and new folder: click the "New file" or "New folder" icon above the editor (or right-click in the tree), type a name and press Enter; a path such as `notes/todo.js` creates the folder too.
+- Rename, duplicate and delete: right-click a file or folder for Rename, Duplicate and Delete, or click it and press F2 or Del; "Undo" in the message brings a deleted item back.
 - Starter projects: click "Templates", choose Web page, Fireflies, To-do app, JavaScript program, Markdown document or Python script, then "Create project".
-- Tabs with unsaved marks: open several files; a dot marks text not yet saved; close with ×, a middle click, or right-click > "Close others" / "Close all".
+- Tabs with unsaved marks: open several files; a dot marks text not yet saved; close with ×, a middle click, or right-click a tab for "Close others" and "Close all".
 - Autosave and Ctrl+S: type and wait a second ("Saved" shows bottom right) or press Ctrl+S; reload the page and the text and open tabs are still there.
 - Syntax highlighting and line numbers: open .js, .ts, .json, .html, .css, .md, .py or .xml files; each is coloured.
 - Bracket matching and auto-close: type "(" or "{" and the partner appears; put the caret beside a bracket to see its match marked.
-- Find and replace in a file: press Ctrl+F (or the magnifier button), type a word and a replacement, then "next", "replace" or "replace all".
+- Find and replace in a file: press Ctrl+F (or the magnifier button in the toolbar), type a word and a replacement, then "next", "replace" or "replace all".
 - Go to line: press Ctrl+G (or click "Ln …" at the bottom), type a number and press Enter.
 - Multiple cursors: select a word and press Ctrl+D again and again (or Ctrl+click in several places), then type.
-- Code folding: click the small arrow beside a line number; "⋯" has "Fold all" and "Unfold all".
+- Code folding: click the small arrow beside a line number; the "⋯" button has "Fold all" and "Unfold all".
 - Autocomplete: in a .js file type "consol" (or press Ctrl+Space), then pick with the arrows and Enter.
 - Comment toggle: press Ctrl+/ or click the "#" button.
 - Word wrap and font size: click "Wrap off" or "A−" / "A+" at the bottom (also under "⋯"); both are remembered.
 - Theme follows the OS: switch light or dark in Settings; editor and syntax colours change with it.
 - Run JavaScript: open a .js file and click "Run" (or Ctrl+Enter); console output, console.table and errors with line numbers appear in the console.
-- Stop an endless loop: put `while (true) {}` in a file, click "Run", then "Stop"; the desktop stays responsive.
-- Imports between files: Templates > JavaScript program; main.js imports lib.js and both run.
-- Live page preview: Templates > Web page, then edit style.css; the preview updates as you type, with linked CSS and JS from the folder, and console messages under it.
+- Stop an endless loop: put `while (true) {}` in a .js file, click "Run", then "Stop"; the desktop stays responsive.
+- Imports between files: Templates > JavaScript program runs main.js, which imports lib.js.
+- Live page preview: Templates > Web page, then edit style.css; the preview updates as you type, uses the folder's CSS and JS, and shows console messages underneath (click its button).
+- Preview follows you: with a preview open, open another project's index.html and the preview switches to it; its title names the folder.
 - Markdown preview: open a .md file and click "Preview".
-- Format and check JSON: open a .json file and click "Format JSON"; invalid JSON is underlined and the message names the line.
+- Format and check JSON: open a .json file and click "Format JSON"; invalid JSON gets a red mark on the bad line and the message names the line.
 - Search across files: click "Search" above the tree (Ctrl+Shift+F), type, and click a result to jump to it.
 - Replace across files: in Search fill "Replace with", click "All" and confirm.
-- File history: click the clock button, pick a version to see lines added and removed since, then "Restore this version".
+- File history: change a file, click the clock button, pick a version to see lines added and removed since, then "Restore this version".
 - Open from Files: double-click a .js, .ts, .json, .html, .css, .py or .xml file in Files and it opens in Code.
 - Go to file: press Ctrl+P (or the compass button), type part of a name and press Enter.
 - Drag to organise: drag a file or folder onto a folder in the tree to move it; drop files from your computer onto the tree to add them.
