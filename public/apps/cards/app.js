@@ -424,7 +424,7 @@ function Cards({ ctx }) {
   const reminder = async () => {
     const list = await ctx.reminders.list().catch(() => []);
     const old = list.find((r) => r.id === 'cards-daily');
-    const value = await ctx.prompt(old ? 'Daily reminder time (leave empty to turn it off)' : 'Remind me to study every day at', { title: 'Daily reminder', type: 'text', value: ctx.prefs.get('remindAt', '18:00'), ok: 'Save' });
+    const value = await ctx.prompt(old ? 'Daily reminder time (leave empty to turn it off)' : 'Remind me to study every day at', { title: 'Daily reminder', value: ctx.prefs.get('remindAt', '18:00'), ok: 'Save', allowEmpty: true });
     if (value === null) return;
     if (!value.trim()) { await ctx.reminders.remove('cards-daily').catch(() => {}); return ctx.toast('Daily reminder off.'); }
     const m = value.trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
