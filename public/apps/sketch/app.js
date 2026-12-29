@@ -570,11 +570,13 @@ function Sketch({ ctx }) {
       await openArgs(ctx.args);
       off = ctx.onArgs(openArgs);
     })();
+    const root = rootRef.current;
     const resize = new ResizeObserver(() => {
-      setNarrow(rootRef.current.clientWidth < 720);
+      if (!root.isConnected) return;
+      setNarrow(root.clientWidth < 720);
       if (S.fitted) fit();
     });
-    resize.observe(rootRef.current);
+    resize.observe(root);
     resize.observe(stageRef.current);
     const wheel = (e) => {
       e.preventDefault();
