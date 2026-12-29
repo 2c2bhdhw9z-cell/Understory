@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 678 features in 36 sections.
+Every line was tried in a real browser by someone other than its builder. 660 features in 36 sections.
 
 ## Accounts and security
 
@@ -372,24 +372,20 @@ Every line was tried in a real browser by someone other than its builder. 678 fe
 
 ## Gallery
 - Sample pictures: open Gallery and press "Add sample pictures" (in the middle of an empty Gallery, otherwise at the bottom of the left sidebar); five original forest scenes appear under Pictures.
-- Grid by folder: every PNG, JPEG, WebP and GIF in your files shows as a thumbnail, grouped by folder; click a folder on the left to see only that one.
-- Search and sort: type in "Search pictures" or change the sort menu to Newest, Oldest or By name.
+- Grid by folder: every PNG, JPEG, WebP, GIF and SVG in your files shows as a thumbnail, grouped by folder; click a folder on the left to see only that one.
+- Search, sort and size: type in "Search pictures", change the sort menu (Newest first, Oldest first, By name), or press S, M or L for thumbnail size.
 - Favourites: open a picture and press the star (or right-click a thumbnail), then click Favourites on the left.
-- Viewer: click a thumbnail, then use the big arrows or the Left/Right keys to page through; Back returns to the grid.
-- Zoom and pan: scroll over the picture or use the zoom buttons, drag to move it, and press "Fit to window" to reset.
-- Rotate and flip: press the two rotate arrows or the two flip buttons (next to them), then "Save a copy" to keep the result.
-- Adjustments: press Adjust and drag Brightness, Contrast, Saturation, Warmth or Blur; "Save a copy" writes a new file and leaves the original alone.
+- Viewer: click a thumbnail and page with the big arrows or Left/Right; scroll or use the zoom buttons to zoom, drag to move, "Fit to window" to reset, and Back returns to the grid.
+- Rotate, flip and adjust: press the rotate or flip buttons, or Adjust and drag Brightness, Contrast, Saturation, Warmth or Blur; "Save a copy" writes a new file and leaves the original alone.
 - Crop: press Crop, drag the box or its corners (or pick Square, 4:3, 16:9), press "Apply crop", then "Save a copy".
 - Slideshow: press the play button; pictures advance on their own, with pause, speed and "End slideshow" controls at the bottom.
 - Info panel: press the i button to see name, folder, dimensions, size, type and dates, and to rename the picture.
 - Trash with undo: press the bin in the viewer (or right-click a thumbnail and choose "Move to Trash"), then press Undo in the message; or click Trash on the left to Restore or Delete forever.
-- Upload: press Upload and choose picture files, or drag them from your computer onto the grid.
+- Upload and download: press Upload (or drag picture files from your computer onto the grid); the download arrow in the viewer saves a picture to your computer.
+- Move to folder: right-click a thumbnail (or open Info), pick "Move to folder", go to the folder (the arrow goes up a level) and press Choose.
+- Right-click menus: right-click a thumbnail or an open picture for favourite, Edit in Sketch, Rename, Move to folder and Move to Trash.
 - Edit in Sketch: open a picture and press "Edit in Sketch" to paint on it.
-- Download: press the download arrow in the viewer to save the picture to your computer.
-- Move to folder: right-click a thumbnail (or open Info) and pick "Move to folder", choose a folder and press Choose.
-- Thumbnail size: press S, M or L at the top to change how large the thumbnails are.
-- Viewer menu: right-click an open picture for favourite, slideshow, Edit in Sketch, Rename, Move to folder and Move to Trash.
-- Link a picture (Roots): open Info, press "+ Link", search for a note, task or file and pick it; its chip opens it, and the x removes the link.
+- Link a picture (Roots): open Info, press "+ Link", type part of a note, task or file name and pick it (Enter takes the first); its chip opens it and the x removes the link.
 
 ## Field Guide
 - Illustrated chapters: open Field Guide and click through The Garden, Forage, Clearings and Canopy, Roots and Mycelium, Rings, Make it yours, The apps and Shortcuts, or use the Next button at the foot of each page.
@@ -415,13 +411,12 @@ Every line was tried in a real browser by someone other than its builder. 678 fe
 - Year heatmap: click a habit name to see a year of squares, change the year, and click a square to tick it.
 - Colour and rename: in the details, type in the name field or press a colour circle.
 - Reorder: drag a habit row onto another, or use "Move up" / "Move down" (also in the right-click menu).
-- Archive and restore: press "Archive" (or right-click a habit), then find it under the "Archived" tab.
-- Delete with Undo: press "Delete" in the details or right-click menu, then "Undo".
-- Daily reminder: set "Reminder time" in the details; a server reminder follows the habit and skips a day already ticked.
+- Archive and restore: press "Archive" (or right-click a habit); under the "Archived" tab, right-click it and choose "Restore".
+- Delete with Undo: press "Delete" in the details or right-click menu (or focus a habit's name and press Delete), then "Undo".
+- Daily reminder: set a time under "Daily reminder" in the details; a server reminder follows the habit and skips a day already ticked.
 - Search from anywhere: press Ctrl+K, type a habit's name and press Enter to open its details.
 - All-habits overview: with no habit open, a 26-week grid under the week shows how much got done each day; click a square to jump to that week.
 - Export history: press "Export CSV" to download every ticked day.
-- Keyboard: focus a habit's name and press Delete to remove it (with Undo).
 
 ## Journal
 
@@ -446,7 +441,7 @@ Every line was tried in a real browser by someone other than its builder. 678 fe
 ## Ledger
 - Add a transaction: open "Transactions", fill in Amount and Payee, choose category and account, press Enter or "Add"; switch "Income" for money in.
 - Edit: click a transaction row, change it and press "Save".
-- Delete with Undo: press the bin on a row (or right-click, "Delete"), then "Undo".
+- Delete with Undo: press the bin on a row (or right-click "Delete", or focus the row and press Delete), then "Undo"; right-click also has "Duplicate".
 - Accounts: on the "Accounts" tab add an account with an opening balance, rename it or delete it (its entries move to another); balances update.
 - Categories: on "Accounts" add, rename, recolour or delete spending and income categories.
 - Monthly budgets: on "Budgets" type a limit beside a category and press Enter; the bar turns amber near the limit and red over it.
@@ -456,12 +451,10 @@ Every line was tried in a real browser by someone other than its builder. 678 fe
 - Twelve-month chart: the bars on "Overview" compare income and spending; click a month to open it.
 - Search and filter: on "Transactions" type in "Search transactions", pick a category or account, or tick "All months".
 - Recurring entries: "Recurring" then "New recurring entry" (or "Repeats" when adding); due dates are entered automatically, including missed ones.
-- Export CSV: press "Export" and choose a download.
-- Import CSV: press "Import", choose "CSV from this computer…", confirm; rows already there are skipped, missing categories are created, and Undo removes them.
+- Export CSV: press "Export" to download a file or "Save all to Files…".
+- Import CSV: press "Import", pick a file from this computer or from Files and confirm; rows already there are skipped, missing categories and accounts are created, and "Undo" removes all of it.
 - Currency: pick the "Currency symbol" at the bottom of "Accounts".
 - Payee memory: type a payee you used before and its category is filled in.
-- Duplicate and keyboard delete: right-click a transaction for "Duplicate"; focus a row and press Delete (with Undo).
-- CSV in Files: "Export" then "Save all to Files…", and "Import" then "CSV from Files…".
 - Roots links: click a transaction and press "+ Link" to attach a note, file or other item.
 - Search from anywhere: press Ctrl+K, type a payee and press Enter to open that transaction.
 - Transfers: on "Transactions" choose "Transfer", pick "From account" and "To account"; balances move and spending totals stay the same; editing or deleting changes both sides.
@@ -498,19 +491,16 @@ Every line was tried in a real browser by someone other than its builder. 678 fe
 - Save report: click "Save report" to write all these figures to a file in Documents.
 
 ## Music
-
 - Sample tracks: open Music and press "Add sample tracks" to have four original pieces composed into /Music.
-- Library of all your audio files: open Music and see every WAV, MP3, OGG, M4A and FLAC with its length, searchable once there are more than six.
-- Play, pause, next and previous: click a song, then use the round button and the arrows (or Space, Ctrl+Right, Ctrl+Left).
-- Seek and volume: drag the time slider, the volume slider, or press the speaker button to mute.
+- Library: every WAV, MP3, OGG, M4A and FLAC in your files is listed with its length; sort with "A–Z" or "Newest", and search once there are more than six.
+- Playback: click a song, then use the round button and the arrows (or Space, Ctrl+Right, Ctrl+Left), drag the time and volume sliders, or press the speaker to mute.
 - Shuffle and repeat: press the shuffle button, and press the repeat button to switch between off, all and one.
 - Visualiser: play a song and watch the bars, then click them for the large "Now playing" view and choose Bars or Wave.
-- Queue: right-click a song (or press its "..." button), choose "Play next" or "Add to queue", then in Queue drag songs to reorder them, right-click to remove one, or press "Save as playlist".
+- Queue: right-click a song (or press its "..." button) and choose "Play next" or "Add to queue"; in Queue drag songs to reorder them, right-click to remove one, or press "Save as playlist".
 - Playlists: press "New playlist" and drag songs onto its name (or use "..." then "Add to"); inside it drag to reorder, press Delete on a song to remove it, and rename or delete the playlist from the header.
-- Upload by drop: drag audio files from your computer onto the Music window, or press "Upload".
+- Upload: press "Upload" or drag audio files from your computer onto the Music window.
 - Keeps playing while minimised: play a song and minimise the window; closing the window stops it.
-- Rename, download or trash a song: right-click it (or press "...") and choose "Rename file…", "Download" or "Move file to Trash" (with Undo); the Delete key on a focused song in the Library does the same as Trash.
-- Sort the library: choose "A–Z" or "Newest" above the list.
+- Rename, download or trash a song: right-click it and choose "Rename file…", "Download" or "Move file to Trash" (with Undo); the Delete key on a song in the Library also trashes it.
 - Open audio from Files: double-click an audio file in Files and it plays, with the rest of its folder queued.
 - Remembers your place: reload the page and the same queue and song are ready to resume.
 
@@ -625,29 +615,25 @@ Every line was tried in a real browser by someone other than its builder. 678 fe
 - Follows Files: rename the open workbook in Files and Sheets keeps saving under the new name; move it to the Trash and a bar offers "Restore".
 
 ## Sketch
-- Brush, pencil and marker: pick Brush, Pencil or Marker in the left tool rail (or press B, P, M) and drag on the picture; each leaves its own kind of line.
+- Brush, pencil and marker: pick one in the left tool rail (or press B, P, M) and drag on the picture; set Size and Opacity on the right ([ and ] also change the size).
 - Eraser: pick Eraser (E) and drag over paint to remove it.
 - Fill bucket: draw a closed rectangle, pick Fill bucket (F), choose a colour and click inside it; the Tolerance slider widens or narrows what gets filled.
-- Line, rectangle and ellipse: pick Line, Rectangle or Ellipse and drag; hold Shift for straight angles, squares and circles, or tick "Filled shape" for solid rectangles and ellipses.
-- Text: pick Text (T), click the picture, type, and press Enter to place it (Text size and Font: Sans serif, Serif or Monospace, are in the right panel).
+- Line, rectangle and ellipse: pick Line, Rectangle or Ellipse and drag; hold Shift for straight angles, squares and circles, or tick "Filled shape".
+- Text: pick Text (T), click the picture, type, and press Enter to place it (Text size and Font are on the right).
 - Eyedropper: pick Eyedropper (I) and click a colour in the picture to paint with it.
-- Select and move: pick "Select and move" (S), drag a box, then drag inside the box to move those pixels; Delete clears them and Esc sets them down.
-- Size and opacity: drag the Size and Opacity sliders in the right panel before drawing ([ and ] also change the size).
+- Select, move, copy and paste: pick "Select and move" (S), drag a box, then drag inside it to move those pixels; Delete clears them, Esc sets them down, and Ctrl+C then Ctrl+V puts a copy on a new layer.
 - Colours: click a palette dot, use the custom colour square or type a hex code; colours you have painted with appear under Recent.
-- Layers: in the right panel press Add layer, draw, then use the eye to hide it, the Layer slider for opacity, the arrows to reorder, "Merge down", Duplicate or Delete layer; double-click a name to rename.
+- Layers: press the plus under Layers to add one, then use the eye to hide it, the Layer slider for opacity, the buttons to duplicate, reorder, merge down or delete, and "Clear layer" to erase it; double-click a name to rename.
+- Add picture as layer: press "Add picture" under the layer buttons and pick a file, drag it into place and press Esc.
+- Right-click menus: right-click the picture for Undo, Cut, Copy, Paste, Select all and Clear layer, or a layer for Rename, Duplicate, Hide, Move, Merge down and Delete.
 - Undo and redo: press the curved arrows in the toolbar or Ctrl+Z / Ctrl+Shift+Z.
 - Zoom and pan: use the zoom buttons or Ctrl+scroll, scroll or pick Pan (H) to move around, and press "Fit to window" to reset.
-- Leaf symmetry: choose "Leaf (mirror)" in the Symmetry menu and draw on one side; the stroke is mirrored on the other.
-- Mandala symmetry: choose "Mandala (radial)" and a petal count (or "Cross (4-way)") in the toolbar menus, then draw; the stroke repeats around the centre, and the fill bucket fills all matching petals at once.
-- Canvas size: press New to choose the size of a fresh picture, or the "Canvas size" button to resize the current one.
-- Save to Pictures: press Save, keep or change the name, and the PNG appears in Files under Pictures (Ctrl+S saves again to the same file).
+- Leaf symmetry: choose "Leaf (mirror)" in the symmetry menu and draw on one side; the stroke is mirrored on the other.
+- Mandala symmetry: choose "Mandala (radial)" and a petal count (or "Cross (4-way)"), then draw; the stroke repeats around the centre and the fill bucket fills all matching petals at once.
+- Canvas size: press New to choose the size of a fresh picture, or the "Canvas size" button (top right) to resize the current one.
+- Save and download: press Save, keep or change the name, and the PNG appears in Files under Pictures (Ctrl+S saves again to the same file); the download arrow puts a PNG on your computer.
 - Open a picture: press Open and pick a PNG, JPEG, WebP or GIF from your files.
-- Download: press the download arrow to get the picture as a PNG on your computer.
 - Draft: draw something, close the window or reload the page, open Sketch again and the unsaved drawing with its layers is still there.
-- Copy and paste: with "Select and move", drag a box and press Ctrl+C then Ctrl+V; the copy lands on a new layer, ready to drag (Ctrl+X cuts, Ctrl+A selects everything; a picture copied on your computer can be pasted too).
-- Add picture as layer: press "Add picture" under the layer buttons and pick a file, or drag an image file from your computer onto the canvas; drag it into place and press Esc.
-- Clear layer: press "Clear layer" to erase just the current layer (Undo brings it back).
-- Right-click menus: right-click the picture for Undo, Cut, Copy, Paste, Select all and Clear layer, or right-click a layer for Rename, Duplicate, Hide, Move, Merge down and Delete.
 
 ## Slides
 - New deck from a template: open Slides, click Blank, Talk or Project update, name it and press Create; it is saved as a .deck file in Documents.
@@ -676,22 +662,16 @@ Every line was tried in a real browser by someone other than its builder. 678 fe
 - Roots: under the notes, + Link ties the deck to a note, task, event or file.
 
 ## Studio
-
-- Drum sequencer with 8 synthesised voices: open Studio, on the Drums tab click squares (or hold and drag across them) and press Play.
-- Starter groove: on the Drums tab of an empty song (press "New" for one) press "Load a starter groove", then Play.
+- Drum sequencer with 8 synthesised voices: open Studio, press "Load a starter groove" on an empty song ("New" gives you one) or click squares (hold and drag to paint), then press Play.
 - 16 or 32 steps: with some hits in the pattern press "32 steps", then "Copy bar 1 into it" in the message that appears.
-- Fill, shift or clear a drum row: right-click a drum row and choose for example "Kick: on every beat" or "Shift one step later".
-- Accented and soft hits: right-click a lit drum square and choose "Accent this hit" or "Soften this hit".
-- Melody grid: open the Melody tab and click a square to place a note, drag right to make it longer, click a note to delete it.
-- Note menu: right-click a note for Longer, Shorter, Up, Down and Delete note.
-- Move a melody by an octave: right-click the letter of a pattern that has notes, for example A, and choose "Melody of A up an octave".
+- Drum menus: right-click a drum name to fill, shift or clear its row (for example "Kick: on every beat"), or right-click a lit square for "Accent this hit" or "Soften this hit".
+- Melody grid: on the Melody tab click a square to place a note, drag right to make it longer, click a note to delete it, or right-click it for Longer, Shorter, Up, Down and Delete note.
+- Move a melody by an octave: right-click a pattern letter that has notes, for example A, and choose "Melody of A up an octave".
 - Scale lock: on the Melody tab choose a Key and scale, then switch "Scale lock" off to see every semitone and on to see only the scale.
-- Playing with the computer keyboard: press A S D F G H J K L (Q to P an octave up while "Scale lock" is on), Z and X change octave, 1 to 8 play the drums, Space plays or stops.
-- On-screen keys and drum pads: click or slide across the keys at the bottom of the window, or click the drum pads above them.
+- Play it live: press A S D F G H J K L (Q to P an octave up while "Scale lock" is on), 1 to 8 for drums, Z and X to change octave and Space to play or stop, or slide across the on-screen keys and click the drum pads.
 - Record what you play: while stopped press "Record", play keys or number keys, and they appear in the pattern on screen.
 - Metronome: press the stopwatch button next to Record, then Play.
-- Synth presets and sound design: on the Sound tab pick a preset, change the wave, envelope, filter cutoff or resonance, and press "Test sound".
-- Delay and reverb: on the Sound tab move "Delay mix", "Feedback", the delay Time, "Reverb mix" and "Room size", then press "Test sound".
+- Sound design: on the Sound tab pick a preset, change the wave, envelope, filter cutoff, resonance, delay or reverb, and press "Test sound".
 - Tempo, tap tempo and swing: type in Tempo, press "Tap" in time, or move the Swing slider.
 - Per-track volume, mute and solo: use M, S and the slider beside each drum, and the same beside the sound name on the Melody tab.
 - Patterns A to D: switch with the A to D buttons, copy and paste with the two icons after "32 steps", or right-click a letter to copy it into another.
