@@ -10,8 +10,9 @@ export const SAMPLES = 60;
 
 const ceiling = (v) => [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((c) => v <= c) || Math.ceil(v / 10000) * 10000;
 
-/** samples: oldest first, milliseconds, or null for a request that failed. */
-export function LatencyChart({ samples }) {
+/** samples: oldest first, { at, ms } with ms null for a request that failed. label(t) formats the moment. */
+export function LatencyChart({ samples: taken, label }) {
+  const samples = taken.map((s) => s.ms);
   const ok = samples.filter((v) => v !== null);
   const top = ceiling(Math.max(1, ...ok));
   const x = (i) => ((SAMPLES - samples.length + i) / (SAMPLES - 1)) * 600;
@@ -31,6 +32,7 @@ export function LatencyChart({ samples }) {
         <polygon class="monitor-area" points=${`${r[0][0].toFixed(1)},96 ${line(r)} ${r.at(-1)[0].toFixed(1)},96`} />
         <polyline class="monitor-line" points=${line(r.length === 1 ? [r[0], [r[0][0] + 2, r[0][1]]] : r)} vector-effect="non-scaling-stroke" />`)}
       ${samples.map((v, i) => v === null && html`<line x1=${x(i)} x2=${x(i)} y1="6" y2="96" class="monitor-lost" vector-effect="non-scaling-stroke" />`)}
+      ${taken.map((s, i) => html`<rect key=${s.at} class="monitor-hit" x=${x(i) - 5} y="0" width="10" height="100"><title>${s.ms === null ? 'No answer' : `${s.ms} ms`} at ${label(s.at)}</title></rect>`)}
     </svg>
     <span class="monitor-axis">0 ms</span>
   </div>`;

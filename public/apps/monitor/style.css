@@ -42,6 +42,10 @@
 .monitor-log .icon { align-self: center; }
 .monitor-recent button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: 13px var(--font-ui); text-align: left; padding: 5px 0; cursor: pointer; }
 .monitor-recent button:hover { background: var(--surface-3); }
+.monitor-hit { fill: transparent; }
+.monitor-hit:hover { fill: color-mix(in srgb, var(--text) 14%, transparent); }
+.monitor-big button { display: flex; gap: 8px; width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: 13px var(--font-ui); text-align: left; padding: 4px 0; cursor: pointer; }
+.monitor-big button:hover { background: var(--surface-3); }
 .monitor-facts { margin: 0; }
 .monitor-facts div { display: flex; justify-content: space-between; gap: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); font-size: 13px; }
 .monitor-facts dt { color: var(--muted); }

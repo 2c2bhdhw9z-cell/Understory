@@ -47,6 +47,22 @@ await withOS(async (os) => {
   await card('Live events').getByRole('button', { name: 'Resume' }).click();
   await expectText(card('Live events'), 'later.md');
 
+  // Biggest files, reminders, minimize from the list, hover values on the graph.
+  await os.api('PUT', '/api/reminders/monitor-test', { at: Date.now() + 3600_000, title: 'Stretch your legs', app: 'clock' });
+  await expectText(card('Coming up'), 'Stretch your legs');
+  await expectText(card('Your storage'), 'reading.md');
+  await card('Open windows').getByRole('button', { name: /^Minimize .*Notes/ }).click();
+  await until(async () => page.locator('.window[data-app="notes"].hidden').count(), 'notes minimized');
+  await card('Open windows').getByRole('button', { name: /^Focus .*Notes/ }).click();
+  await until(async () => page.locator('.window[data-app="notes"]:not(.hidden).focused').count(), 'notes back');
+  await os.open('monitor');
+  assert.match(await win.locator('.monitor-hit title').last().textContent(), /(\d+ ms|No answer) at /);
+  await card('Your storage').getByRole('button', { name: /reading\.md/ }).click();
+  const files = page.locator('.window[data-app="files"]');
+  await files.getByText('reading.md').first().waitFor();
+  await files.getByRole('button', { name: 'Close', exact: true }).click();
+  await os.open('monitor');
+
   await sleep(2500);
   await os.shot('monitor-main');
   await win.locator('.app-main').evaluate((e) => { e.scrollTop = e.scrollHeight; });

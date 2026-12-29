@@ -1,5 +1,5 @@
 /** Monitor: what the server, your storage and your desktop are doing right now. */
-import { html, render, useState, useEffect, useRef, Button, Icon, fmt, cls } from '@os/ui';
+import { html, render, useState, useEffect, useRef, Button, IconButton, Icon, fmt, cls } from '@os/ui';
 import { LatencyChart, StorageChart, SAMPLES } from './charts.js';
 
 const pad = (n) => String(n).padStart(2, '0');
@@ -44,6 +44,9 @@ const Facts = ({ rows }) => html`<dl class="monitor-facts">${rows.map(([k, v]) =
 function App({ ctx }) {
   const [stats, setStats] = useState(null);
   const [recent, setRecent] = useState([]);
+  const [big, setBig] = useState([]);
+  const [reminders, setReminders] = useState([]);
+  const opened = useRef(Date.now());
   const [samples, setSamples] = useState([]);
   const [events, setEvents] = useState([]);
   const [frozen, setFrozen] = useState(null); // { list, upto }: the log as it was when "Pause" was pressed
@@ -63,9 +66,13 @@ function App({ ctx }) {
       if (locked()) return;
       try {
         const sent = Date.now();
-        const [next, log] = await Promise.all([ctx.api.get('/api/monitor/stats'), ctx.api.get('/api/activity')]);
+        const next = await ctx.api.get('/api/monitor/stats');
+        const got = Date.now();
+        const [log, files, waiting] = await Promise.all([ctx.api.get('/api/activity'), ctx.fs.all(), ctx.api.get('/api/reminders')]);
         if (!alive) return;
-        offset.current = next.now - (sent + Date.now()) / 2;
+        offset.current = next.now - (sent + got) / 2;
+        setBig(files.filter((f) => f.type === 'file').sort((a, b) => b.size - a.size).slice(0, 5));
+        setReminders(waiting.sort((a, b) => a.at - b.at));
         setStats(next);
         setRecent(log.slice(0, 12));
         setError('');
@@ -80,7 +87,7 @@ function App({ ctx }) {
         const res = await fetch('/api/health', { cache: 'no-store' });
         if (res.ok) { await res.json(); ms = Math.max(1, Math.round(performance.now() - t)); }
       } catch {}
-      if (alive) setSamples((s) => [...s.slice(-(SAMPLES - 1)), ms]);
+      if (alive) setSamples((s) => [...s.slice(-(SAMPLES - 1)), { at: Date.now(), ms }]);
     };
     const note = (icon, text) => {
       if (!alive) return;
@@ -156,10 +163,13 @@ function App({ ctx }) {
   };
 
   const serverNow = Date.now() + offset.current;
-  const last = samples.at(-1);
-  const good = samples.filter((v) => v !== null);
+  const last = samples.at(-1)?.ms;
+  const good = samples.map((s) => s.ms).filter((v) => v !== null);
+  const drift = Math.round(offset.current / 1000);
+  const driftText = Math.abs(drift) < 2 ? 'your clock agrees' : `your clock is ${Math.abs(drift)} s ${drift > 0 ? 'behind' : 'ahead'}`;
   const average = good.length ? Math.round(good.reduce((a, b) => a + b, 0) / good.length) : null;
-  const facts = browserFacts();
+  const facts = [...browserFacts(), ['Monitor open for', duration(Date.now() - opened.current)]];
+  const minimize = (w) => { w.el.querySelector('[data-act="min"]')?.click(); setTick((t) => t + 1); };
 
   const itemRows = stats ? [
     ...apps.filter((a) => a.collections?.length).map((a) => ({
@@ -178,6 +188,8 @@ function App({ ctx }) {
   ] : [];
   const log = frozen ? frozen.list : events;
   const waiting = frozen ? events.filter((e) => e.id > frozen.upto).length : 0;
+
+  const openFile = (f) => ctx.openApp('files', { path: ctx.paths.dirname(f.path), select: f.path });
 
   const saveReport = async () => {
     const lines = [
@@ -212,13 +224,13 @@ function App({ ctx }) {
     <div class="app-main"><div class="monitor-grid">
       <div class="monitor-tiles">
         ${tile('Server uptime', stats ? duration(serverNow - stats.startedAt) : '…', 'since it last started')}
-        ${tile('Server time', stats ? clockAt(serverNow) : '…', stats ? fmt.date(serverNow) : '')}
+        ${tile('Server time', stats ? clockAt(serverNow) : '…', stats ? `${fmt.date(serverNow)} · ${driftText}` : '')}
         ${tile('People online', stats ? stats.online : '…', stats ? `of ${stats.accounts} account${stats.accounts === 1 ? '' : 's'}` : '')}
         ${tile('Response time', last === undefined ? '…' : last === null ? 'no answer' : `${last} ms`, average === null ? '' : `${average} ms on average`)}
       </div>
 
       <${Card} title="Response time, last 2 minutes" icon="activity" wide>
-        <${LatencyChart} samples=${samples} />
+        <${LatencyChart} samples=${samples} label=${clockAt} />
         <div class="muted small">One check every 2 seconds. ${good.length} answered${samples.length > good.length ? `, ${samples.length - good.length} lost` : ''}${good.length ? ` · fastest ${Math.min(...good)} ms · slowest ${Math.max(...good)} ms` : ''}</div>
       <//>
 
@@ -227,12 +239,15 @@ function App({ ctx }) {
           <img src=${`/apps/${w.app}/icon.svg`} alt="" />
           <span class="grow"><span class="ellipsis">${w.title}</span><span class="muted small">${w.self ? 'this window' : w.minimized ? 'minimized' : w.away ? 'on another clearing' : w.focused ? 'in front' : 'open'}</span></span>
           <${Button} small disabled=${w.self} aria-label=${`Focus ${w.title}`} onClick=${() => focus(w)}>Focus<//>
+          <${IconButton} icon="minus" title=${`Minimize ${w.title}`} disabled=${w.minimized} onClick=${() => minimize(w)} />
           <${Button} small variant="ghost" aria-label=${`Close ${w.title}`} onClick=${() => close(w)}>Close<//>
         </li>`)}</ul>
       <//>
 
       <${Card} title="Your storage" icon="hard-drive">
         ${stats ? html`<${StorageChart} storage=${stats.storage} />` : html`<p class="muted">Measuring…</p>`}
+        ${big.length > 0 && html`<div class="side-title">Biggest files</div>
+          <ul class="monitor-big">${big.map((f) => html`<li key=${f.id}><button type="button" title=${`Show ${f.path} in Files`} onClick=${() => openFile(f)}><span class="grow ellipsis">${f.name}</span><span class="muted">${fmt.bytes(f.size)}</span></button></li>`)}</ul>`}
       <//>
 
       <${Card} title="Your items by app" icon="list">
@@ -246,6 +261,12 @@ function App({ ctx }) {
         <ol class="monitor-log" aria-live="off">${log.map((e) => html`<li key=${e.id}><span class="muted mono">${clockAt(e.at)}</span><${Icon} name=${e.icon} size=${13} /><span class="grow">${e.text}</span></li>`)}</ol>
         ${!log.length && html`<p class="muted small">Nothing has happened since this window opened. Make a note or open an app and it shows up here at once.</p>`}
         ${frozen && html`<p class="muted small">Paused.${waiting ? ` ${waiting} new event${waiting === 1 ? '' : 's'} waiting.` : ''}</p>`}
+      <//>
+
+      <${Card} title="Coming up" icon="bell" extra=${html`<span class="chip">${reminders.length}</span>`}>
+        <ul class="monitor-recent">${reminders.slice(0, 8).map((r) => html`<li key=${r.id}><button type="button" title=${r.app ? `Open ${appName(r.app)}` : r.title} onClick=${() => r.app && ctx.openApp(r.app, r.args || {})}>
+          <img src=${r.app ? `/apps/${r.app}/icon.svg` : '/favicon.svg'} alt="" /><span class="grow"><span class="ellipsis">${r.title}</span><span class="muted small">${r.app ? appName(r.app) : 'Reminder'}${r.repeat ? ` · repeats ${r.repeat}` : ''}</span></span><span class="muted small">${fmt.dateTime(r.at)}</span></button></li>`)}</ul>
+        ${!reminders.length && html`<p class="muted small">No reminders are waiting. Alarms, event and task reminders are listed here.</p>`}
       <//>
 
       <${Card} title="Recent activity" icon="history">
