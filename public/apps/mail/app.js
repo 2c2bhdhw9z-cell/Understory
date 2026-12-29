@@ -332,7 +332,11 @@ function Mail({ ctx }) {
       e.preventDefault();
       const next = shown[Math.max(0, Math.min(shown.length - 1, i + (e.key === 'ArrowDown' ? 1 : -1)))];
       if (next) { open(next); listRef.current.querySelector(`[data-id="${next.id}"]`)?.focus(); }
-    } else if (e.key === 'Delete' && i >= 0 && shown[i].folder !== 'trash') { e.preventDefault(); trash(shown[i]); }
+    } else if (e.key === 'Delete' && i >= 0 && shown[i].folder !== 'trash') {
+      e.preventDefault();
+      // Keep the keyboard in the list, on the letter that took the deleted one's place.
+      trash(shown[i]).then(() => setTimeout(() => listRef.current?.querySelector('.mail-item.active, .mail-item')?.focus(), 50));
+    }
   };
 
   if (!messages) return html`<div class="app mail"><div class="pad muted">Fetching your mail…</div></div>`;

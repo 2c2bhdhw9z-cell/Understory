@@ -15,5 +15,4 @@
 - Room notifications: click "Notify me" in a room's header to be told about new messages there and "Notifying" to stop; posting in a room turns it on.
 - Unsent text is kept: type something without sending, switch conversations or reload the page, and it is still in that conversation's box.
 - Mention suggestions: type @ and the first letters of a username, then press Enter or click the suggestion.
-- Delete your own room: open a room you created and click the bin in its header (or right-click the room), then confirm.
-- Sidebar menu: right-click a room or a person to open the conversation or mark it read; rooms also offer notifications on or off, and deletion for your own.
+- Room menu and deleting: right-click a room or a person for "Open" (and "Mark as read" when something is unread); rooms also turn notifications on or off, and a room you created can be deleted there or with the bin in its header.
