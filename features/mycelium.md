@@ -1,14 +1,13 @@
 ## Mycelium
-- A living web of your links: open Mycelium to see every linked note, task, event, contact, file and board joined by glowing threads with moving nutrients.
-- Link from the empty state: with nothing linked yet, pick a First item and a Second item in the middle of the window and press Link them.
-- Link by dragging: hover a node, drag from its yellow + to another node and release (or Shift-drag node to node).
-- Link with a button: press Link two items, choose both, then Link them.
+- Link two items: open Mycelium and, while nothing is linked, pick a First item and a Second item in the middle of the window (your folders are already there to pick) and press Link them; later use the Link two items button.
+- A living web: every linked note, task, event, contact, file, folder and board shows as a node, joined by glowing threads with moving nutrients.
+- Link by dragging: hover a node and drag from its yellow + onto another node (or Shift-drag node to node).
 - Explore: drag the background to pan, scroll to zoom, drag a node to pin it where you drop it, hover a node to light up its neighbours.
-- Side card: click a node to see a preview and its links; Open opens the item, the unlink button removes a thread (with Undo), Link to… adds one.
-- Filter by type: click the coloured Note, Task, Event… chips above the web to hide or show that kind.
+- Side card: click a node for a preview and its links; Open opens the item, "Link to…" adds a thread and the unlink button removes one (with Undo).
+- Filter by type: click the coloured Note, Task, Folder… chips above the web to hide or show that kind.
 - Search the web: type in "Find in the web" and click a result to glide to it.
-- Unlinked recent items: switch it on to see recent items with no links as dashed spores you can link.
-- Grow a path: press Grow a path, choose two items, and the shortest chain between them lights up; click a step to see it.
+- Unlinked recent items: make a new note or task, switch this on, and anything without a link appears as a dashed spore you can drag a thread to.
+- Grow a path: with three or more linked items, press Grow a path, choose two, and the shortest chain between them lights up; click a step to see it.
 - Replay growth: press Replay growth to watch the threads grow back in the order you linked them.
 - Colonies: the bottom-left counter shows how many separate clusters your links form.
-- Save a picture: the camera button writes a PNG of the web to /Pictures.
+- Save a picture: the camera button at the bottom right writes a PNG of the web to your Pictures folder.

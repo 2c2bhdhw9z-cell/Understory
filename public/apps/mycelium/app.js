@@ -298,7 +298,8 @@ function Mycelium({ ctx }) {
   }, []);
 
   const connections = sel ? links.filter((l) => l.a === selected || l.b === selected).map((l) => ({ link: l, other: known.get(l.a === selected ? l.b : l.a) })).filter((c) => c.other) : [];
-  const empty = graph && !links.length && !unlinked;
+  const empty = graph && !links.length && !ghosts.length;
+  const loose = items.some((i) => !i.isDir && !linked.has(i.ref));
 
   return html`<div ref=${root} class=${cls('mycelium', narrow && 'mycelium-narrow')}>
     <div class="mycelium-head">
@@ -330,7 +331,7 @@ function Mycelium({ ctx }) {
             <p>A <strong>root</strong> is a thread between any two things: a note and a task, an event and a file. Add one with “+ Link” under any item, or tie two together right here.</p>
             ${known.size >= 2
               ? html`<${TwoItems} items=${[...known.values()]} ok="Link them" close=${(pair) => pair && link(...pair)} />
-                <button type="button" class="btn btn-ghost btn-small" onClick=${() => setUnlinked(true)}>Show my recent items as spores</button>`
+                ${loose && html`<button type="button" class="btn btn-ghost btn-small" onClick=${() => setUnlinked(true)}>Show my recent items as spores</button>`}`
               : html`<p class="muted">You need two items to link. Make a note or a task first.</p>
                 <div class="row wrap"><${Button} icon="sticky-note" onClick=${() => ctx.openApp('notes')}>Open Notes<//><${Button} icon="list-checks" onClick=${() => ctx.openApp('tasks')}>Open Tasks<//></div>`}
           </div>
@@ -346,7 +347,9 @@ function Mycelium({ ctx }) {
           </div>
         </div>
 
-        ${shown.length > 0 && !path && !picking && !sel && html`<div class="mycelium-tip small muted">Drag from a node’s + to another to link them · click for details · double-click to open</div>`}
+        ${(shown.length > 0 || unlinked) && !path && !picking && !sel && html`<div class="mycelium-tip small muted">${unlinked && !ghosts.length
+          ? 'Nothing is waiting for a link: a new note, task or file appears here as a dashed spore'
+          : 'Drag from a node’s + to another to link them · click for details · double-click to open'}</div>`}
         ${replay !== null && html`<div class="mycelium-banner" role="status" aria-label="Growth replay"><span>Thread <strong>${Math.min(replay, history.length)}</strong> of ${history.length}${replay > 0 ? ` · tied ${fmt.dateTime(history[Math.min(replay, history.length) - 1].createdAt)}` : ''}</span></div>`}
         ${picking && html`<div class="mycelium-banner" role="status"><span>Click the item to grow a path to from <strong>${name(picking)}</strong></span>
           <button type="button" class="btn btn-small" onClick=${() => setPicking(null)}>Cancel</button></div>`}
