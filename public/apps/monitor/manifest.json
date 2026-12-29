@@ -1,0 +1,9 @@
+{
+  "name": "Monitor",
+  "description": "Live view of the server, your storage and your open windows",
+  "category": "System",
+  "order": 5,
+  "icon": "icon.svg",
+  "window": { "width": 980, "height": 680, "minWidth": 420, "minHeight": 360 },
+  "single": true
+}
