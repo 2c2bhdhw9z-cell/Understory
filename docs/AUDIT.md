@@ -118,3 +118,4 @@ The same 36 "Not tried" lines, tried in a real browser with a fresh account.
 | Batch | Lines | Passed | Failed | Running tally (of 36) |
 | --- | --- | --- | --- | --- |
 | 1: Sketch L620 L621 L623 L626 L631; Slides L637 L640 L645 L653 L657 | 10 | 10 | 0 | 10 tried, 10 passed |
+| 2: Studio L663 L669 L673 L678; Terminal L703 L706 L720; Writer L727 L728 L748 | 10 | 10 | 0 | 20 tried, 20 passed |
