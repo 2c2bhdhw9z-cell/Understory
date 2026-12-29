@@ -114,7 +114,9 @@ await withOS(async (os) => {
   await box(a).press('Enter');
   assert.equal(await box(a).inputValue(), 'hi @eve ');
   await box(a).press('Enter');
-  await expectText(eve.locator('.toasts'), 'ada in #garden');
+  await expectText(eve.locator('.toasts'), 'ada mentioned you in #garden');
+  await say(a, '@eve once more');
+  await expectText(eve.locator('.toasts'), '@eve once more'); // being named gets through the one-per-burst limit
 
   // watching a conversation does not mark arriving messages as new
   await side(b2, 'garden').click();

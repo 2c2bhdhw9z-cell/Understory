@@ -54,21 +54,22 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
 
   function announce(r, from, m) {
     const to = new Set(r.members);
+    const mentioned = new Set();
     if (r.type === 'room') {
       for (const [, name] of m.text.matchAll(/@([A-Za-z0-9._-]{2,24})/g)) {
         const u = auth.findByName(name.replace(/\.+$/, ''));
-        if (u) to.add(u.id);
+        if (u) { to.add(u.id); mentioned.add(u.id); }
       }
     }
     for (const uid of to) {
       if (uid === from.id || !userOf(uid) || looking(uid, r.id)) continue;
       const s = state(uid);
-      // One notification per unread burst, not one per line.
-      if (Date.now() - (s.told[r.id] || 0) < 60_000) continue;
+      // One notification per unread burst, not one per line. Being named is always worth telling.
+      if (!mentioned.has(uid) && Date.now() - (s.told[r.id] || 0) < 60_000) continue;
       s.told[r.id] = Date.now();
       saveState(uid);
       system.notify(uid, {
-        title: r.type === 'dm' ? `Message from ${from.displayName}` : `${from.displayName} in #${r.name}`,
+        title: r.type === 'dm' ? `Message from ${from.displayName}` : `${from.displayName} ${mentioned.has(uid) ? 'mentioned you ' : ''}in #${r.name}`,
         body: m.text.slice(0, 140), app: 'chat', args: { room: r.id },
       });
     }
