@@ -122,5 +122,20 @@ await withOS(async (os) => {
   await gallery.getByTitle('Back to the grid').tap();
   await gallery.locator('.gallery-thumb').first().waitFor();
   await close('gallery');
+
+  step('music: tap a song to play, hold another to queue it');
+  const music = await os.open('music');
+  await music.getByRole('button', { name: 'Add sample tracks' }).tap();
+  const songs = music.locator('.music-play');
+  await songs.nth(3).waitFor({ timeout: 30000 });
+  await songs.first().tap();
+  await until(async () => (await music.locator('.app.music').getAttribute('data-state')) === 'playing', 'the song playing');
+  await hold(songs.nth(1));
+  await page.getByRole('menuitem', { name: 'Add to queue' }).tap();
+  await music.locator('.music-side .side-item', { hasText: 'Queue' }).tap();
+  await until(async () => (await songs.count()) === 5, 'the queued song');
+  await music.getByRole('button', { name: 'Pause', exact: true }).tap();
+  await until(async () => (await music.locator('.app.music').getAttribute('data-state')) === 'paused', 'paused');
+  await close('music');
 }, PHONE);
 console.log('phone browse ok');

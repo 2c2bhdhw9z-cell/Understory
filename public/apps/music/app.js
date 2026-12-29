@@ -1,6 +1,7 @@
 // Music: plays the audio files in your Understory folders, with playlists, a queue and a visualiser.
 import { html, render, useState, useEffect, useRef, useMemo, useCollection, usePref, cls, fmt, Button, IconButton, Icon, EmptyState, SearchBox, Segmented } from '@os/ui';
 import { createPlayer } from './player.js';
+import { isTouch } from '/core/device.js';
 import { SAMPLES, renderSample } from './samples.js';
 
 export const AUDIO = ['.wav', '.mp3', '.ogg', '.m4a', '.flac'];
@@ -537,7 +538,7 @@ function Music({ ctx }) {
         ${working && html`<div class="music-working" role="status">${working}</div>`}
         ${shownView !== 'now' && files && !tracks.length && html`<${EmptyState} icon="music"
           title=${query ? 'No songs match' : shownView === 'queue' ? 'The queue is empty' : playlist ? 'This playlist is empty' : 'No music yet'}
-          hint=${query ? '' : shownView === 'queue' ? 'Play something from the Library.' : playlist ? 'Right-click a song in the Library and choose “Add to” this playlist.' : 'Drop audio files here, upload them, or let the forest compose some.'} />`}
+          hint=${query ? '' : shownView === 'queue' ? 'Play something from the Library.' : playlist ? `${isTouch() ? 'Touch and hold' : 'Right-click'} a song in the Library and choose “Add to” this playlist.` : 'Drop audio files here, upload them, or let the forest compose some.'} />`}
         ${shownView !== 'now' && tracks.length > 0 && html`<ul class="music-list" aria-label=${heading}>
           ${tracks.map((f, i) => {
             const isNow = shownView === 'queue' && !query ? i === st.index : f.id === player.id;
