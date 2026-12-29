@@ -130,3 +130,4 @@ html.phone .writer-outline .iconbtn, html.phone .writer-history .iconbtn { width
 html.phone .writer-status { flex-wrap: nowrap; overflow: hidden; white-space: nowrap; }
 html.phone .writer-status > span:nth-child(2), html.phone .writer-goal { display: none; }
 html.phone .writer-status .btn-small { min-height: 30px; }
+html.phone .writer-banner > .grow { flex: 1 0 100%; } /* the message on its own line, not a narrow column */

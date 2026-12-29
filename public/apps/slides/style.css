@@ -171,3 +171,4 @@ html.phone .slides-side-actions .iconbtn { width: 38px; height: 38px; }
 }
 /* On its side the slide reaches the bottom edge: the buttons fade so it shows through. */
 @media (orientation: landscape) { html.phone .sp.idle .sp-hud { opacity: .3; } }
+html.phone .slides-stage .sl-pick { font-size: 56px; padding: 40px 56px; } /* drawn small: keep it big enough to tap */

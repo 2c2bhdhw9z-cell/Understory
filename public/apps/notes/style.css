@@ -179,3 +179,11 @@ html.phone .notes-preview table { display: block; max-width: 100%; overflow-x: a
   html.phone .notes-narrow .notes-side { overflow-y: auto; }
   html.phone .notes-list { flex: none; overflow: visible; }
 }
+/* Version history: the dialog's three buttons wrap, and the preview gives way to them. */
+html.phone .notes-history { height: auto; flex: 1 1 360px; min-height: 160px; }
+html.phone .notes-history ~ .actions { flex-wrap: wrap; flex: none; }
+html.phone .notes-history ~ .actions > .grow { flex-basis: 100%; }
+html.phone .notes-history ~ .actions > .grow:empty { display: none; }
+html.phone .notes-history ~ .actions .btn-primary { flex: 1 0 100%; justify-content: center; }
+html.phone .notes-banner > .grow { flex: 1 0 100%; }
+html.phone .notes-version { min-height: 0; overflow: hidden; }
