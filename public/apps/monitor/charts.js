@@ -1,5 +1,6 @@
 /** The two small charts of Monitor: round-trip time over the last two minutes, and storage by kind. */
-import { html, fmt } from '@os/ui';
+import { html, useState, fmt } from '@os/ui';
+import { isTouch } from '/core/device.js';
 
 export const KIND_COLORS = {
   Images: '#3f9bd1', Audio: '#b852b8', Video: '#d9533f', Text: '#6fb54e', Other: '#8d9aa8',
@@ -12,6 +13,10 @@ const ceiling = (v) => [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000].find((c)
 
 /** samples: oldest first, { at, ms } with ms null for a request that failed. label(t) formats the moment. */
 export function LatencyChart({ samples: taken, label }) {
+  // A finger has no hover: tapping the graph reads the check under it.
+  const [picked, setPicked] = useState(null);
+  const read = (s) => `${s.ms === null ? 'No answer' : `${s.ms} ms`} at ${label(s.at)}`;
+  const chosen = taken.find((s) => s.at === picked);
   const samples = taken.map((s) => s.ms);
   const ok = samples.filter((v) => v !== null);
   const top = ceiling(Math.max(1, ...ok));
@@ -32,9 +37,10 @@ export function LatencyChart({ samples: taken, label }) {
         <polygon class="monitor-area" points=${`${r[0][0].toFixed(1)},96 ${line(r)} ${r.at(-1)[0].toFixed(1)},96`} />
         <polyline class="monitor-line" points=${line(r.length === 1 ? [[r[0][0] - 5, r[0][1]], r[0]] : r)} vector-effect="non-scaling-stroke" />`)}
       ${samples.map((v, i) => v === null && html`<line x1=${x(i)} x2=${x(i)} y1="6" y2="96" class="monitor-lost" vector-effect="non-scaling-stroke" />`)}
-      ${taken.map((s, i) => html`<rect key=${s.at} class="monitor-hit" x=${x(i) - 5} y="0" width="10" height="100"><title>${s.ms === null ? 'No answer' : `${s.ms} ms`} at ${label(s.at)}</title></rect>`)}
+      ${taken.map((s, i) => html`<rect key=${s.at} class="monitor-hit" x=${x(i) - 5} y="0" width="10" height="100" onClick=${isTouch() ? () => setPicked(s.at) : undefined}><title>${read(s)}</title></rect>`)}
     </svg>
     <span class="monitor-axis">0 ms</span>
+    ${isTouch() && html`<span class="monitor-picked" role="status">${chosen ? read(chosen) : 'Tap the graph to read one check.'}</span>`}
   </div>`;
 }
 

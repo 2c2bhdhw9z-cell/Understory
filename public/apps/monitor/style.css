@@ -57,3 +57,11 @@
   .monitor-grid { grid-template-columns: minmax(0, 1fr); }
   .monitor-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
+
+/* ---------------------------------------------------------------- touch */
+.monitor-picked { font-size: 13px; }
+html.touch .monitor .btn { min-height: 36px; min-width: 44px; justify-content: center; }
+html.touch .monitor .iconbtn { width: 36px; height: 36px; }
+html.touch .monitor :is(.monitor-big button, .monitor-bar, .monitor-recent button) { min-height: 40px; align-items: center; }
+html.phone .monitor .monitor-windows li { gap: 4px; }
+html.phone .monitor .monitor-windows .grow .ellipsis { font-size: 13px; }
