@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 649 features in 33 sections.
+Every line was tried in a real browser by someone other than its builder. 663 features in 34 sections.
 
 ## Accounts and security
 
@@ -539,6 +539,22 @@ Every line was tried in a real browser by someone other than its builder. 649 fe
 - Search in text: click the magnifier (or press Ctrl+F), type, then press Enter or the arrows to step through matches.
 - Bookshelf: "Library" lists what you opened with progress; × removes it from the shelf (with Undo) and the file stays.
 - Time left: the status bar shows the percentage read, the minutes left and the current heading.
+
+## Rootbound
+- Play against the computer: open Rootbound and click a dashed square beside your top-left seedling; your root grows there, then the computer grows its own square by square.
+- Water and winning: grow roots next to the blue pools; at the end of each turn you drink 1 drop from every pool you touch (2 with two squares touching), and the first to hold more than half wins.
+- Terrain strategy: clay (striped) costs 2 growth, compost gives 2 back, stones and the other roots block the way, and every map is mirrored so both sides are equal.
+- Three difficulty levels: pick "Sprout", "Sapling" or "Old growth" at the top (Old growth plans its whole turn and your reply).
+- End turn: click "End turn" (or press E) to stop early; the turn also ends by itself when growth runs out.
+- Hint: click the sparkle button (or press H) and the best squares for this turn are numbered on the board.
+- Undo: click the curved arrow (or press U) to take back your last move, even after the computer has replied.
+- Win and loss detection: when a game ends, a card says who won, why and the score; "See the board" looks underneath and "Play again" starts a new patch.
+- Statistics: click the chart button for games played, won, lost, drawn, streaks and best margin per level, with "Reset statistics".
+- Saved game: close the window or reload the page in mid-game and the same board, roots and scores come back.
+- Keyboard play: arrows move the cursor, Enter or Space grows, N starts a new game.
+- Sounds and help: soft plucks and drips, a speaker button to mute, and "How to play" behind the "?" button.
+- Intake at a glance: each score card shows "+n a turn", the drops those roots will drink at the end of each turn.
+- Rematch: after a game click "Same patch" to play the very same map again.
 
 ## Settings
 

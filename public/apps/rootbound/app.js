@@ -31,7 +31,7 @@ function addResult(old = EMPTY_STATS, state) {
 }
 
 function showHelp(ctx) {
-  ctx.modal(({ close }) => html`
+  return ctx.modal(({ close }) => html`
     <h3>How to play Rootbound</h3>
     <div class="body rootbound-help">
       <p>Your seedling is top left (<b>Y</b>), the computer's top right (<b>C</b>). Drink <b>more than half of all the water</b> to win.</p>
@@ -49,7 +49,7 @@ function showHelp(ctx) {
 }
 
 function showStats(ctx, stats, reset) {
-  ctx.modal(({ close }) => html`
+  return ctx.modal(({ close }) => html`
     <h3>Statistics</h3>
     <div class="body"><table class="grid rootbound-stats">
       <tr><th>Level</th><th>Played</th><th>Won</th><th>Lost</th><th>Drawn</th><th>Streak</th><th>Best streak</th><th>Best margin</th></tr>
@@ -202,8 +202,8 @@ function Rootbound({ ctx }) {
   };
   const say = message || (s.over ? 'Game over.' : animating || thinking ? 'The computer is growing…'
     : !legal(s).length ? (frontier(s, 0).length ? 'Not enough growth for that clay: press End turn.' : 'Your roots have no room left: press End turn.')
-      : s.round === 1 ? `Click a dashed square beside your roots. You go first, so this turn has only 1 growth.`
-        : `Your turn: click a dashed square beside your roots (${s.growth} growth).`);
+      : s.round === 1 ? `Click a dashed square beside your roots. You go first, so only 1 growth. Roots next to a blue pool drink it.`
+        : `Your turn (${s.growth} growth): click a dashed square beside your roots. Roots next to a blue pool drink it.`);
 
   return html`<div class="app rootbound" ref=${root} tabindex="0" onKeyDown=${onKey}>
     <div class="toolbar">
@@ -213,9 +213,9 @@ function Rootbound({ ctx }) {
       <div class="spacer"></div>
       <${IconButton} icon="undo-2" title="Undo (U)" disabled=${!canUndo} onClick=${() => { undo(); back(); }} />
       <${IconButton} icon="sparkles" title="Hint (H)" disabled=${!yours} onClick=${() => { askHint(); back(); }} />
-      <${IconButton} icon="bar-chart-3" title="Statistics" onClick=${() => showStats(ctx, stats, () => setStats({}))} />
-      <${IconButton} icon=${muted ? 'volume-x' : 'volume-2'} title=${muted ? 'Turn sounds on' : 'Turn sounds off'} onClick=${() => setMuted(!muted)} />
-      <${IconButton} icon="help-circle" title="How to play" onClick=${() => showHelp(ctx)} />
+      <${IconButton} icon="bar-chart-3" title="Statistics" onClick=${async () => { await showStats(ctx, stats, () => setStats({})); back(); }} />
+      <${IconButton} icon=${muted ? 'volume-x' : 'volume-2'} title=${muted ? 'Turn sounds on' : 'Turn sounds off'} onClick=${() => { setMuted(!muted); back(); }} />
+      <${IconButton} icon="help-circle" title="How to play" onClick=${async () => { await showHelp(ctx); back(); }} />
     </div>
     <div class="rootbound-row">
       <div class="rootbound-stage">
@@ -227,7 +227,7 @@ function Rootbound({ ctx }) {
           <p class="rootbound-final">${mine} to ${theirs}</p>
           <div class="row wrap"><${Button} variant="primary" icon="refresh-cw" onClick=${() => start(current.level)}>Play again<//>
           <${Button} icon="repeat" title="A rematch on the very same map" onClick=${() => start(current.level, current.seed)}>Same patch<//>
-          <${Button} icon="bar-chart-3" onClick=${() => showStats(ctx, stats, () => setStats({}))}>Statistics<//>
+          <${Button} icon="bar-chart-3" onClick=${async () => { await showStats(ctx, stats, () => setStats({})); back(); }}>Statistics<//>
           <${Button} icon="eye" variant="ghost" onClick=${() => { setPeek(true); back(); }}>See the board<//></div>
         </div>`}
       </div>
