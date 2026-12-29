@@ -23,7 +23,7 @@
 .sketch-side .side-title { margin: 8px 0 0; }
 .sketch-side.floating { position: absolute; right: 0; top: 0; bottom: 0; z-index: 20; box-shadow: var(--shadow); }
 .sketch-slider { display: grid; grid-template-columns: 62px 1fr 36px; align-items: center; gap: 6px; font-size: 12px; color: var(--text-2); }
-.sketch-slider input { width: 100%; min-width: 0; accent-color: var(--accent); }
+.sketch-slider input { width: 100%; min-width: 0; accent-color: var(--accent-line); }
 .sketch-slider output { text-align: right; font-variant-numeric: tabular-nums; }
 .sketch-picker { width: 40px; height: 32px; padding: 0; border: 1px solid var(--border); border-radius: var(--radius-s); background: none; cursor: pointer; flex: none; }
 .sketch-swatches { display: grid; grid-template-columns: repeat(8, 1fr); gap: 4px; }

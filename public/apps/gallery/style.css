@@ -39,7 +39,7 @@
 .gallery-panel > * { flex: none; }
 .gallery-slider { display: flex; flex-direction: column; gap: 2px; font-size: 12px; color: var(--text-2); }
 .gallery-slider > span { display: flex; justify-content: space-between; }
-.gallery-slider input { width: 100%; accent-color: var(--accent); }
+.gallery-slider input { width: 100%; accent-color: var(--accent-line); }
 .gallery-info dl { margin: 0; font-size: 13px; }
 .gallery-info dt { color: var(--muted); font-size: 11px; }
 .gallery-info dd { margin: 0 0 8px; overflow-wrap: anywhere; }
