@@ -141,8 +141,8 @@ const foreign = parseICS([
 const local = (utc) => new Date(utc).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
 assert.equal(foreign.events[0].start, local('2027-01-10T17:00:00Z'));
 assert.equal(foreign.events[1].start, local('2027-01-10T12:00:00Z'));
-assert.equal(foreign.events[1].until, '2027-01-12');
-assert.deepEqual(foreign.events[1].skip, ['2027-01-11']);
+assert.equal(foreign.events[1].until, addDays(foreign.events[1].date, 2)); // COUNT=3, whatever the local date is
+assert.deepEqual(foreign.events[1].skip, [addDays(foreign.events[1].date, 1)]);
 assert.equal(foreign.events[2].title, 'Utc moved');
 assert.deepEqual([foreign.events[3].date, foreign.events[3].endDate, foreign.events[3].repeat], ['2027-01-12', '2027-01-13', null]);
 assert.equal(foreign.simplified, 1);
