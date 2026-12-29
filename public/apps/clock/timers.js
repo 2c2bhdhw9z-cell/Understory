@@ -64,10 +64,10 @@ export function Timers({ ctx, actions, timers, highlight }) {
         <button type="button" title=${`Start a ${span(p.duration)} timer`} onClick=${() => actions.addTimer(p.name, p.duration)}>${p.name}</button>
         <button type="button" aria-label=${`Remove preset ${p.name}`} title="Remove preset" onClick=${() => setOwn(own.filter((x) => x !== p))}>×</button></span>`)}
     </div>
-    <form class="clock-form card" onSubmit=${submit} aria-label="New timer">
+    <form class="clock-form card" novalidate onSubmit=${submit} aria-label="New timer">
       <div class="row wrap">
         <input class="input grow" type="text" aria-label="Timer name" placeholder="Name, e.g. Bread in the oven" maxlength="60" value=${form.name} onInput=${(e) => setForm((f) => ({ ...f, name: e.target.value }))} />
-        ${field('h', 'Hours', 99)}${field('m', 'Minutes', 59)}${field('s', 'Seconds', 59)}
+        ${field('h', 'Hours', 99)}${field('m', 'Minutes', 999)}${field('s', 'Seconds', 999)}
       </div>
       <div class="row wrap">
         <span class="clock-error small grow">${error}</span>

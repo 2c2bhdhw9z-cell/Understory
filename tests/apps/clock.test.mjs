@@ -131,6 +131,14 @@ await withOS(async (os) => {
   await expectText(win.locator('.clock-timer', { hasText: '10 min' }).locator('.clock-remaining'), /^1[01]:/);
   await win.getByRole('button', { name: '02:00', exact: true }).waitFor();
 
+  // "90 minutes" is a fine thing to type.
+  await win.getByLabel('Minutes').fill('90');
+  await win.getByRole('button', { name: 'Start timer' }).click();
+  const long = win.locator('.clock-timer', { hasText: '1:30:00' });
+  await long.waitFor();
+  await long.getByRole('button', { name: /Delete timer/ }).click();
+  await long.waitFor({ state: 'detached' });
+
   // A timer ringing while someone types leaves their words and their cursor alone.
   await win.getByLabel('Seconds').fill('2');
   await win.getByRole('button', { name: 'Start timer' }).click();
