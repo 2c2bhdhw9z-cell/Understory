@@ -202,7 +202,12 @@ function Studio({ ctx }) {
     const on = !live.current.recording;
     live.current.recording = on;
     setRecording(on);
-    if (on && !engine.playing) play();
+    if (on && !engine.playing) {
+      // Record into the pattern on screen, so what you play shows up in front of you.
+      live.current.songMode = false;
+      setSongMode(false);
+      play();
+    }
   };
 
   const press = (source, midi) => {
