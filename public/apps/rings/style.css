@@ -1,0 +1,40 @@
+.rings-app { container-type: inline-size; }
+.rings-body { flex: 1; display: flex; min-height: 0; }
+.rings-stage { flex: 1; min-width: 0; min-height: 0; position: relative; display: flex; flex-direction: column; align-items: center; padding: 8px; }
+.rings-svg { flex: 1; min-height: 0; width: 100%; cursor: pointer; outline: none; touch-action: manipulation; }
+.rings-svg:focus-visible { outline: 2px solid var(--accent); border-radius: var(--radius); }
+.rings-hover { fill: rgb(255 255 255 / 0.22); stroke: var(--text); stroke-width: 1.2; pointer-events: none; }
+.rings-sel { fill: none; stroke: var(--text); stroke-width: 3; pointer-events: none; }
+.rings-caption { text-align: center; }
+.rings-tip { position: absolute; z-index: 5; width: 228px; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 8px 10px; }
+.rings-tip-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
+.rings-dot { width: 9px; height: 9px; border-radius: 50%; flex: none; display: inline-block; }
+.rings-side { width: 300px; flex: none; overflow: auto; border-left: 1px solid var(--border); background: var(--surface-2); padding: 12px; }
+.rings-stats { display: flex; flex-direction: column; gap: 10px; }
+.rings-tiles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
+.rings-tile { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 6px; display: flex; flex-direction: column; align-items: center; text-align: center; line-height: 1.25; }
+.rings-tile strong { font: 600 20px var(--font-display); }
+.rings-best { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--text); font: 600 12px var(--font-ui); padding: 4px 0; cursor: pointer; text-align: left; }
+.rings-best:hover { text-decoration: underline; }
+.rings-bars { display: flex; align-items: flex-end; gap: 2px; height: 70px; }
+.rings-bars button { flex: 1; min-width: 0; height: 100%; display: flex; align-items: flex-end; border: 0; padding: 0; background: transparent; cursor: pointer; }
+.rings-bars button:hover { background: var(--surface-3); }
+.rings-bars span { width: 100%; background: var(--accent-line); border-radius: 2px 2px 0 0; }
+.rings-legend, .rings-filters { display: flex; flex-wrap: wrap; gap: 5px; }
+.rings-key { display: inline-flex; align-items: center; gap: 5px; border: 1px solid var(--border); background: var(--surface); color: var(--text); font: 12px var(--font-ui); border-radius: 20px; padding: 3px 9px; cursor: pointer; }
+.rings-key.active { border-color: var(--accent-line); background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
+.rings-item { display: flex; align-items: center; gap: 9px; width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: 13px var(--font-ui); text-align: left; padding: 6px 2px; cursor: pointer; }
+.rings-item:hover { background: var(--surface-3); }
+.rings-item img { width: 24px; height: 24px; flex: none; }
+.rings-item .grow { display: flex; flex-direction: column; }
+.rings-item.gone .rings-title { text-decoration: line-through; color: var(--muted); }
+.rings-day { display: flex; flex-direction: column; gap: 6px; }
+.rings-day h3 { margin: 0; text-align: center; }
+.rings-timeline { max-width: 760px; margin: 0 auto; padding: 12px 16px 24px; }
+.rings-timeline h4 { margin: 16px 0 4px; }
+
+@container (max-width: 700px) {
+  .rings-body { flex-direction: column; overflow: auto; }
+  .rings-stage { flex: none; height: min(440px, 100cqw); }
+  .rings-side { width: auto; flex: none; overflow: visible; border-left: 0; border-top: 1px solid var(--border); }
+}

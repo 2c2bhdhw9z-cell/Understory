@@ -1,0 +1,9 @@
+{
+  "name": "Rings",
+  "description": "Your activity as the growth rings of a tree",
+  "category": "System",
+  "order": 4,
+  "icon": "icon.svg",
+  "window": { "width": 1040, "height": 700, "minWidth": 420, "minHeight": 380 },
+  "single": true
+}
