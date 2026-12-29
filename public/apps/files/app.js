@@ -7,6 +7,7 @@ import { showProperties, showQuickView, showVersions, askConflict } from './ui/d
 import * as ops from './lib/ops.js';
 import { createUploader, readDrop } from './lib/upload.js';
 import { clipboard, setClipboard, onClipboard, dragging, DRAG_TYPE } from './lib/shared.js';
+import { isTouch } from '/core/device.js';
 import { describe, folderName, kindOf, nameProblem, parentOf, plainSnippet, plural, sortItems, uniqueName } from './lib/util.js';
 
 const NONE = { ids: new Set(), anchor: null, cursor: null };
@@ -68,6 +69,7 @@ function Files({ ctx }) {
   const [previewOn, setPreviewOn] = usePref(ctx, 'preview', true);
   const [overlay, setOverlay] = useState(false);
   const [renaming, setRenaming] = useState(null); // { id, order }
+  const [picking, setPicking] = useState(false); // touch screens: a tap selects instead of opening
   const [trashCount, setTrashCount] = useState(0);
   const [usage, setUsage] = useState(null);
   const [width, setWidth] = useState(1000);
@@ -110,6 +112,8 @@ function Files({ ctx }) {
   S.sel = sel;
   S.selected = selected;
   S.renaming = renaming;
+  S.picking = picking;
+  const touch = isTouch();
 
   const narrow = width < 640;
   const medium = width < 860;
@@ -212,6 +216,7 @@ function Files({ ctx }) {
     setLoc(next);
     setSel(NONE);
     setRenaming(null);
+    setPicking(false);
     setSortOverride(null);
     setOverlay(false);
     setDropKey(null);
@@ -316,7 +321,25 @@ function Files({ ctx }) {
       return { ids, anchor: list[a].id, cursor: item.id };
     });
   }
-  const selectAll = () => setSel((s) => ({ ids: new Set(S.shown.map((f) => f.id)), anchor: S.shown[0]?.id ?? null, cursor: s.cursor ?? S.shown[0]?.id ?? null }));
+  const selectAll = () => {
+    if (isTouch()) setPicking(true);
+    setSel((s) => ({ ids: new Set(S.shown.map((f) => f.id)), anchor: S.shown[0]?.id ?? null, cursor: s.cursor ?? S.shown[0]?.id ?? null }));
+  };
+
+  /** On a touch screen one tap opens; while selecting, it adds to or takes from the selection. */
+  function tapped(item) {
+    if (S.renaming) return;
+    if (S.picking) { toggle(item); return; }
+    if (Date.now() - (S.openedAt || 0) < 350) return; // the second half of a double tap
+    S.openedAt = Date.now();
+    setSel(NONE);
+    open(item);
+  }
+  const pick = (list = []) => {
+    setPicking(true);
+    setSel({ ids: new Set(list.map((f) => f.id)), anchor: list[0]?.id ?? null, cursor: list.at(-1)?.id ?? null });
+  };
+  const donePicking = () => { setPicking(false); setSel(NONE); };
 
   // ------------------------------------------------------------ actions
   const currentFolder = () => (S.loc.kind === 'folder' ? S.loc.path : null);
@@ -405,8 +428,9 @@ function Files({ ctx }) {
   const newFolder = () => newItem(ops.createFolder);
   const newFile = () => newItem(ops.createTextFile);
 
-  const cut = (list) => list.length && setClipboard('cut', list);
-  const copy = (list) => list.length && setClipboard('copy', list);
+  // After Cut or Copy a tap must open folders again, to reach the place to paste into.
+  const cut = (list) => { if (list.length) { setClipboard('cut', list); if (S.picking) donePicking(); } };
+  const copy = (list) => { if (list.length) { setClipboard('copy', list); if (S.picking) donePicking(); } };
 
   async function paste(folder = currentFolder()) {
     if (!clipboard.items.length) return;
@@ -440,9 +464,10 @@ function Files({ ctx }) {
     return after(ops.transfer(ctx, list, folder, mode));
   }
 
-  const trash = (list) => list.length && after(ops.moveToTrash(ctx, list));
-  const restore = (list) => list.length && after(ops.restore(ctx, list));
-  const purge = (list) => list.length && after(ops.deleteForever(ctx, list));
+  const settle = (done) => { if (S.picking && done?.length) donePicking(); };
+  const trash = (list) => list.length && after(ops.moveToTrash(ctx, list)).then(settle);
+  const restore = (list) => list.length && after(ops.restore(ctx, list)).then(settle);
+  const purge = (list) => list.length && after(ops.deleteForever(ctx, list)).then(settle);
   const emptyTrash = () => after(ops.emptyTrash(ctx, trashCount));
   const star = (list, starred) => after(ops.setStar(ctx, list, starred));
   const download = (list) => list.length && ops.download(ctx, list, setBusy);
@@ -676,11 +701,13 @@ function Files({ ctx }) {
 
   function itemMenu(at, item) {
     const inSelection = S.sel.ids.has(item.id);
-    if (!inSelection) selectOnly(item);
-    const list = inSelection ? S.selected : [item];
+    if (!inSelection) (S.picking ? toggle : selectOnly)(item);
+    const list = inSelection ? S.selected : S.picking ? [...S.selected, item] : [item];
     const one = list.length === 1 ? list[0] : null;
+    const select = isTouch() && !S.picking && { label: 'Select', icon: 'check-circle', onClick: () => pick(list) };
     if (S.loc.kind === 'trash') {
       menu(at, [
+        select,
         { label: 'Restore', icon: 'undo-2', onClick: () => restore(list) },
         { label: 'Delete forever', icon: 'x-circle', danger: true, hint: 'Del', onClick: () => purge(list) },
         'separator',
@@ -692,6 +719,7 @@ function Files({ ctx }) {
     const archive = one && one.type === 'file' && kindOf(one) === 'archive';
     menu(at, [
       { label: one ? 'Open' : `Open ${list.length} items`, icon: one?.type === 'dir' ? 'folder-open' : 'external-link', hint: 'Enter', onClick: () => openMany(list) },
+      select,
       ...(one?.type === 'file' ? ctx.openersFor(one.path).map((app) => ({ label: `Open with ${app.name}`, icon: 'grid-2x2', onClick: () => ctx.openApp(app.id, { path: one.path }) })) : []),
       one?.type === 'file' && { label: 'Preview', icon: 'eye', hint: 'Space', onClick: () => quickView(one) },
       one?.type === 'dir' && { label: 'Open in new window', icon: 'maximize-2', onClick: () => ctx.openApp('files', { path: one.path }) },
@@ -732,6 +760,7 @@ function Files({ ctx }) {
     if (S.loc.kind === 'trash') {
       menu(at, [
         { label: 'Empty Trash', icon: 'trash-2', danger: true, disabled: !S.items.length, onClick: emptyTrash },
+        isTouch() && { label: 'Select', icon: 'check-circle', disabled: !S.items.length, onClick: () => pick() },
         { label: 'Select all', icon: 'layers', hint: 'Ctrl+A', onClick: selectAll },
         'separator',
         { label: 'Refresh', icon: 'refresh-cw', onClick: load },
@@ -746,6 +775,7 @@ function Files({ ctx }) {
       folder && { label: 'Upload a folder', icon: 'folder', onClick: () => folderInput.current.click() },
       folder && 'separator',
       folder && { label: 'Paste', icon: 'clipboard', hint: 'Ctrl+V', disabled: !clipboard.items.length, onClick: () => paste() },
+      isTouch() && { label: 'Select', icon: 'check-circle', disabled: !S.items.length, onClick: () => pick() },
       { label: 'Select all', icon: 'layers', hint: 'Ctrl+A', onClick: selectAll },
       'separator',
       { label: 'Grid view', checked: view === 'grid', onClick: () => setView('grid') },
@@ -893,10 +923,12 @@ function Files({ ctx }) {
     click: (e, item) => {
       if (e.shiftKey) selectRange(item, e.ctrlKey || e.metaKey);
       else if (e.ctrlKey || e.metaKey) toggle(item);
+      else if (isTouch()) { tapped(item); return; }
       else selectOnly(item);
       if (!renaming) focusView();
     },
-    open: (e, item) => { if (!e.ctrlKey && !e.shiftKey && !e.metaKey) open(item); },
+    // A finger's single tap has already opened the item, so its double tap adds nothing.
+    open: (e, item) => { if (!isTouch() && !e.ctrlKey && !e.shiftKey && !e.metaKey) open(item); },
     menu: (e, item) => { e.preventDefault(); e.stopPropagation(); focusView(); itemMenu(e, item); },
     dragStart,
     dragEnd,
@@ -947,8 +979,8 @@ function Files({ ctx }) {
         <${Button} variant="primary" icon="search" onClick=${searchEverywhere}>Search everywhere<//><//>`;
     }
     const messages = {
-      folder: ['folder-open', 'This folder is empty', 'Drop files here from your computer, or use Upload, New folder and New file above.'],
-      starred: ['star', 'Nothing starred yet', 'Star a file or folder to keep it close. Right-click it and choose Star.'],
+      folder: ['folder-open', 'This folder is empty', touch ? 'Use Upload, New folder or New text file above.' : 'Drop files here from your computer, or use Upload, New folder and New file above.'],
+      starred: ['star', 'Nothing starred yet', `Star a file or folder to keep it close. ${touch ? 'Touch and hold' : 'Right-click'} it and choose Star.`],
       recent: ['clock', 'No files yet', 'Files you create, change or upload show up here.'],
       trash: ['trash-2', 'The Trash is empty', 'Things you delete wait here until you empty it.'],
       search: ['search', `No files match “${loc.q}”`, 'Names and the text inside documents were searched.'],
@@ -961,7 +993,7 @@ function Files({ ctx }) {
   const tool = (icon, label, onClick, disabled, title = label) => html`<button type="button" class="btn btn-ghost btn-small files-tool" title=${title} aria-label=${label} disabled=${disabled} onClick=${onClick}>
     <${Icon} name=${icon} size=${15} /><span class="files-tool-label">${label}</span></button>`;
 
-  return html`<div ref=${appRef} class=${cls('app files-app', medium && 'medium', narrow && 'narrow')} ...${windowDrop}
+  return html`<div ref=${appRef} class=${cls('app files-app', medium && 'medium', narrow && 'narrow', touch && picking && 'picking', loc.kind === 'search' && 'searching')} ...${windowDrop}
     onPointerDown=${(e) => { if (!e.target.closest('input, textarea, button, a, select, audio, video, [role="option"], .files-preview')) setTimeout(focusView); }}>
     <${Toolbar} class="files-nav">
       <${IconButton} icon="arrow-left" title="Back" disabled=${!history.back.length} onClick=${back} />
@@ -976,7 +1008,27 @@ function Files({ ctx }) {
       </div>
     <//>
     <${Toolbar} class="files-actions">
-      ${inTrash ? html`
+      ${touch && picking ? html`
+        <${Button} small variant="primary" icon="check" onClick=${donePicking}>Done<//>
+        ${inTrash ? html`
+          ${tool('undo-2', 'Restore', () => restore(selected), !selected.length)}
+          ${tool('x-circle', 'Delete forever', () => purge(selected), !selected.length)}
+        ` : html`
+          <${IconButton} icon="scissors" title="Cut" disabled=${!selected.length} onClick=${() => cut(selected)} />
+          <${IconButton} icon="copy" title="Copy" disabled=${!selected.length} onClick=${() => copy(selected)} />
+          <${IconButton} icon="trash-2" title="Move to Trash" disabled=${!selected.length} onClick=${() => trash(selected)} />
+          <${IconButton} icon="star" title=${selected.length && selected.every((f) => f.starred) ? 'Remove star' : 'Star'} active=${selected.length > 0 && selected.every((f) => f.starred)} disabled=${!selected.length} onClick=${() => star(selected, !selected.every((f) => f.starred))} />
+        `}
+        <${IconButton} icon="more-horizontal" title="More actions" disabled=${!selected.length} onClick=${(e) => { const r = e.currentTarget.getBoundingClientRect(); itemMenu({ x: r.left, y: r.bottom + 4 }, selected[0]); }} />
+      ` : touch ? html`
+        ${inTrash && tool('trash-2', 'Empty Trash', emptyTrash, !items?.length)}
+        ${inFolder && html`
+          ${tool('folder-plus', 'New folder', newFolder)}
+          ${tool('file-plus', 'New text file', newFile)}
+          ${tool('upload', 'Upload', () => fileInput.current.click(), false, 'Upload files from this device')}
+          ${clipboard.items.length > 0 && html`<${Button} small icon="clipboard" onClick=${() => paste()}>Paste<//>`}`}
+        <${Button} small icon="check-circle" class="btn-ghost" disabled=${!shown?.length} onClick=${() => pick()}>Select<//>
+      ` : inTrash ? html`
         ${tool('undo-2', 'Restore', () => restore(selected), !selected.length)}
         ${tool('x-circle', 'Delete forever', () => purge(selected), !selected.length)}
         ${tool('trash-2', 'Empty Trash', emptyTrash, !items?.length)}
@@ -999,7 +1051,7 @@ function Files({ ctx }) {
       <button type="button" class="btn btn-ghost btn-small files-sort" title="Sort" onClick=${(e) => { const r = e.currentTarget.getBoundingClientRect(); menu({ x: r.left, y: r.bottom + 4 }, sortEntries()); }}>
         <${Icon} name="arrow-up-down" size=${14} /><span class="files-tool-label">${SORTS.find(([k]) => k === activeSort?.key)?.[1] || (activeSort?.key === 'trashed' ? 'Date deleted' : activeSort?.key === 'location' || activeSort?.key === 'from' ? 'Location' : 'Best match')}</span></button>
       <${Segmented} value=${view} onChange=${setView} options=${[{ value: 'grid', icon: 'layout-grid', title: 'Grid view' }, { value: 'list', icon: 'list', title: 'List view' }]} />
-      <${IconButton} icon="panel-right" title="Preview pane" active=${showPreview} onClick=${() => (medium ? setOverlay((v) => !v) : setPreviewOn((v) => !v))} />
+      ${(!touch || !medium || picking) && html`<${IconButton} icon="panel-right" title="Preview pane" active=${showPreview} onClick=${() => (medium ? setOverlay((v) => !v) : setPreviewOn((v) => !v))} />`}
     <//>
     <div class="app-row">
       <${Places} loc=${loc} trashCount=${trashCount} usage=${usage} onGo=${(next) => go(next)} onMenu=${placeMenu} drop=${drop} dropKey=${dropKey} />
@@ -1008,7 +1060,7 @@ function Files({ ctx }) {
           <button type="button" class="btn btn-small" onClick=${searchEverywhere}>Search everywhere</button></div>`}
         <div ref=${viewRef} class="files-view" tabindex="0" role="listbox" aria-multiselectable="true" aria-label=${`${here.name} contents`}
           onPointerDown=${bandStart}
-          onClick=${(e) => { if (!S.justBanded && !e.target.closest('[role="option"], button, input')) setSel(NONE); }}
+          onClick=${(e) => { if (!S.justBanded && !picking && !e.target.closest('[role="option"], button, input')) setSel(NONE); }}
           onContextMenu=${(e) => { if (!e.target.closest('[role="option"], input')) { e.preventDefault(); setSel(NONE); focusView(); backgroundMenu(e); } }}>
           ${!shown && html`<p class="muted pad">Loading…</p>`}
           ${shown && shown.length > 0 && html`<${FileView} ctx=${ctx} items=${shown} mode=${view} kind=${loc.kind} sel=${sel} cutIds=${cutIds} renaming=${renaming?.id} sort=${activeSort} onSort=${sortBy} handlers=${handlers} dropKey=${dropKey} />`}
@@ -1025,7 +1077,7 @@ function Files({ ctx }) {
       ${selected.length > 0 && html`<span>${selected.length} selected${selectionSize ? ` · ${fmt.bytes(selectionSize)}` : ''}</span>`}
       <span class="grow"></span>
       ${busy && html`<span class="files-busy"><${Icon} name="loader" size=${13} /> ${busy}</span>`}
-      ${clipboard.items.length > 0 && html`<span class="ellipsis">${plural(clipboard.items.length, 'item')} ${clipboard.mode === 'cut' ? 'cut' : 'copied'} · Ctrl+V to paste</span>`}
+      ${clipboard.items.length > 0 && html`<span class="ellipsis">${plural(clipboard.items.length, 'item')} ${clipboard.mode === 'cut' ? 'cut' : 'copied'} · ${touch ? 'open a folder and tap Paste' : 'Ctrl+V to paste'}</span>`}
     </div>
     <input ref=${fileInput} type="file" multiple class="hidden" aria-label="Choose files to upload" onChange=${pickedFiles} />
     <input ref=${folderInput} type="file" multiple webkitdirectory class="hidden" aria-label="Choose a folder to upload" onChange=${pickedFiles} />

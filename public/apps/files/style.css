@@ -178,3 +178,28 @@ span.files-crumb { cursor: default; flex-shrink: 1; }
   .files-versions-body { flex-direction: column; height: 60vh; }
   .files-versions-list { width: auto; max-height: 40%; }
 }
+
+/* ---------------------------------------------------------------- touch screens */
+html.phone .files-nav [title='Forward'] { display: none; }
+/* Search is a magnifier until it is used, so the path stays readable. */
+html.phone .files-app .files-search { width: 40px; }
+html.phone .files-app .files-search:focus-within, html.phone .files-app .files-search:has(input:not(:placeholder-shown)) { width: 184px; }
+html.phone .files-search .search { position: relative; height: 38px; }
+html.phone .files-app.searching .files-crumbs { display: none; }
+html.phone .files-app.searching .files-search { flex: 1; width: auto; }
+html.phone .files-search .search > .icon { position: absolute; left: 12px; pointer-events: none; }
+html.phone .files-search .search input { padding-left: 24px; }
+html.touch .files-actions .btn { flex: none; }
+html.phone .files-app.picking .files-sort, html.phone .files-app.picking .files-actions .segmented { display: none; }
+html.phone .files-crumbs { height: 38px; padding: 0 3px; }
+html.touch .files-crumb { min-height: 34px; }
+html.phone .files-actions { gap: 4px; flex-wrap: nowrap; }
+html.touch .files-actions .btn, html.touch .files-actions .segmented button { min-height: 36px; min-width: 36px; justify-content: center; }
+html.touch .files-places .side-item { min-height: 42px; }
+html.phone .files-app .files-preview { width: 100%; border-left: 0; box-shadow: none; }
+html.phone .files-preview-close { width: 36px; height: 36px; }
+html.phone .files-preview-title, html.phone .files-preview-head { padding-right: 36px; }
+html.phone .files-preview-actions .btn { min-height: 36px; }
+html.phone .files-line { min-height: 44px; }
+html.phone .files-th { min-height: 36px; }
+html.phone .files-grid { grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); }

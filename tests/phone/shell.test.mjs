@@ -32,6 +32,7 @@ await withOS(async (os) => {
   await page.locator('.dock').waitFor({ state: 'hidden' });
 
   // Touch and hold is right-click; lifting the finger does not also open the item.
+  await win.locator('.files-app.narrow .files-view [role="option"]').first().waitFor(); // the first layout can still move
   await touch.hold(win.locator('.files-view').getByText('Documents', { exact: true }));
   await page.getByRole('menuitem', { name: 'Open', exact: true }).waitFor();
   assert.equal(await page.locator('.menu').count(), 1);
@@ -39,10 +40,15 @@ await withOS(async (os) => {
   await page.getByRole('menuitem', { name: 'Open', exact: true }).tap();
   await until(async () => (await win.locator('.win-title').innerText()).includes('Documents'), 'menu opens the folder');
 
-  // Double-tap is double-click.
+  // Files opens on a single tap.
   await win.getByTitle('Up one folder').or(win.getByLabel('Up one folder')).first().tap();
-  await touch.doubleTap(win.locator('.files-view').getByText('Pictures', { exact: true }));
-  await until(async () => (await win.locator('.win-title').innerText()).includes('Pictures'), 'double-tap opens the folder');
+  await win.locator('.files-view').getByText('Pictures', { exact: true }).tap();
+  await until(async () => (await win.locator('.win-title').innerText()).includes('Pictures'), 'a tap opens the folder');
+
+  // Double-tap is double-click.
+  await page.evaluate(() => { window.doubles = 0; addEventListener('dblclick', () => { window.doubles += 1; }, true); });
+  await touch.doubleTap(win.locator('.win-title'));
+  await until(() => page.evaluate(() => window.doubles > 0), 'double-tap sends dblclick');
 
   await win.getByRole('button', { name: 'Minimize' }).tap();
   await page.locator('.dock').waitFor({ state: 'visible' });
