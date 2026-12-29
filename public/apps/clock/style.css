@@ -7,6 +7,8 @@
 .clock-body { flex: 1; min-height: 0; display: flex; flex-direction: column; }
 .clock-scroll { flex: 1; min-height: 0; overflow: auto; padding: 12px 14px; display: flex; flex-direction: column; gap: 12px; }
 .clock-scroll > * { flex: none; }
+/* An empty list is centred in the room left under the controls. */
+.clock-scroll > .empty { flex: 1 0 auto; height: auto; }
 .clock ul { list-style: none; margin: 0; padding: 0; }
 .clock-center { justify-content: center; }
 .clock-narrow .clock-form .input.grow { flex-basis: 100%; }

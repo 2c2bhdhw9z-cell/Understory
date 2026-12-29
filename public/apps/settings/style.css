@@ -89,3 +89,6 @@ table.grid .settings-keys { text-align: right; white-space: nowrap; }
 @container (max-width: 600px) {
   .settings-nav .side-item { padding: 5px 6px; gap: 5px; }
 }
+@container (max-width: 600px) {
+  .settings-choices.tiles.four .settings-choice { width: calc(25% - 7.5px); }
+}

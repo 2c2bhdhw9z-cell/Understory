@@ -64,4 +64,5 @@ button.habits-namecell { cursor: pointer; }
 @container (max-width: 700px) {
   .habits-add { flex: 1 1 190px; max-width: none; min-width: 0; }
   .habits-add .input { min-width: 0; width: 100%; }
+  .habits .toolbar > .spacer { display: none; }
 }
