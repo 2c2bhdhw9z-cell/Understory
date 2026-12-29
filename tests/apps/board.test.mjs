@@ -328,3 +328,37 @@ await withOS(async (os) => {
   await until(async () => (await els())[0].text === 'Blue heading', 'undo restores the words');
 });
 console.log('board typing ok');
+
+// re-attach a connector by its end, detach on delete, resize a group, highlighter is yellow by default
+await withOS(async (os) => {
+  await os.register('gil');
+  const win = await os.open('board');
+  await win.getByRole('button', { name: 'Maximize' }).click().catch(() => {});
+  await win.locator('.board-hint').waitFor();
+  const bb = await win.locator('.board-stage').boundingBox();
+  const els = async () => (await os.api('GET', '/api/db/boards')).data[0].elements;
+  const drag = async (a, b) => { await os.page.mouse.move(bb.x + a[0], bb.y + a[1]); await os.page.mouse.down(); await os.page.mouse.move(bb.x + b[0], bb.y + b[1], { steps: 8 }); await os.page.mouse.up(); };
+  const tool = (name) => win.getByRole('button', { name, exact: true }).click();
+  for (const [x, y] of [[100, 200], [500, 200], [500, 440]]) { await tool('Rectangle'); await drag([x, y], [x + 140, y + 90]); }
+  await tool('Arrow connector');
+  await drag([170, 245], [570, 245]);
+  await until(async () => (await els()).length === 4, 'four');
+  const [, b, c] = await els();
+  const end = await win.locator('[data-handle="b"]').boundingBox();
+  await drag([end.x + 6 - bb.x, end.y + 6 - bb.y], [570, 480]);
+  await until(async () => (await els())[3].b.id === c.id, 're-attached to the third box');
+  assert.notEqual(b.id, c.id);
+  await os.page.mouse.click(bb.x + 570, bb.y + 530);
+  await os.page.keyboard.press('Delete');
+  await until(async () => { const l = await els(); return l.length === 3 && l[2].type === 'arrow' && !l[2].b.id && l[2].a.id === l[0].id; }, 'arrow kept, end freed');
+  await tool('Select');
+  await os.page.keyboard.press('Control+a');
+  const before = await els();
+  const h = await win.locator('.board-h-se').boundingBox();
+  await drag([h.x + 5 - bb.x, h.y + 5 - bb.y], [h.x + 165 - bb.x, h.y + 100 - bb.y]);
+  await until(async () => (await els())[0].w > before[0].w + 20, 'group resized');
+  await tool('Highlighter');
+  await drag([120, 560], [360, 560]);
+  await until(async () => (await els()).at(-1).color === 'amber', 'yellow highlighter');
+});
+console.log('board connectors ok');

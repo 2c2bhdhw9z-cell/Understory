@@ -118,7 +118,7 @@ function Editor({ el, byId, view, ink, onInput, onDone }) {
 function Board({ ctx }) {
   const col = useRef(ctx.db('boards')).current;
   const s = useRef({
-    boards: null, id: null, name: '', els: [], view: { x: 400, y: 300, z: 1 }, sel: new Set(), tool: 'select', color: 'ink',
+    boards: null, id: null, name: '', els: [], view: { x: 400, y: 300, z: 1 }, sel: new Set(), tool: 'select', color: 'ink', marker: 'amber',
     paper: 'sun', size: 'M', fill: 'none', past: [], future: [], editing: null, drag: null, fading: new Set(), bind: null, missing: new Set(), guides: null,
   }).current;
   const [, setTick] = useState(0);
@@ -477,7 +477,7 @@ function Board({ ctx }) {
     }
     s.sel = new Set();
     if (tool === 'pen' || tool === 'hl') {
-      const el = { id: uid(), type: tool, pts: [p.x, p.y], color: s.color, sw: (tool === 'pen' ? WIDTHS : HL_WIDTHS)[s.size] };
+      const el = { id: uid(), type: tool, pts: [p.x, p.y], color: tool === 'hl' ? s.marker : s.color, sw: (tool === 'pen' ? WIDTHS : HL_WIDTHS)[s.size] };
       s.drag = { ...base, kind: 'draw', el };
       s.els = [...s.els, el];
     } else if (tool === 'eraser') {
@@ -794,7 +794,7 @@ function Board({ ctx }) {
   const showInk = !showPaper && (['pen', 'hl', 'rect', 'ellipse', 'diamond', 'arrow', 'line', 'text'].includes(s.tool) || has('pen', 'hl', 'rect', 'ellipse', 'diamond', 'arrow', 'text'));
   const showFill = ['rect', 'ellipse', 'diamond'].includes(s.tool) || has('rect', 'ellipse', 'diamond');
   const sample = picked.find((e) => !['note', 'image', 'card'].includes(e.type));
-  const curColor = sample ? sample.color : s.color;
+  const curColor = sample ? sample.color : s.tool === 'hl' ? s.marker : s.color;
   const curPaper = picked[0]?.type === 'note' ? picked[0].color : s.paper;
   const sizeOf = (e) => (e.type === 'text' ? Object.keys(TEXT_SIZES).find((k) => TEXT_SIZES[k] === e.size) : Object.keys(WIDTHS).find((k) => (e.type === 'hl' ? HL_WIDTHS : WIDTHS)[k] === e.sw));
   const curSize = sample ? sizeOf(sample) : s.size;
@@ -860,7 +860,7 @@ function Board({ ctx }) {
           ])}><${Icon} name="download" size=${14} /> Export</button>
         </div>
         ${(showInk || showPaper || picked.length > 0) && html`<div class="board-bar board-style" role="toolbar" aria-label="Style">
-          ${showInk && INKS.map((c) => html`<button type="button" key=${c.id} class=${cls('board-swatch', curColor === c.id && 'active')} title=${c.label} aria-label=${`Colour ${c.label}`} style=${{ background: c.value || theme.ink }} onClick=${() => { s.color = c.id; restyle({ color: c.id }); }}></button>`)}
+          ${showInk && INKS.map((c) => html`<button type="button" key=${c.id} class=${cls('board-swatch', curColor === c.id && 'active')} title=${c.label} aria-label=${`Colour ${c.label}`} style=${{ background: c.value || theme.ink }} onClick=${() => { if (s.tool === 'hl' || sample?.type === 'hl') s.marker = c.id; else s.color = c.id; restyle({ color: c.id }); }}></button>`)}
           ${showPaper && PAPERS.map((c) => html`<button type="button" key=${c.id} class=${cls('board-swatch board-paper', curPaper === c.id && 'active')} title=${c.label} aria-label=${`Note colour ${c.label}`} style=${{ background: paperValue(c.id) }} onClick=${() => { s.paper = c.id; restyle({ paper: c.id }); }}></button>`)}
           ${showInk && html`<span class="board-sep"></span>${['S', 'M', 'L'].map((k) => html`<button type="button" key=${k} class=${cls('btn btn-small', curSize === k && 'active')} aria-label=${`Size ${k}`} title="Line width or text size" onClick=${() => { s.size = k; restyle({ size: k }); }}>${k}</button>`)}`}
           ${showFill && html`<span class="board-sep"></span>${[['none', 'Outline'], ['tint', 'Tint'], ['solid', 'Solid']].map(([k, label]) => html`<button type="button" key=${k} class=${cls('btn btn-small', curFill === k && 'active')} onClick=${() => { s.fill = k; restyle({ fill: k }); }}>${label}</button>`)}`}
