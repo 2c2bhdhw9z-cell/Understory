@@ -85,11 +85,14 @@ export function FindBar({ ctx, ed, tick, focusKey, onClose }) {
     const again = findRanges(Object.assign(document.createElement('div'), { textContent: replacement }), query, matchCase).length;
     wanted.current = state.at + again;
     ed.replaceRanges([r], replacement);
+    // The buttons grey out with nothing left to find; keep the keyboard in the window.
+    if (document.activeElement?.tagName === 'BUTTON' && !findRanges(ed.el, query, matchCase).length) ed.focus();
   };
   const replaceAll = () => {
     const n = state.ranges.length;
     if (!n) return;
     ed.replaceRanges(state.ranges, replacement);
+    ed.focus(); // the button greys out, which would strand Ctrl+Z and Escape
     ctx.toast(`Replaced ${n} ${n === 1 ? 'match' : 'matches'}`, { action: 'Undo', onAction: ed.undo });
   };
   const keys = (e, enter) => {

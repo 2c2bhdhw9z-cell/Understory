@@ -155,6 +155,7 @@ function Writer({ ctx }) {
     setGone(false);
     lastSaved.current = '';
     touched();
+    edRef.current.focus();
   }
 
   async function home() {
@@ -216,9 +217,12 @@ function Writer({ ctx }) {
     if (path === d.path) { await saver.flush(); return; }
     try {
       await saver.flush();
-      await ctx.fs.write(path, wrapDocument(edRef.current.el.innerHTML, metaRef.current), { snapshot: true });
-      docRef.current = null;
-      await open(path);
+      const text = wrapDocument(edRef.current.el.innerHTML, metaRef.current);
+      const info = await ctx.fs.write(path, text, { snapshot: true });
+      lastSaved.current = onDisk.current = text;
+      show(info); // the same words, so the caret and undo history stay where they were
+      setPreview(null);
+      setTimeout(() => edRef.current.focus());
       ctx.toast(`Now editing “${stem(path)}”`);
     } catch (e) { ctx.toast('Could not save: ' + e.message); }
   }
@@ -359,6 +363,7 @@ function Writer({ ctx }) {
     setPreview(null);
     applyMeta({ ...chosen.meta, stamp: Date.now() });
     edRef.current.replace(chosen.nodes.map((n) => n.cloneNode(true)));
+    setTimeout(() => edRef.current.focus()); // the page is showing again; Ctrl+Z works at once
     await saver.flush();
     ctx.toast('Version restored', { action: 'Undo', onAction: () => edRef.current.undo() });
   }
@@ -520,12 +525,12 @@ function Writer({ ctx }) {
       <span class="muted small">Picture width</span>
       ${[['25%', '25%'], ['50%', '50%'], ['75%', '75%'], ['', 'Full']].map(([width, label]) => html`<${Button} small active=${image.style.width === width} onClick=${() => changeImage(() => { image.style.width = width; })}>${label}<//>`)}
       ${['left', 'center', 'right'].map((a) => html`<${AlignButton} align=${a} title=${'Picture ' + a} onClick=${() => changeImage(() => { image.parentElement.style.textAlign = a === 'left' ? '' : a; })} />`)}
-      <${Button} small variant="danger" onClick=${() => { changeImage(() => image.remove()); setPicked(null); }}>Remove picture<//>
+      <${Button} small variant="danger" onClick=${() => { changeImage(() => image.remove()); setPicked(null); edRef.current.focus(); }}>Remove picture<//>
     </div>` : link ? html`<div class="writer-context" role="toolbar" aria-label="Link">
       <span class="muted small ellipsis writer-url">${link.getAttribute('href')}</span>
       <${Button} small icon="external-link" onClick=${() => window.open(link.href, '_blank', 'noopener')}>Open<//>
       <${Button} small icon="pencil" onClick=${() => { edRef.current.caretEnd(link); linkDialog(); }}>Edit<//>
-      <${Button} small onClick=${() => { edRef.current.removeLink(link); setPicked(null); }}>Remove link<//>
+      <${Button} small onClick=${() => { edRef.current.removeLink(link); setPicked(null); edRef.current.focus(); }}>Remove link<//>
     </div>` : ui.cell ? html`<div class="writer-context" role="toolbar" aria-label="Table">
       ${tableTools.map(([op, label]) => html`<${Button} key=${op} small variant=${op.startsWith('del') ? 'danger' : 'default'} onMouseDown=${(e) => e.preventDefault()} onClick=${() => edRef.current.tableOp(op)}>${label}<//>`)}
     </div>` : null;
@@ -554,7 +559,7 @@ function Writer({ ctx }) {
     ${doc && gone && html`<div class="writer-banner" role="alert"><${Icon} name="alert-triangle" size=${16} /><span class="grow">This document was moved to the Trash. Changes are not being saved.</span>
       <${Button} small onClick=${bringBack}>Restore it<//></div>`}
     ${preview && html`<div class="writer-banner"><${Icon} name="history" size=${16} /><span class="grow">Version from ${fmt.dateTime(preview.at)} (read only)</span>
-      <${Button} small variant="primary" onClick=${restoreVersion}>Restore this version<//><${Button} small onClick=${() => setPreview(null)}>Back to current<//></div>`}
+      <${Button} small variant="primary" onClick=${restoreVersion}>Restore this version<//><${Button} small onClick=${() => { setPreview(null); setTimeout(() => edRef.current.focus()); }}>Back to current<//></div>`}
     ${!doc && html`<${StartScreen} ctx=${ctx} onNew=${create} onOpen=${open} onBrowse=${browse} onImport=${importMenu} />`}
     <div class="app-row writer-row">
       ${doc && outlineOn && html`<${Outline} headings=${headings} onGo=${go} onClose=${() => setOutline(false)} />`}
