@@ -43,13 +43,18 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
     return () => r.disconnect();
   }, []);
 
+  // Closing the window with unsaved changes asks first.
+  const dirty = useRef(false);
+  dirty.current = isEdited(edit);
+  useEffect(() => ctx.onClose(() => !dirty.current || ctx.confirm('The changes to this picture have not been saved as a copy.', { title: 'Close without saving?', ok: 'Close anyway', danger: true })), []);
+
   const cropping = panel === 'crop';
   const useCanvas = cropping || isEdited(edit);
   const nw = img?.naturalWidth || 1;
   const nh = img?.naturalHeight || 1;
   const full = turned(nw, nh, edit.rot);
   const shown = cropping || !edit.crop ? full : edit.crop;
-  const margin = show ? 0 : 56;
+  const margin = show ? 0 : stage.w < 440 ? 8 : 56;
   const fitZ = Math.min((stage.w - margin * 2) / shown.w, (stage.h - (show ? 0 : 32)) / shown.h, show ? 4 : 1) || 1;
   const z = zoom && !show ? zoom.z : Math.max(0.01, fitZ);
   const left = stage.w / 2 + (show ? 0 : zoom?.x || 0) - (shown.w * z) / 2;
@@ -69,7 +74,7 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
   }, [img, edit, cropping, useCanvas]);
 
   const saveCopy = async () => {
-    if (!img) return false;
+    if (!img) return null;
     setBusy(true);
     try {
       const jpg = /\.jpe?g$/i.test(item.name);
@@ -87,10 +92,10 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
       setPanel(null);
       ctx.toast(`Saved a copy as ${saved.name}`);
       await onShow(saved.id, saved);
-      return true;
+      return saved;
     } catch (e) {
       ctx.toast('Could not save the copy: ' + e.message);
-      return false;
+      return null;
     } finally {
       setBusy(false);
     }
@@ -105,9 +110,10 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
         <button class="btn btn-danger" onClick=${() => close('discard')}>Discard</button>
         <button class="btn btn-primary" onClick=${() => close('save')}>Save a copy</button></div>`);
     if (!answer) return undefined;
-    if (answer === 'save' && !(await saveCopy())) return undefined;
+    const copy = answer === 'save' ? await saveCopy() : null;
+    if (answer === 'save' && !copy) return undefined;
     setEdit(NO_EDIT);
-    return fn();
+    return fn(copy || item);
   };
 
   const step = (dir) => {
@@ -263,7 +269,7 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
       <button type="button" class="iconbtn" title="Flip vertically" aria-label="Flip vertically" onClick=${() => mirror('v')}><${FlipIcon} turn=${90} /></button>
       <${Button} icon="sliders-horizontal" small active=${panel === 'adjust'} onClick=${() => setPanel(panel === 'adjust' ? null : 'adjust')}>Adjust<//>
       <${Button} icon="crop" small active=${cropping} onClick=${() => (cropping ? setPanel(null) : startCrop())}>Crop<//>
-      <${Button} icon="brush" small onClick=${() => leave(() => ctx.openApp('sketch', { path: item.path }))}>Edit in Sketch<//>
+      <${Button} icon="brush" small onClick=${() => leave((target = item) => ctx.openApp('sketch', { path: target.path }))}>Edit in Sketch<//>
       <${IconButton} icon="info" title="Info" active=${panel === 'info'} onClick=${() => setPanel(panel === 'info' ? null : 'info')} />
       <${IconButton} icon="download" title="Download" onClick=${() => { const a = Object.assign(document.createElement('a'), { href: ctx.fs.url(item.path, { download: true }), download: item.name }); document.body.append(a); a.click(); a.remove(); }} />
       <${IconButton} icon="trash-2" title="Move to Trash" onClick=${() => onTrash(item)} />

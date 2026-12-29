@@ -10,7 +10,7 @@
 - Crop: press Crop, drag the box or its corners (or pick Square, 4:3, 16:9), press "Apply crop", then "Save a copy".
 - Slideshow: press the play button; pictures advance on their own, with pause, speed and "End slideshow" controls at the bottom.
 - Info panel: press the i button to see name, folder, dimensions, size, type and dates, and to rename the picture.
-- Trash with undo: press the bin (or right-click a thumbnail, or press Delete on it), then Undo in the message; or click Trash on the left to Restore or Delete forever.
+- Trash with undo: press the bin in the viewer (or right-click a thumbnail and choose "Move to Trash"), then press Undo in the message; or click Trash on the left to Restore or Delete forever.
 - Upload: press Upload and choose picture files, or drag them from your computer onto the grid.
 - Edit in Sketch: open a picture and press "Edit in Sketch" to paint on it.
 - Download: press the download arrow in the viewer to save the picture to your computer.
