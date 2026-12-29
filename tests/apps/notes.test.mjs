@@ -485,6 +485,94 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Exit focus' }).click();
   await win.locator('.notes-top').waitFor();
 
+  step('list: right-click menu and keyboard');
+  await win.getByRole('button', { name: /^All notes/ }).click();
+  await item('Packing list').click({ button: 'right' });
+  await menuItem('Rename').click();
+  await until(async () => (await focused()) === 'Title', 'Rename focuses the title');
+  await item('Shopping').click({ button: 'right' });
+  await menuItem('Duplicate').click();
+  await until(async () => (await title().inputValue()) === 'Shopping (copy)', 'menu duplicate');
+  await item('Shopping (copy)').click({ button: 'right' });
+  const [fromMenu] = await Promise.all([page.waitForEvent('download'), menuItem('Download .md').click()]);
+  assert.equal(fromMenu.suggestedFilename(), 'Shopping (copy).md');
+  await item('Shopping (copy)').click({ button: 'right' });
+  await menuItem('Move to Trash').click();
+  await saved('Shopping (copy)', (n) => n.trashed);
+  await items().first().click();
+  const firstName = await title().inputValue();
+  await items().first().press('ArrowDown');
+  await until(async () => (await title().inputValue()) !== firstName, 'arrow down opens the next note');
+  await page.keyboard.press('F2');
+  await until(async () => (await focused()) === 'Title', 'F2 renames');
+  await page.keyboard.press('Control+Alt+n');
+  await until(async () => (await title().inputValue()) === '' && (await focused()) === 'Title', 'Ctrl+Alt+N');
+  await page.keyboard.type('Shortcut note', { delay: 20 });
+  await page.keyboard.press('Tab'); // Tab goes from the title to the text
+  await until(async () => (await focused()) === 'Note text', 'Tab to the text');
+  await page.keyboard.type('saved by hand', { delay: 10 });
+  await page.keyboard.press('Control+s');
+  await toast('Saved').first().waitFor();
+  await saved('Shortcut note', (n) => n.body === 'saved by hand');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Tab');
+  assert.notEqual(await focused(), 'Note text', 'Escape then Tab leaves the editor');
+  await page.keyboard.press('Control+Shift+F');
+  await until(async () => (await focused()) === 'Search notes', 'Ctrl+Shift+F');
+  await page.keyboard.type('by hand', { delay: 20 });
+  await page.keyboard.press('Enter');
+  await until(async () => (await items().count()) === 1 && (await title().inputValue()) === 'Shortcut note', 'Enter opens the first hit');
+  await win.getByLabel('Search notes').press('Escape');
+
+  step('paste a link over words; undo list continuation');
+  await setBody('read this');
+  await select('this');
+  await page.evaluate(() => navigator.clipboard.writeText('https://example.org/a'));
+  await page.keyboard.press('Control+v');
+  assert.equal(await value(), 'read [this](https://example.org/a)');
+  assert.equal(await preview().getByRole('link', { name: 'this' }).getAttribute('target'), '_blank');
+  await setBody('- a');
+  await caretEnd();
+  await page.keyboard.press('Enter');
+  assert.equal(await value(), '- a\n- ');
+  await page.keyboard.press('Control+z');
+  assert.equal(await value(), '- a');
+
+  step('preview-only view still ticks boxes');
+  await setBody('- [ ] from preview');
+  await win.getByRole('tab', { name: 'Preview' }).click();
+  await preview().getByRole('checkbox', { name: 'from preview' }).click();
+  await saved('Shortcut note', (n) => n.body === '- [x] from preview');
+  await win.getByRole('tab', { name: 'Split' }).click();
+
+  step('a second tab stays in step');
+  const second = await os.newPage({ context: page.context() });
+  await second.goto(os.base);
+  const other = second.locator('.window[data-app="notes"]');
+  await other.getByLabel('Note text').waitFor();
+  await until(async () => (await other.getByLabel('Title').inputValue()) === 'Shortcut note', 'second tab restores');
+  await other.getByLabel('Note text').fill('written in the other tab');
+  await until(async () => (await value()) === 'written in the other tab', 'first tab follows');
+  await second.close();
+
+  step('locking right after typing loses nothing');
+  await caretEnd();
+  await page.keyboard.type(' then locked', { delay: 5 });
+  await page.keyboard.press('Alt+l');
+  await page.getByRole('button', { name: 'Unlock' }).waitFor();
+  await sleep(900);
+  await page.getByLabel('Password').fill('secret1');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await saved('Shortcut note', (n) => n.body === 'written in the other tab then locked');
+
+  step('a file opened from search while Notes is closed');
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.keyboard.press('Control+k');
+  await page.getByLabel('Search everything').fill('log.md');
+  await page.locator('.palette-item', { has: page.locator('.chip', { hasText: /^File$/ }), hasText: 'log.md' }).click();
+  win = page.locator('.window[data-app="notes"]');
+  await until(async () => (await title().inputValue()) === 'log.md', 'file opened from search');
+
   step('looks: both themes and a small window');
   await item('Packing list').click();
   await setBody('# Packing list\n\n## Clothes\n- [x] rain jacket\n- [ ] warm socks\n  - [ ] the green pair\n\n## Papers\n1. Passport\n2. Tickets, see [[Trip plan 2027]]\n\n> Leave room for the way back.\n\nTags: #travel #packing\n\n| Item | Weight |\n|---|---|\n| Tent | 2 kg |\n\n```js\nconst kilos = 12;\n```\n');
