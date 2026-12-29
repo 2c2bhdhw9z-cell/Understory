@@ -6,14 +6,14 @@ const t = C.tags;
 const theme = C.EditorView.theme({
   '&': { color: 'var(--text)', backgroundColor: 'var(--surface)', height: '100%', fontSize: 'var(--code-size, 13px)' },
   '&.cm-focused': { outline: 'none' },
-  '.cm-scroller': { fontFamily: 'var(--font-mono)', lineHeight: '1.55' },
+  '.cm-scroller': { fontFamily: 'var(--font-mono)', fontVariantLigatures: 'none', lineHeight: '1.55' },
   '.cm-content': { caretColor: 'var(--text)' },
   '.cm-cursor, .cm-dropCursor': { borderLeft: '2px solid var(--text)' },
   '.cm-selectionBackground, &.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground': { background: 'color-mix(in srgb, var(--accent) 34%, transparent)' },
   '.cm-gutters': { backgroundColor: 'var(--surface-2)', color: 'var(--muted)', border: 'none', borderRight: '1px solid var(--border)' },
   '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--surface-3) 40%, transparent)' },
   '.cm-activeLineGutter': { backgroundColor: 'var(--surface-3)', color: 'var(--text)' },
-  '.cm-foldGutter span': { cursor: 'pointer', padding: '0 2px' },
+  '.cm-foldGutter span': { cursor: 'pointer', padding: '0 2px', display: 'inline-flex', height: '100%', alignItems: 'center' },
   '.cm-foldPlaceholder': { background: 'var(--surface-3)', border: '1px solid var(--border)', color: 'var(--muted)', padding: '0 6px' },
   '.cm-panels': { backgroundColor: 'var(--surface-2)', color: 'var(--text)' },
   '.cm-panels-top': { borderBottom: '1px solid var(--border)' },
@@ -81,11 +81,26 @@ function language(ext) {
   }
 }
 
-const parseLint = C.jsonParseLinter();
-const jsonLint = (view) => (view.state.doc.toString().trim() ? parseLint(view) : []);
+// The browser's JSON errors often name no position, so the line comes from the syntax tree.
+function jsonLint({ state }) {
+  const text = state.doc.toString();
+  if (!text.trim()) return [];
+  try { JSON.parse(text); return []; } catch (e) {
+    const line = state.doc.line(syntaxErrorLine(state) || 1);
+    return [{ from: line.from + line.text.length - line.text.trimStart().length, to: line.to, severity: 'error', message: e.message }];
+  }
+}
 
 export const wrapSlot = new C.Compartment();
 export const wrapExtension = (on) => (on ? C.EditorView.lineWrapping : []);
+
+// Drawn as SVG: CodeMirror's default arrow (U+2304) is missing from many fonts, which leaves it invisible.
+function foldArrow(open) {
+  const el = document.createElement('span');
+  el.title = open ? 'Fold line' : 'Unfold line';
+  el.innerHTML = `<svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${open ? 'm6 9 6 6 6-6' : 'm9 6 6 6-6 6'}"/></svg>`;
+  return el;
+}
 
 /** A fresh state for one file. onUpdate(update) is called for every change of this file's editor. */
 export function createState(doc, ext, { wrap, onUpdate, extraKeys = [] }) {
@@ -93,7 +108,7 @@ export function createState(doc, ext, { wrap, onUpdate, extraKeys = [] }) {
   return C.EditorState.create({
     doc,
     extensions: [
-      C.lineNumbers(), C.highlightActiveLineGutter(), C.highlightSpecialChars(), C.history(), C.foldGutter(),
+      C.lineNumbers(), C.highlightActiveLineGutter(), C.highlightSpecialChars(), C.history(), C.foldGutter({ markerDOM: foldArrow }),
       C.drawSelection(), C.dropCursor(), C.EditorState.allowMultipleSelections.of(true), C.indentOnInput(),
       C.syntaxHighlighting(colours), C.bracketMatching(), C.closeBrackets(), C.autocompletion(),
       C.rectangularSelection(), C.crosshairCursor(), C.highlightActiveLine(), C.highlightSelectionMatches(),
@@ -114,14 +129,15 @@ export function createState(doc, ext, { wrap, onUpdate, extraKeys = [] }) {
   });
 }
 
-/** Line of the first syntax error, or 0. */
+/** Line of the first syntax error, or 0. An error "at the end" counts for the last line that has text. */
 export function syntaxErrorLine(state) {
   const tree = C.ensureSyntaxTree(state, state.doc.length, 500) || C.syntaxTree(state);
+  const end = state.doc.toString().trimEnd().length;
   let line = 0;
   tree.iterate({
     enter(node) {
       if (line) return false;
-      if (node.type.isError) line = state.doc.lineAt(node.from).number;
+      if (node.type.isError) line = state.doc.lineAt(Math.min(node.from, end)).number;
       return undefined;
     },
   });

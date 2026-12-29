@@ -1,5 +1,5 @@
 // Search (and replace) across every text file in /Projects, including unsaved text in open tabs.
-import { html, useState, useEffect, useRef, Button, IconButton, Icon, cls } from '@os/ui';
+import { html, useState, useEffect, useLayoutEffect, useRef, Button, IconButton, Icon, cls } from '@os/ui';
 import { ROOT, extOf, nameOf, parentOf, iconFor } from './tree.js';
 
 const TEXT = ['.js', '.mjs', '.cjs', '.jsx', '.ts', '.tsx', '.json', '.html', '.htm', '.css', '.md', '.markdown', '.py', '.xml', '.svg', '.txt', '.csv', '.yml', '.yaml', '.toml', '.sh', ''];
@@ -36,7 +36,8 @@ export function SearchPanel({ ctx, files, textOf, onOpen, onReplace, tick }) {
   const seq = useRef(0);
 
   // Only when the person asked for Search, not when a window is restored with it open.
-  useEffect(() => { if (tick) { input.current.focus(); input.current.select(); } }, [tick]);
+  // A layout effect, so that typing right after Ctrl+Shift+F cannot still land in the editor.
+  useLayoutEffect(() => { if (tick) { input.current.focus(); input.current.select(); } }, [tick]);
 
   const candidates = () => files.filter((f) => f.type === 'file' && f.path.startsWith(ROOT + '/') && TEXT.includes(extOf(f.path)) && f.size < 400_000)
     .sort((a, b) => a.path.localeCompare(b.path));

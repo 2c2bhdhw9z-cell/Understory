@@ -40,7 +40,7 @@ export function hunks(lines, around = 3) {
   const out = [];
   lines.forEach((l, i) => {
     if (keep.has(i)) out.push(l);
-    else if (out.length && out[out.length - 1].type !== '…') out.push({ type: '…', text: '⋯' });
+    else if (out.length && out[out.length - 1].type !== '…') out.push({ type: '…', text: '…' });
   });
   return out;
 }
@@ -77,7 +77,7 @@ function History({ ctx, path, current, close }) {
       </div>
       <div class="code-diffbox">
         <div class="muted small">${diff === null ? 'Loading…' : added || removed ? `Since then: ${added} ${added === 1 ? 'line' : 'lines'} added, ${removed} removed` : 'Same as the current text'}</div>
-        <div class="code-diff" aria-label="Changes since this version">${diff && hunks(diff).map((l) => html`<div class=${cls(l.type === '+' && 'add', l.type === '-' && 'del', l.type === '…' && 'gap')}>${l.type === '…' ? '⋯' : `${l.type} ${l.text}`}</div>`)}</div>
+        <div class="code-diff" aria-label="Changes since this version">${diff && hunks(diff).map((l) => html`<div class=${cls(l.type === '+' && 'add', l.type === '-' && 'del', l.type === '…' && 'gap')}>${l.type === '…' ? '…' : `${l.type} ${l.text}`}</div>`)}</div>
       </div>
     </div>`}
     <div class="actions">

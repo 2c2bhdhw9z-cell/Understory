@@ -59,7 +59,7 @@ function workerMain(job) {
       return v === undefined ? '' : show(v, 1, new Set());
     })])];
     const widths = cells[0].map((_, i) => Math.max(...cells.map((r) => String(r[i]).length)));
-    return cells.map((r) => r.map((c, i) => String(c).padEnd(widths[i])).join(' │ ')).join('\n');
+    return cells.map((r) => r.map((c, i) => String(c).padEnd(widths[i])).join(' | ')).join('\n');
   };
   const counts = {};
   const times = {};

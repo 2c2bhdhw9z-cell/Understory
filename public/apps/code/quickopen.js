@@ -1,5 +1,5 @@
 // "Go to file": type parts of a name, pick with the arrows, open with Enter.
-import { html, useState, useEffect, useRef, Icon, cls } from '@os/ui';
+import { html, useState, useEffect, useLayoutEffect, useRef, Icon, cls } from '@os/ui';
 import { ROOT, nameOf, parentOf, iconFor } from './tree.js';
 
 /** Letters in order; matches in the file name rank above matches spread over the path. */
@@ -20,7 +20,7 @@ function QuickOpen({ paths, close }) {
   const list = useRef();
   const found = rank(paths, query).slice(0, 50);
   const at = Math.min(index, Math.max(0, found.length - 1));
-  useEffect(() => { input.current.focus(); }, []);
+  useLayoutEffect(() => { input.current.focus(); }, []); // before the first keystroke can arrive
   useEffect(() => { list.current.children[at]?.scrollIntoView({ block: 'nearest' }); }, [at]);
   const onKey = (e) => {
     if (e.key === 'ArrowDown') setIndex((at + 1) % (found.length || 1));

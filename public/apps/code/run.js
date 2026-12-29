@@ -1,7 +1,7 @@
 // Running JavaScript and previewing pages. User code only ever executes inside sandboxed iframes
 // (no same-origin), and Run puts it in a worker there so that Stop can end an endless loop.
 import { html, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, cls, markdown } from '@os/ui';
-import { nameOf, extOf } from './tree.js';
+import { nameOf, extOf, ROOT } from './tree.js';
 import { buildJob, buildPage, resolveRef, isLocal, inProject } from './build.js';
 import { RUNNER } from './sandbox.js';
 
@@ -156,9 +156,11 @@ function Markdown({ output }) {
 export function OutputPanel({ output }) {
   const { mode, target, job, page, running, status, entries } = output;
   const isMd = mode === 'preview' && target && isMarkdown(target);
+  // With the folder: two projects usually both have an index.html.
+  const label = !target ? '' : target.startsWith(ROOT + '/') ? target.slice(ROOT.length + 1) : nameOf(target);
   return html`<section class="code-panel" aria-label=${mode === 'run' ? 'Run output' : 'Preview'}>
     <div class="code-outhead">
-      <strong class="ellipsis">${mode === 'run' ? 'Console' : 'Preview'} · ${nameOf(target || '')}</strong>
+      <strong class="ellipsis" title=${target}>${mode === 'run' ? 'Console' : 'Preview'} · ${label}</strong>
       <span class="muted small" aria-live="polite">${status}</span>
       <span class="spacer"></span>
       ${running && html`<${Button} small variant="danger" icon="square" title="Stop the program" onClick=${output.stop}>Stop<//>`}

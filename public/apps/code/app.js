@@ -8,6 +8,7 @@ import { SearchPanel } from './search.js';
 import { showHistory } from './versions.js';
 import { chooseTemplate } from './templates.js';
 import { quickOpen } from './quickopen.js';
+import { projectOf } from './build.js';
 import { prettyJson } from './json.js';
 
 const MAX_OPEN = 1_500_000;
@@ -142,9 +143,20 @@ function Code({ ctx }) {
         v.dispatch({ selection: { anchor, head: Math.min(l.from + (to ?? from ?? 0), l.to) }, effects: C.EditorView.scrollIntoView(anchor, { y: 'center' }) });
       }
       if (focus) requestAnimationFrame(() => { if (ctx.window.isFocused()) view.current?.focus(); });
+      followPreview(tab);
     }
     persist();
     redraw();
+  };
+
+  /** An open preview follows to another page or another project; it stays while that page's assets are edited. */
+  const followPreview = (tab) => {
+    const out = live.current.output;
+    if (out?.mode !== 'preview' || !out.target) return;
+    const isDocument = /\.(html?|md|markdown)$/i.test(tab.path);
+    const index = `${parentOf(tab.path)}/index.html`;
+    const want = isDocument ? tab.path : byPath.has(index) ? index : null;
+    if (want && want !== out.target && (isDocument || projectOf(want) !== projectOf(out.target))) out.preview(want);
   };
 
   const expandTo = (path) => setOpen((old) => {
@@ -344,7 +356,8 @@ function Code({ ctx }) {
     const folder = dropFolder(e);
     const from = e.dataTransfer.getData('text/x-code-path');
     if (from) {
-      if (parentOf(from) !== folder && folder !== from && !folder.startsWith(from + '/')) await moveTo(from, `${folder}/${nameOf(from)}`);
+      if (folder.startsWith(from + '/')) ctx.toast('A folder cannot be moved into itself.');
+      else if (parentOf(from) !== folder && folder !== from) await moveTo(from, `${folder}/${nameOf(from)}`);
       return;
     }
     for (const file of [...e.dataTransfer.files]) {
@@ -420,7 +433,8 @@ function Code({ ctx }) {
     setSide('files');
     await openFile(made.main);
     if (made.show === 'preview') live.current.output.preview(made.main);
-    if (made.show === 'run') live.current.output.run(made.main);
+    else if (made.show === 'run') live.current.output.run(made.main);
+    else live.current.output.close();
   };
 
   // ---------------------------------------------------------------- commands
