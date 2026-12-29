@@ -312,6 +312,16 @@ await withOS(async (os) => {
   await selection([docs[1]]);
   await win.locator('.files-view').click({ position: { x: 300, y: 380 } });
   await selection([], 'clicking the background clears');
+  const from = await win.locator('.files-view').boundingBox();
+  const target = await item(docs[1]).boundingBox();
+  await page.mouse.move(from.x + 300, from.y + 380);
+  await page.mouse.down();
+  await page.mouse.move(target.x + 10, target.y + 10, { steps: 6 });
+  await page.mouse.up();
+  await sleep(100);
+  assert.ok((await selected()).length >= 2 && (await selected()).includes(docs[1]), 'dragging a box selects what it covers');
+  await page.keyboard.press('Escape');
+  await selection([]);
 
   step('copy, cut, paste, duplicate and clashes');
   await item('field-notes.txt').click();
@@ -433,7 +443,11 @@ await withOS(async (os) => {
   await dialog.getByText('Properties').waitFor();
   await expectText(dialog, /Contains\s+\d+ files?, 0 folders/);
   await expectText(dialog, 'Home › Documents');
+  await page.keyboard.press('Delete'); // must not reach the folder behind the dialog
+  await sleep(300);
+  assert.equal(await page.locator('.modal[role="dialog"]').count(), 1);
   await dialog.getByRole('button', { name: 'Close', exact: true }).click();
+  await selection(['Trip plans 2027']);
   await go('Pictures');
   await item('sunrise.png').click({ button: 'right' });
   await menu(/^Properties/).click();

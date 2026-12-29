@@ -73,6 +73,7 @@ function Files({ ctx }) {
   const [external, setExternal] = useState(false);
   const [jobs, setJobs] = useState([]);
   const [busy, setBusy] = useState(null);
+  const [band, setBand] = useState(null); // selection box being dragged
   const [, setClipTick] = useState(0);
 
   const appRef = useRef();
@@ -88,7 +89,8 @@ function Files({ ctx }) {
 
   // ------------------------------------------------------------ what is shown
   const key = keyOf(loc);
-  const fresh = data.key === key || (loc.kind === 'search' && data.key?.startsWith('search:'));
+  // While a search is being typed, the previous results stay until the new ones arrive.
+  const fresh = data.key === key || (loc.kind === 'search' && !!data.key?.startsWith('search:') && data.items.length > 0);
   const items = fresh ? data.items : null;
   const filtering = loc.kind !== 'search' && query.trim() !== '';
   const filtered = items && (filtering ? items.filter((f) => f.name.toLowerCase().includes(query.trim().toLowerCase())) : items);
@@ -114,7 +116,8 @@ function Files({ ctx }) {
   const showPreview = medium ? overlay : previewOn;
 
   // ------------------------------------------------------------ loading
-  const focusView = () => viewRef.current?.focus({ preventScroll: true });
+  const dialogOpen = () => !!document.querySelector('.modal-back');
+  const focusView = () => { if (!dialogOpen()) viewRef.current?.focus({ preventScroll: true }); };
 
   async function load() {
     const target = S.loc;
@@ -313,7 +316,7 @@ function Files({ ctx }) {
     const result = await promise;
     await load();
     refreshSide();
-    if (!document.querySelector('.modal-back')) focusView();
+    focusView();
     return result;
   };
 
@@ -595,6 +598,50 @@ function Files({ ctx }) {
   }
   const dragEnd = () => { dragging.items = null; setDropKey(null); setExternal(false); };
 
+  // ------------------------------------------------------------ box selection
+  function bandStart(e) {
+    const view = viewRef.current;
+    if (e.button !== 0 || e.pointerType === 'touch' || e.target.closest('[role="option"], button, input')) return;
+    const frame = view.getBoundingClientRect();
+    if (e.clientX - frame.left > view.clientWidth) return; // the scrollbar
+    const origin = { x: e.clientX - frame.left + view.scrollLeft, y: e.clientY - frame.top + view.scrollTop };
+    const kept = e.ctrlKey || e.metaKey || e.shiftKey ? new Set(S.sel.ids) : new Set();
+    let dragged = false;
+    const move = (ev) => {
+      const r = view.getBoundingClientRect();
+      if (ev.clientY > r.bottom - 24) view.scrollTop += 14;
+      else if (ev.clientY < r.top + 24) view.scrollTop -= 14;
+      const x = Math.max(0, Math.min(view.clientWidth, ev.clientX - r.left + view.scrollLeft));
+      const y = Math.max(0, Math.min(view.scrollHeight, ev.clientY - r.top + view.scrollTop));
+      const box = { x: Math.min(x, origin.x), y: Math.min(y, origin.y), w: Math.abs(x - origin.x), h: Math.abs(y - origin.y) };
+      if (!dragged && box.w < 5 && box.h < 5) return;
+      dragged = true;
+      setBand(box);
+      const ids = new Set(kept);
+      for (const el of view.querySelectorAll('[role="option"]')) {
+        const b = el.getBoundingClientRect();
+        const left = b.left - r.left + view.scrollLeft;
+        const top = b.top - r.top + view.scrollTop;
+        if (left < box.x + box.w && left + b.width > box.x && top < box.y + box.h && top + b.height > box.y) ids.add(el.dataset.id);
+      }
+      const first = [...ids][0] ?? null;
+      setSel({ ids, anchor: first, cursor: [...ids].at(-1) ?? null });
+    };
+    const up = () => {
+      removeEventListener('pointermove', move);
+      removeEventListener('pointerup', up);
+      removeEventListener('pointercancel', up);
+      setBand(null);
+      if (dragged) {
+        S.justBanded = true; // the click that follows must not clear the selection
+        setTimeout(() => { S.justBanded = false; });
+      }
+    };
+    addEventListener('pointermove', move);
+    addEventListener('pointerup', up);
+    addEventListener('pointercancel', up);
+  }
+
   // ------------------------------------------------------------ menus
   function menu(at, list) {
     const wrapped = list.filter(Boolean).map((it) => (it === 'separator' ? it : { ...it, onClick: () => { focusView(); it.onClick?.(); } }));
@@ -746,6 +793,7 @@ function Files({ ctx }) {
   }
 
   S.onKey = (e) => {
+    if (dialogOpen()) return; // keys belong to the dialog, not the listing behind it
     const t = e.target;
     if (t.closest('input, textarea, select, [contenteditable="true"], audio, video')) return;
     const mod = e.ctrlKey || e.metaKey;
@@ -780,7 +828,8 @@ function Files({ ctx }) {
       const item = list.length === 1 ? list[0] : S.shown.find((f) => f.id === S.sel.cursor);
       if (item && !trashed) startRename(item);
     } else if (k === 'Escape') {
-      if (clipboard.mode === 'cut') setClipboard(null, []);
+      if (medium && overlay) setOverlay(false);
+      else if (clipboard.mode === 'cut') setClipboard(null, []);
       else if (S.sel.ids.size) setSel(NONE);
       else if (query) onQuery('');
       else return;
@@ -932,11 +981,13 @@ function Files({ ctx }) {
         ${filtering && items && html`<div class="files-filterbar small"><span class="grow ellipsis">${shown.length === 1 ? '1 match' : `${shown.length} matches`} for “${query.trim()}” in ${here.name}</span>
           <button type="button" class="btn btn-small" onClick=${searchEverywhere}>Search everywhere</button></div>`}
         <div ref=${viewRef} class="files-view" tabindex="0" role="listbox" aria-multiselectable="true" aria-label=${`${here.name} contents`}
-          onClick=${(e) => { if (!e.target.closest('[role="option"], button, input')) setSel(NONE); }}
+          onPointerDown=${bandStart}
+          onClick=${(e) => { if (!S.justBanded && !e.target.closest('[role="option"], button, input')) setSel(NONE); }}
           onContextMenu=${(e) => { if (!e.target.closest('[role="option"], input')) { e.preventDefault(); setSel(NONE); focusView(); backgroundMenu(e); } }}>
           ${!shown && html`<p class="muted pad">Loading…</p>`}
           ${shown && shown.length > 0 && html`<${FileView} ctx=${ctx} items=${shown} mode=${view} kind=${loc.kind} sel=${sel} cutIds=${cutIds} renaming=${renaming?.id} sort=${activeSort} onSort=${sortBy} handlers=${handlers} dropKey=${dropKey} />`}
           ${shown && !shown.length && emptyState()}
+          ${band && html`<div class="files-band" style=${`left:${band.x}px;top:${band.y}px;width:${band.w}px;height:${band.h}px`}></div>`}
         </div>
         ${external && html`<div class="files-dropzone"><${Icon} name="upload" size=${34} /><strong>${inFolder ? `Drop to upload into ${here.name}` : 'Open a folder to upload into it'}</strong></div>`}
         ${jobs.length > 0 && html`<${UploadPanel} jobs=${jobs} onCancel=${(id) => uploader.cancel(id)} onClose=${() => uploader.clear()} />`}

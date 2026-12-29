@@ -1,4 +1,7 @@
-/** Dialogs: name clashes, properties, version history and the large preview with its text editor. */
+/**
+ * Dialogs: name clashes, properties, version history and the large preview with its text editor.
+ * Each one takes focus, so keys never reach the listing behind it.
+ */
 import { html, useState, useEffect, useRef, Button, Icon, IconButton, Switch, SaveState, useAutosave, fmt, cls } from '@os/ui';
 import { FileContent, TextBlock } from './preview.js';
 import { extOf, iconFor, isTextual, kindLabel, kindOf, parentOf, placeLabel, plural, folderName, whenLabel } from '../lib/util.js';
@@ -31,12 +34,21 @@ export async function askConflict(ctx, props) {
 
 const stamp = (t) => (t ? `${fmt.date(t)}, ${fmt.time(t)}` : '');
 
+/** Focuses the element when the dialog opens. */
+function useInitialFocus() {
+  const ref = useRef();
+  useEffect(() => ref.current?.focus(), []);
+  return ref;
+}
+
 function Properties({ ctx, items, inTrash, close, onVersions }) {
   const [list, setList] = useState(items);
+  const done = useInitialFocus();
   const [all, setAll] = useState(null);
   const [versions, setVersions] = useState(null);
   const [dimensions, setDimensions] = useState(null);
   const one = list.length === 1 ? list[0] : null;
+  const isHome = one?.id === 'root';
   const hasFolder = items.some((i) => i.type === 'dir');
 
   useEffect(() => {
@@ -72,7 +84,7 @@ function Properties({ ctx, items, inTrash, close, onVersions }) {
   const rows = [
     one && ['Name', one.name],
     ['Kind', one ? `${kindLabel(one)}${one.type === 'file' && extOf(one.name) ? ` (${extOf(one.name)})` : ''}` : plural(list.length, 'item')],
-    one && (inTrash ? ['Was in', placeLabel(one.trashedFrom)] : ['Location', placeLabel(parentOf(one.path))]),
+    one && !isHome && (inTrash ? ['Was in', placeLabel(one.trashedFrom)] : ['Location', placeLabel(parentOf(one.path))]),
     !(inTrash && hasFolder) && ['Size', size],
     hasFolder && !inTrash && ['Contains', counting ? 'Counting…' : `${plural(files, 'file')}, ${plural(folders, 'folder')}`],
     dimensions && ['Dimensions', dimensions],
@@ -85,11 +97,11 @@ function Properties({ ctx, items, inTrash, close, onVersions }) {
   return html`<div class="files-properties">
     <div class="row"><${Icon} name=${one ? iconFor(one) : 'layers'} size=${28} /><h3 class="grow ellipsis">Properties</h3></div>
     <dl class="files-meta">${rows.map(([k, v]) => html`<dt>${k}</dt><dd>${v}</dd>`)}</dl>
-    ${one && !inTrash && html`<${Switch} label="Starred" checked=${one.starred} onChange=${toggleStar} />`}
+    ${one && !inTrash && !isHome && html`<${Switch} label="Starred" checked=${one.starred} onChange=${toggleStar} />`}
     <div class="actions">
       ${versions && html`<${Button} icon="history" onClick=${() => { close(); onVersions(one); }}>Version history (${versions.length})<//>`}
       <div class="spacer"></div>
-      <${Button} variant="primary" onClick=${() => close()}>Close<//>
+      <button type="button" ref=${done} class="btn btn-primary" onClick=${() => close()}>Close</button>
     </div>
   </div>`;
 }
@@ -106,6 +118,8 @@ function Versions({ ctx, file, close }) {
   const [pick, setPick] = useState('current');
   const [text, setText] = useState(null);
   const version = list?.find((v) => v.v === pick);
+  const versionsRef = useRef();
+  useEffect(() => versionsRef.current?.querySelector('[role="option"]')?.focus(), []);
 
   const load = async () => {
     try {
@@ -158,7 +172,13 @@ function Versions({ ctx, file, close }) {
   return html`<div class="files-versions">
     <div class="row"><${Icon} name="history" size=${18} /><h3 class="grow ellipsis">Version history of ${current.name}</h3></div>
     <div class="files-versions-body">
-      <div class="files-versions-list" role="listbox" aria-label="Versions">
+      <div ref=${versionsRef} class="files-versions-list" role="listbox" aria-label="Versions" onKeyDown=${(e) => {
+        if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return;
+        e.preventDefault();
+        const rows = [...e.currentTarget.querySelectorAll('[role="option"]')];
+        const next = rows[rows.indexOf(document.activeElement) + (e.key === 'ArrowDown' ? 1 : -1)];
+        if (next) { next.focus(); next.click(); }
+      }}>
         ${row('current', 'Current version', `${whenLabel(current.modified)} · ${fmt.bytes(current.size)}`)}
         ${list?.map((v, i) => row(v.v, `Version ${list.length - i}`, `${whenLabel(v.modified)} · ${fmt.bytes(v.size)}`))}
         ${list && !list.length && html`<p class="muted small pad">No earlier versions yet. One is kept when the file is saved over.</p>`}
@@ -200,6 +220,7 @@ function TextEditor({ ctx, file }) {
 
 function QuickView({ ctx, file, close, edit, onDownload }) {
   const [editing, setEditing] = useState(edit);
+  const closer = useInitialFocus(); // Space or Enter then closes the preview again
   const openers = ctx.openersFor(file.path);
   const editable = isTextual(file) && file.size <= EDIT_LIMIT;
   return html`<div class="files-quick">
@@ -207,7 +228,7 @@ function QuickView({ ctx, file, close, edit, onDownload }) {
       ${editable && !editing && html`<${Button} small icon="pencil" onClick=${() => setEditing(true)}>Edit<//>`}
       ${openers.map((app) => html`<${Button} small icon="external-link" onClick=${() => { close(); ctx.openApp(app.id, { path: file.path }); }}>Open in ${app.name}<//>`)}
       <${Button} small icon="download" onClick=${() => onDownload(file)}>Download<//>
-      <${IconButton} icon="x" title="Close preview" onClick=${() => close()} />
+      <button type="button" ref=${closer} class="iconbtn" title="Close preview" aria-label="Close preview" onClick=${() => close()}><${Icon} name="x" size=${17} /></button>
     </div>
     <div class=${cls('files-quick-body', editing && 'editing')}>
       ${editing ? html`<${TextEditor} ctx=${ctx} file=${file} />` : html`<${FileContent} ctx=${ctx} file=${file} />`}

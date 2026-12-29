@@ -110,6 +110,7 @@ export function FileView({ ctx, items, mode, kind, sel, cutIds, renaming, sort, 
         ${f.starred && html`<span class="files-star" title="Starred"><${Icon} name="star" size=${13} /></span>`}</div>
       ${name(f)}${snippet(f)}
       ${(kind === 'search' || kind === 'recent' || kind === 'starred') && html`<small class="files-where muted">${placeLabel(parentOf(f.path))}</small>`}
+      ${kind === 'trash' && html`<small class="files-where muted" title="Original location">${placeLabel(f.trashedFrom)}</small>`}
     </div>`)}</div>`;
   }
 

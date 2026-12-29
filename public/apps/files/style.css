@@ -26,7 +26,8 @@ span.files-crumb { cursor: default; flex-shrink: 1; }
 
 /* ---------------------------------------------------------------- listing */
 .files-main { display: flex; flex-direction: column; overflow: hidden; container-type: inline-size; }
-.files-view { flex: 1; min-height: 0; overflow: auto; padding: 8px 10px 28px; outline: none; user-select: none; }
+.files-view { position: relative; flex: 1; min-height: 0; overflow: auto; padding: 8px 10px 28px; outline: none; user-select: none; }
+.files-band { position: absolute; z-index: 3; pointer-events: none; border: 1px solid var(--accent); border-radius: 3px; background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .files-filterbar { display: flex; align-items: center; gap: 8px; padding: 4px 12px; border-bottom: 1px solid var(--border); background: var(--surface-2); }
 
 .files-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(108px, 1fr)); gap: 6px; align-content: start; }
