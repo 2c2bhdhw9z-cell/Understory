@@ -1,4 +1,5 @@
 .notes { position: relative; }
+.notes:focus { outline: none; }
 .notes-row { position: relative; }
 
 /* ---- note list ---- */

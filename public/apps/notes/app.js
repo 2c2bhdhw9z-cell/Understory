@@ -512,6 +512,13 @@ function Notes({ ctx }) {
     else editor.current?.focus(want.caret);
   }, [doc?.key, focusTick]);
 
+  // The focus button disappears with the toolbar; keep the keyboard in the app so Esc works.
+  useEffect(() => {
+    if (!focusMode) return;
+    if (view === 'preview') root.current.focus({ preventScroll: true });
+    else editor.current?.focus();
+  }, [focusMode]);
+
   // ---------------------------------------------------------------- what is on screen
 
   const terms = useMemo(() => searchTerms(query), [query]);
@@ -592,7 +599,7 @@ function Notes({ ctx }) {
     e.stopPropagation();
   };
 
-  return html`<div ref=${root} class=${cls('app', 'notes', narrow && 'notes-narrow', medium && 'notes-medium', stacked && 'notes-stacked', focusMode && 'notes-focus')} onKeyDown=${onKeyDown}>
+  return html`<div ref=${root} tabindex="-1" class=${cls('app', 'notes', narrow && 'notes-narrow', medium && 'notes-medium', stacked && 'notes-stacked', focusMode && 'notes-focus')} onKeyDown=${onKeyDown}>
     ${!focusMode && html`<div class="toolbar notes-top">
       ${narrow && doc && html`<${IconButton} icon="panel-left" title="Show note list" active=${showList} onClick=${() => setDrawer((d) => !d)} />`}
       <${Button} icon="plus" variant="primary" title="New note (Ctrl+Alt+N)" onClick=${() => create()}>New note<//>
