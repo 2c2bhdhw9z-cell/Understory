@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 660 features in 36 sections.
+Every line was tried in a real browser by someone other than its builder. 658 features in 36 sections.
 
 ## Accounts and security
 
@@ -234,11 +234,10 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 - Starter decks: open Cards the first time to get "Forest trees" (Latin names) and "Spanish in the woods" (both directions).
 - Study: click "Study" on a deck, then "Show answer" (or Space) and rate with Again, Hard, Good or Easy (keys 1–4).
 - Visible intervals: each answer button shows when the card will come back (for a new card 1m, 6m, 10m, 4d).
-- Spaced repetition: a new card rated Good twice moves to tomorrow (see "Next" under the deck's "Cards"), later reviews spread further apart, and a forgotten card returns in 10 minutes.
+- Spaced repetition: make a new deck with one card, "Study" it and rate it Good twice; in the deck's card list its "Next" column then reads "In 1d".
 - Undo answer: click "Undo" (or press Ctrl+Z) while studying to take back the last rating.
-- Due counts: every deck shows new, learning and due cards; new cards are limited per day.
-- Daily new-card limit: open a deck and choose "Deck" → "New cards per day…".
-- New deck: click "New deck", name it, then type Front and Back and press Ctrl+Enter for each card.
+- Due counts and daily limit: every deck shows new, learning and due cards; open a deck and choose "Deck" → "New cards per day…" to set how many new ones it gives.
+- New deck: click "New deck", name it, then type Front, Tab, Back and press Ctrl+Enter for each card.
 - Reversed cards: tick "Also study reversed" and the card is also asked back to front, scheduled separately.
 - Edit and delete cards: use the pencil and bin on a card row (or right-click it); "Undo" restores a deleted card.
 - Search in a deck: type in "Search this deck".
@@ -246,8 +245,8 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 - Export CSV: "Deck" → "Download CSV" or "Save CSV to Files…".
 - Reset or delete a deck: "Deck" → "Reset progress" or "Delete deck" (deletion can be undone from the message).
 - Statistics: click "Statistics" for today's answers, recall, study streak, a 14-day chart, the coming week and card stages.
-- Daily study reminder: click the bell, type a time such as 18:30 and save; save it empty to turn it off.
-- Type the answer: tick "Type answers" while studying, type and press Enter; it says correct, check the accents, or not quite.
+- Daily study reminder: click the bell, type a time such as 18:30 and press "Save"; save it empty to turn it off.
+- Type the answer: tick "Type answers" while studying, type and press Enter; it says "Correct", "Nearly: check the accents" or "Not quite".
 - Practise mode: open a deck and click "Practise" to run through every card in random order without changing the schedule.
 
 ## Chat
@@ -423,21 +422,21 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 
 - Daily entry: open Journal and type in the large box; it saves by itself and is still there after a reload.
 - Mood: click Stormy, Grey, Calm, Bright or Radiant above the text; click the same one again to clear it.
-- Tags: type in "Add tag, press Enter" under the text and press Enter; click the × on a tag to remove it.
+- Tags: type in "Add tag, press Enter" under the text and press Enter; click a tag to search for it, or its × to remove it.
 - Writing prompts: click "Use" to put the prompt in the entry, the round arrows for another one, or × to hide prompts.
 - Month heatmap: the sidebar calendar colours written days by mood; click a day to open it, use the arrows to change month.
 - Streak: the card above the calendar shows the current run of days, the longest run and the number of entries.
-- Mood chart: click "Moods" for a 30-day, 90-day or year chart with a count per mood and per tag.
+- Mood chart: click "Moods" for a 30-day, 90-day or year chart, a count for each mood and, below the leaves, each tag.
 - Search entries: type words or #tag into "Search entries or #tag".
-- On this day: under the text, open the entry from a week ago, a month ago or the same date in earlier years.
+- On this day: in the sidebar calendar pick the date one week ago, write something and press "Today"; that entry is offered under the text (as are ones from a month or years ago).
 - Export: click the download button and choose "Download Markdown", "Download JSON" or "Save Markdown to Files…".
-- Passphrase encryption: click "Encrypt…", type a passphrase of 8+ characters twice, tick the box and click "Encrypt journal"; text, mood and tags are then stored only as ciphertext and Ctrl+K cannot find them (dates stay visible).
+- Passphrase encryption: click "Encrypt…", type a passphrase of 8+ characters twice, tick the box and click "Encrypt journal"; text, mood and tags are then stored only as ciphertext and Ctrl+K no longer finds them (dates and copies you exported stay readable).
 - Lock and unlock: click "Lock" (reloading, closing the window, locking the screen or 10 quiet minutes also lock it); type the passphrase to read again.
-- Change passphrase: click the key button, type the current passphrase and the new one twice.
-- Turn encryption off: click the open-padlock button next to the key and confirm.
+- Change passphrase: click the key button, type the current passphrase and the new one twice, tick the box and click "Change passphrase".
+- Turn encryption off: click the open-padlock button next to the key, then "Turn off".
 - Delete entry: click the bin above the entry, then "Undo" in the message to bring it back.
 - Year of leaves: click "Moods" and scroll to "The last year" for 53 weeks of leaves; hover one for its word count, click it to open that day.
-- Daily writing reminder: click the bell, type a time such as 20:30 and save; save it empty to turn it off.
+- Daily writing reminder: click the bell, type a time such as 20:30 and press "Save"; save it empty to turn it off.
 
 ## Ledger
 - Add a transaction: open "Transactions", fill in Amount and Payee, choose category and account, press Enter or "Add"; switch "Income" for money in.
@@ -522,9 +521,8 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 ## Reader
 
 - Sample text: open Reader and click Read "Field notes", a short original piece with chapters.
-- Open a text file: click "Open a file" and pick a .md, .txt or .html file from your Files (use "Upload" in Files first if you have none).
-- Reading themes: open a text, click the "T" button and choose Paper, Sepia or Dusk.
-- Text settings: in the same bar use A−/A+, Serif/Sans, Narrow/Medium/Wide and Tight/Normal/Airy.
+- Open a text file: click "Open a file" and pick a .md, .txt or .html file (none yet? add one with "Upload" in Files; it appears in the picker under Home).
+- Themes and text settings: open a text and click the "T" button: Paper, Sepia or Dusk, A−/A+, Serif/Sans, Narrow/Medium/Wide and Tight/Normal/Airy.
 - Contents: click the list button and pick a heading; in .txt files, lines such as "CHAPTER TWO" count as headings.
 - Bookmarks: click the bookmark button (or press Ctrl+D) to keep a place; jump back from the list button's "Marks" tab.
 - Highlights: drag across some text and click a colour; click a highlight to change its colour or remove it (with Undo).
@@ -656,7 +654,7 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 - Skip a slide: right-click its thumbnail and choose Skip when presenting.
 - Export a web page: Export > Download as a web page gives one .html file that presents itself offline, pictures included.
 - Print: Export > Print or save as PDF (one slide per page) or Print with speaker notes.
-- Deck from a note: on the deck shelf click From a note and pick one; headings become slides, list items bullets, paragraphs beside a list speaker notes and "> quotes" their own slide.
+- Deck from a note: write a note in Notes, then on the deck shelf click From a note and pick it; headings become slides, list items bullets, paragraphs beside a list speaker notes and "> quotes" their own slide.
 - Text size and centring: under the slide, A− and A+ shrink or grow the words and Centre centres them.
 - Slide numbers: press Numbers under the slide to number every slide, also while presenting and in exports.
 - Roots: under the notes, + Link ties the deck to a note, task, event or file.
