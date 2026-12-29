@@ -4,8 +4,8 @@
 const page = (summary, synopsis, description, examples = []) => ({ summary, synopsis, description, examples });
 
 export const GROUPS = [
-  ['Files', ['pwd', 'cd', 'ls', 'tree', 'cat', 'touch', 'mkdir', 'rm', 'rmdir', 'mv', 'cp', 'find', 'du', 'stat', 'download', 'trash', 'restore']],
-  ['Text', ['echo', 'printf', 'grep', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut', 'tr', 'tee', 'seq']],
+  ['Files', ['pwd', 'cd', 'ls', 'tree', 'cat', 'touch', 'mkdir', 'rm', 'rmdir', 'mv', 'cp', 'find', 'du', 'stat', 'zip', 'unzip', 'download', 'trash', 'restore']],
+  ['Text', ['echo', 'printf', 'grep', 'head', 'tail', 'wc', 'sort', 'uniq', 'cut', 'tr', 'sed', 'diff', 'tee', 'seq']],
   ['Shell', ['help', 'man', 'history', 'alias', 'unalias', 'export', 'unset', 'env', 'which', 'clear', 'exit', 'fontsize']],
   ['Scripts', ['sh', 'source', 'for', 'while', 'if', 'test', 'break', 'continue', 'xargs', 'set', 'sleep', 'true', 'false']],
   ['System', ['date', 'cal', 'whoami', 'hostname', 'uptime', 'moss', 'calc', 'js', 'theme', 'accent', 'notify', 'remind']],
@@ -49,6 +49,8 @@ export const MAN = {
   find: page('search for files by name', 'find [folder...] [-name pattern] [-iname pattern] [-type f|d] [-size +N|-N[k|M]] [-empty] [-maxdepth N]', 'Walks folders and prints every match. Quote patterns so the shell leaves them alone.\n-iname  like -name, ignoring capitals', ["find . -name '*.txt'", 'find ~/Documents -type d', 'find . -size +100k']),
   du: page('show how much space folders use', 'du [-s] [-a] [-b] [-c] [folder...]', 'Sizes are in KB or MB.\n-s  only the total\n-a  also list files\n-b  exact bytes\n-c  add a grand total', ['du -s ~/*', 'du -a ~/Documents']),
   stat: page('show everything about a file', 'stat path...', 'Name, path, type, size, created, modified and star.', ['stat ~/Documents']),
+  zip: page('pack files into a .zip', 'zip archive.zip path...', 'Folders are packed with everything in them.', ['echo moss > moss.txt; zip packed.zip moss.txt ~/Documents']),
+  unzip: page('unpack a .zip', 'unzip [-l] [-o] archive.zip [-d folder]', '-l  only list what is inside\n-d  unpack into this folder (made if needed)\n-o  replace files that exist', ['echo moss > moss.txt; zip packed.zip moss.txt; unzip packed.zip -d unpacked']),
   download: page('save a file to your computer', 'download path...', 'Downloads files. A folder is downloaded as a .zip.', ['echo moss > moss.txt; download moss.txt', 'download ~/Documents']),
   trash: page('list the Trash', 'trash', 'Shows what is in the Trash, newest first. Use "restore" to bring something back.'),
   restore: page('bring something back from the Trash', 'restore name...', 'Restores the newest item with that name to where it was.', ['touch old.txt; rm old.txt; restore old.txt']),
@@ -60,6 +62,8 @@ export const MAN = {
   wc: page('count lines, words and bytes', 'wc [-l] [-w] [-c] [-m] [file...]', '-l  lines (newline characters)\n-w  words\n-c  bytes\n-m  characters', ['seq 7 > list.txt; wc -l list.txt', 'ls / | wc -l']),
   sort: page('sort lines', 'sort [-r] [-n] [-u] [-f] [file...]', '-r  reverse\n-n  by number\n-u  drop repeats\n-f  ignore capitals', ['echo -e "10\\n9\\n1" > scores.txt; sort -n scores.txt']),
   uniq: page('collapse repeated lines', 'uniq [-c] [-d] [-u] [-i] [file]', 'Repeats must be next to each other, so sort first.\n-c  count them\n-d  only repeated lines\n-u  only lines seen once\n-i  ignore capitals', ['echo -e "fern\\nmoss\\nfern" | sort | uniq -c']),
+  sed: page('rewrite lines', "sed [-n] 'script' [file...]", "Script: s/old/new/g replaces, /pattern/d or 3d deletes, -n with 2,4p prints only those. Patterns are regular expressions, as with sed -E.", ['echo moss grows | sed s/moss/fern/', "seq 5 | sed -n '2,4p'"]),
+  diff: page('show how two files differ', 'diff [-q] [-i] first second', 'Lines starting with - are only in the first file, + only in the second.\n-q  just say whether they differ\n-i  ignore capitals', ['echo -e "a\\nb" > one.txt; echo -e "a\\nc" > two.txt; diff one.txt two.txt']),
   tee: page('write input to a file and pass it on', 'tee [-a] file...', '-a  add to the end instead of replacing', ['date | tee -a log.txt']),
   seq: page('count', 'seq [first [step]] last', 'Prints numbers, one per line.', ['seq 5', 'seq 10 -2 0']),
   printf: page('print with a format', "printf 'format' [words...]", '%s text, %d whole number, %f decimal, %% a percent sign; \\n and \\t work. The format repeats while words remain.', ["printf '%-6s|%3d\\n' fern 3 moss 12"]),

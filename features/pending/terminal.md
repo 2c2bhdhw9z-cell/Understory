@@ -12,6 +12,8 @@
 - Search inside files: type `echo -e "Moss\nfern" > g.txt`, then `grep -in moss g.txt`, `grep -v Moss g.txt`, `grep -c e g.txt` or `grep -r fern .` (matches are highlighted).
 - First and last lines, counting: type `seq 20 > n.txt`, then `head -n 3 n.txt`, `tail -n 3 n.txt`, `wc n.txt`.
 - Sort and columns: type `echo -e "b\na\nb" | sort | uniq -c`, `seq 5 | sort -r`, `echo ada,fern | cut -d , -f 2`, `echo moss | tr a-z A-Z`, `printf '%s!\n' one two`.
+- Compare and rewrite: type `echo -e "a\nb" > one.txt; echo -e "a\nc" > two.txt; diff one.txt two.txt`, `echo moss grows | sed s/moss/fern/`, or `seq 5 | sed -n '2,4p'`.
+- Zip and unzip: type `echo hi > hi.txt; zip packed.zip hi.txt Documents`, `unzip -l packed.zip`, `unzip packed.zip -d unpacked`.
 - Sizes and details: type `du`, `du -s /Projects` or `stat /Documents`.
 - Pipes and redirects: type `ls / | wc -l`, `ls / > list.txt`, `cat < list.txt`, `cat nothing 2> errors.txt; cat errors.txt`.
 - Chaining and quoting: type `false && echo no ; echo yes`, `echo "two  spaces"`, `echo '$HOME' "$USER"`, `echo $(date +%A)`.

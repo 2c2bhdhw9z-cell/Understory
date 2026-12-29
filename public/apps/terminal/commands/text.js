@@ -224,6 +224,172 @@ function seq(io) {
   io.out.write(unlines(Array.from({ length: Math.max(0, total) }, (_, i) => String(Number((first + i * step).toPrecision(12))))));
 }
 
+// ---------------------------------------------------------------- comparing and rewriting
+
+const MAX_DIFF = 3000;
+
+/** Unified diff of two line lists, three lines of context. */
+function unified(a, b) {
+  const table = Array.from({ length: a.length + 1 }, () => new Uint16Array(b.length + 1));
+  for (let i = a.length - 1; i >= 0; i--) {
+    for (let j = b.length - 1; j >= 0; j--) table[i][j] = a[i] === b[j] ? table[i + 1][j + 1] + 1 : Math.max(table[i + 1][j], table[i][j + 1]);
+  }
+  const ops = []; // [' ' | '-' | '+', line, line number in a, in b]
+  for (let i = 0, j = 0; i < a.length || j < b.length;) {
+    if (i < a.length && j < b.length && a[i] === b[j]) ops.push([' ', a[i], i++, j++]);
+    else if (i < a.length && (j >= b.length || table[i + 1][j] >= table[i][j + 1])) ops.push(['-', a[i], i++, j]);
+    else ops.push(['+', b[j], i, j++]);
+  }
+  const hunks = [];
+  for (let k = 0; k < ops.length; k++) {
+    if (ops[k][0] === ' ') continue;
+    const last = hunks.at(-1);
+    const from = Math.max(0, k - 3);
+    if (last && from <= last[1]) last[1] = Math.min(ops.length, k + 4);
+    else hunks.push([from, Math.min(ops.length, k + 4)]);
+  }
+  return hunks.map(([from, to]) => {
+    const part = ops.slice(from, to);
+    const count = (skip) => part.filter((o) => o[0] !== skip).length;
+    const na = count('+');
+    const nb = count('-');
+    return { head: `@@ -${na ? part[0][2] + 1 : part[0][2]},${na} +${nb ? part[0][3] + 1 : part[0][3]},${nb} @@`, ops: part };
+  });
+}
+
+async function diff(io) {
+  const { opts, rest } = flags(io.args, { bool: 'qui' });
+  if (rest.length !== 2) throw new CmdError('usage: diff first second  (- means piped text)', 2);
+  const { list, failed } = await inputs(io, rest);
+  if (failed) return 2;
+  const [a, b] = list.map((f) => lines(f.text));
+  const same = list[0].text === list[1].text || (opts.i && list[0].text.toLowerCase() === list[1].text.toLowerCase());
+  if (same) return 0;
+  if (opts.q) {
+    io.out.write(`Files ${rest[0]} and ${rest[1]} differ\n`);
+    return 1;
+  }
+  if (a.length > MAX_DIFF || b.length > MAX_DIFF) throw new CmdError(`too long to compare line by line (over ${MAX_DIFF} lines); try diff -q`, 2);
+  const fold = (l) => (opts.i ? l.toLowerCase() : l);
+  const hunks = unified(a.map(fold), b.map(fold));
+  if (!hunks.length) {
+    if (opts.i) return 0;
+    io.out.write(`Files differ only in the newline at the end\n`);
+    return 1;
+  }
+  io.out.span(`--- ${rest[0]}\n+++ ${rest[1]}\n`, 'terminal-head');
+  for (const hunk of hunks) {
+    io.out.span(`${hunk.head}\n`, 'terminal-muted');
+    for (const [kind, , i, j] of hunk.ops) {
+      const text = `${kind}${kind === '+' ? b[j] : a[i]}\n`;
+      if (kind === '-') io.out.span(text, 'terminal-removed');
+      else if (kind === '+') io.out.span(text, 'terminal-added');
+      else io.out.write(text);
+    }
+  }
+  return 1;
+}
+
+/** A small sed: [address[,address]] then s/re/new/flags, d or p. Patterns are like sed -E. */
+function parseSed(script) {
+  const commands = [];
+  let i = 0;
+  const bad = (why) => new CmdError(`${why} in '${script}'`, 2);
+  const until = (delimiter) => {
+    let out = '';
+    for (; i < script.length; i++) {
+      if (script[i] === '\\' && script[i + 1] === delimiter) out += script[++i];
+      else if (script[i] === '\\') out += script[i] + (script[++i] ?? '');
+      else if (script[i] === delimiter) {
+        i++;
+        return out;
+      } else out += script[i];
+    }
+    throw bad(`missing '${delimiter}'`);
+  };
+  const regex = (source, flagsText) => {
+    try { return new RegExp(source, flagsText); } catch { throw bad('invalid pattern'); }
+  };
+  const address = () => {
+    const number = /^\d+/.exec(script.slice(i));
+    if (number) { i += number[0].length; return { line: Number(number[0]) }; }
+    if (script[i] === '$') { i++; return { last: true }; }
+    if (script[i] === '/') { i++; return { re: regex(until('/'), '') }; }
+    return null;
+  };
+  while (i < script.length) {
+    if (/[\s;]/.test(script[i])) { i++; continue; }
+    const cmd = { from: address(), to: null };
+    if (cmd.from && script[i] === ',') {
+      i++;
+      cmd.to = address();
+      if (!cmd.to) throw bad('missing address after ,');
+    }
+    while (script[i] === ' ') i++;
+    cmd.op = script[i++];
+    if (cmd.op === 's') {
+      const delimiter = script[i++];
+      if (!delimiter || /[\s\\]/.test(delimiter)) throw bad('s needs a delimiter, as in s/old/new/');
+      const pattern = until(delimiter);
+      const replacement = until(delimiter);
+      const options = /^[gip0-9]*/.exec(script.slice(i))[0];
+      i += options.length;
+      cmd.re = regex(pattern, `${options.includes('g') ? 'g' : ''}${options.includes('i') ? 'i' : ''}`);
+      cmd.print = options.includes('p');
+      cmd.replace = (...args) => replacement.replace(/\\([0-9nt\\&])|&/g, (all, c) => {
+        if (all === '&') return args[0];
+        if (/\d/.test(c)) return args[Number(c)] ?? '';
+        return { n: '\n', t: '\t', '\\': '\\', '&': '&' }[c];
+      });
+    } else if (cmd.op !== 'd' && cmd.op !== 'p') throw bad(`only s, d and p are supported, not '${cmd.op ?? ''}'`);
+    commands.push(cmd);
+  }
+  return commands;
+}
+
+async function sed(io) {
+  const { opts, rest } = flags(io.args, { bool: 'nE', value: 'e' });
+  const script = opts.e ?? rest.shift();
+  if (script === undefined) throw new CmdError("usage: sed 's/old/new/g' file  (or pipe text in)", 2);
+  const program = parseSed(script);
+  const { list, failed } = await inputs(io, rest);
+  const all = list.flatMap((f) => lines(f.text));
+  const out = [];
+  const inside = new Set(); // ranges that have started
+  const matches = (at, line, n) => (at.line !== undefined ? n === at.line : at.last ? n === all.length : at.re.test(line));
+  all.forEach((input, index) => {
+    const n = index + 1;
+    let line = input;
+    for (const cmd of program) {
+      let applies = !cmd.from;
+      if (cmd.from && !cmd.to) applies = matches(cmd.from, line, n);
+      else if (cmd.to) {
+        if (inside.has(cmd)) {
+          applies = true;
+          if (matches(cmd.to, line, n) || (cmd.to.line !== undefined && n >= cmd.to.line)) inside.delete(cmd);
+        } else if (matches(cmd.from, line, n)) {
+          applies = true;
+          if (!(cmd.to.line !== undefined && cmd.to.line <= n)) inside.add(cmd);
+        }
+      }
+      if (!applies) continue;
+      if (cmd.op === 'd') return;
+      if (cmd.op === 'p') out.push(line);
+      else {
+        cmd.re.lastIndex = 0;
+        if (cmd.re.test(line)) {
+          cmd.re.lastIndex = 0;
+          line = line.replace(cmd.re, cmd.replace);
+          if (cmd.print) out.push(line);
+        }
+      }
+    }
+    if (!opts.n) out.push(line);
+  });
+  io.out.write(unlines(out));
+  return failed ? 2 : 0;
+}
+
 const unescape = (s) => s.replace(/\\(n|t|\\)/g, (_, c) => ({ n: '\n', t: '\t', '\\': '\\' })[c]);
 
 /** printf 'format' words...: %s %d %f %%, the format repeating while words remain. */
@@ -309,4 +475,4 @@ function tr(io) {
   io.out.write([...io.stdin].map((c) => (map.has(c) ? map.get(c) : c)).join(''));
 }
 
-export const textCommands = { echo, printf, grep, head: headOrTail(false), tail: headOrTail(true), wc, sort, uniq, cut, tr, tee, seq };
+export const textCommands = { echo, printf, grep, head: headOrTail(false), tail: headOrTail(true), wc, sort, uniq, cut, tr, sed, diff, tee, seq };

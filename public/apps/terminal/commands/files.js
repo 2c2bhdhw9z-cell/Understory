@@ -486,6 +486,84 @@ async function download(io) {
   return status;
 }
 
+// ---------------------------------------------------------------- zip archives (Files' own reader and writer)
+
+const zipLib = () => import('/apps/files/lib/zip.js');
+
+async function zipCmd(io) {
+  const { rest } = flags(io.args, { bool: 'rq' });
+  if (rest.length < 2) throw new CmdError('usage: zip archive.zip file-or-folder...', 2);
+  const [typed, ...sources] = rest;
+  const target = resolve(io.scope.cwd, /\.zip$/i.test(typed) ? typed : `${typed}.zip`);
+  await needParent(io.ctx, target, typed);
+  const entries = [];
+  let everything = null;
+  for (const source of sources) {
+    const info = await must(io, source);
+    if (info.path === target) continue;
+    const name = info.name || 'home';
+    if (info.type === 'file') {
+      entries.push({ name, data: await io.ctx.fs.readBytes(info.path), modified: info.modified });
+      continue;
+    }
+    everything ||= await io.ctx.fs.all();
+    entries.push({ name: `${name}/`, dir: true, modified: info.modified });
+    for (const e of everything) {
+      if (e.path === info.path || e.path === target || !isInside(e.path, info.path)) continue;
+      const inZip = `${name}/${e.path.slice(info.path === '/' ? 1 : info.path.length + 1)}`;
+      entries.push(e.type === 'dir' ? { name: inZip, dir: true, modified: e.modified } : { name: inZip, data: await io.ctx.fs.readBytes(e.path), modified: e.modified });
+    }
+  }
+  const { createZip } = await zipLib();
+  const info = await io.ctx.fs.write(target, await createZip(entries), { snapshot: true });
+  io.out.write(`Added ${plural(entries.length, 'item')} to `);
+  io.out.link(info.name, { path: info.path, type: 'file' });
+  io.out.write(` (${human(info.size)})\n`);
+}
+
+async function unzip(io) {
+  const { opts, rest } = flags(io.args, { bool: 'olq', value: 'd' });
+  if (!rest.length) throw new CmdError('usage: unzip archive.zip [-d folder]  (-l lists, -o replaces)', 2);
+  const info = await must(io, rest[0]);
+  if (info.type !== 'file') throw new CmdError(`${rest[0]}: Is a directory`);
+  const { readZip } = await zipLib();
+  const entries = readZip(await io.ctx.fs.readBytes(info.path));
+  if (opts.l) {
+    for (const e of entries) io.out.write(`${String(e.dir ? '' : e.size).padStart(9)}  ${e.name}\n`);
+    io.out.write(`${plural(entries.length, 'item')}\n`);
+    return;
+  }
+  if (entries.reduce((n, e) => n + e.size, 0) > 256 * 1024 * 1024) throw new CmdError('the archive holds more than 256 MB');
+  const folder = resolve(io.scope.cwd, opts.d ?? '.');
+  if (opts.d !== undefined) await io.ctx.fs.mkdir(folder);
+  let written = 0;
+  let status = 0;
+  for (const entry of entries) {
+    if (io.signal.aborted) break;
+    // Names from the archive never climb out of the folder.
+    const parts = entry.name.replace(/\\/g, '/').split('/').map((s) => s.replace(/[\x00-\x1f]/g, '').slice(0, 180)).filter((s) => s && s !== '.' && s !== '..');
+    if (!parts.length) continue;
+    const path = parts.reduce(join, folder);
+    try {
+      if (entry.dir) await io.ctx.fs.mkdir(path);
+      else {
+        if (!opts.o && (await io.ctx.fs.exists(path))) {
+          io.err(`unzip: ${parts.join('/')} exists already (-o replaces it)`);
+          status = 1;
+          continue;
+        }
+        await io.ctx.fs.write(path, await entry.read(), { snapshot: true });
+        written++;
+      }
+    } catch (e) {
+      io.err(`unzip: ${parts.join('/')}: ${friendly(e)}`);
+      status = 1;
+    }
+  }
+  io.out.write(`Extracted ${plural(written, 'file')}\n`);
+  return status;
+}
+
 // ---------------------------------------------------------------- Trash
 
 async function trashCmd(io) {
@@ -515,4 +593,4 @@ async function restore(io) {
   return status;
 }
 
-export const fileCommands = { pwd, cd, ls, tree, cat, stat: statCmd, touch, mkdir, rm, rmdir, mv, cp, find, du, download, trash: trashCmd, restore };
+export const fileCommands = { pwd, cd, ls, tree, cat, stat: statCmd, touch, mkdir, rm, rmdir, mv, cp, find, du, download, zip: zipCmd, unzip, trash: trashCmd, restore };

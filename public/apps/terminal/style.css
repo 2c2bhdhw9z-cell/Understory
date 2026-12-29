@@ -46,6 +46,8 @@
 .terminal-item { text-decoration: underline dotted; text-underline-offset: 3px; }
 .terminal-example, .terminal-file { color: var(--info); }
 .terminal-match { color: var(--warning); font-weight: 700; }
+.terminal-added { color: var(--success); }
+.terminal-removed { color: var(--danger); }
 .terminal-lineno { color: var(--success); }
 .terminal-late { color: var(--danger); }
 .terminal-today { background: var(--accent); color: var(--on-accent); font-weight: 700; border-radius: 2px; }

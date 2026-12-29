@@ -491,6 +491,30 @@ await withOS(async (os) => {
   assert.equal(await ok('seq 2 | xargs -I {} echo item {}'), 'item 1\nitem 2');
   has(await ok("find . -name '*.txt' | xargs wc -l"), 'total');
   assert.equal(await ok('hostname'), 'understory');
+
+  // ---------------------------------------------------------------- diff, sed, zip and unzip
+  await ok('echo -e "one\\ntwo\\nthree" > old.lst; echo -e "one\\n2\\nthree\\nfour" > new.lst');
+  const difference = await run('diff old.lst new.lst');
+  assert.equal(difference.err, '');
+  assert.equal(difference.out, '--- old.lst\n+++ new.lst\n@@ -1,3 +1,4 @@\n one\n-two\n+2\n three\n+four');
+  assert.equal(await ok('echo $?'), '1');
+  assert.equal(await ok('diff old.lst old.lst; echo $?'), '0');
+  has(await ok('diff -q old.lst new.lst || echo different'), 'different');
+  assert.equal(await ok('echo moss grows on moss | sed s/moss/fern/'), 'fern grows on moss');
+  assert.equal(await ok("sed 's/o/0/g' old.lst"), '0ne\ntw0\nthree');
+  assert.equal(await ok("seq 5 | sed -n '2,4p'"), '2\n3\n4');
+  assert.equal(await ok('seq 5 | sed /3/d'), '1\n2\n4\n5');
+  assert.equal(await ok("echo ada lovelace | sed -E 's/(\\w+) (\\w+)/\\2, \\1/'"), 'lovelace, ada');
+  await fails('echo x | sed y/a/b/', 'only s, d and p are supported');
+  has(await ok('zip packed.zip old.lst seeds'), 'Added 3 items to packed.zip');
+  has(await ok('unzip -l packed.zip'), 'seeds/renamed.txt');
+  has(await ok('unzip packed.zip -d unpacked'), 'Extracted 2 files');
+  assert.equal(await read('/Projects/garden/unpacked/old.lst'), 'one\ntwo\nthree\n');
+  assert.deepEqual(await names('/Projects/garden/unpacked/seeds'), ['renamed.txt']);
+  await fails('unzip packed.zip -d unpacked', 'exists already (-o replaces it)');
+  has(await ok('unzip -o packed.zip -d unpacked'), 'Extracted 2 files');
+  await fails('unzip fruit.txt', 'not a ZIP archive');
+  await ok('rm -r unpacked packed.zip old.lst new.lst');
   has(await ok('ls -R'), 'seeds:\nrenamed.txt');
   await fails('seeds', 'It is a folder: try cd seeds');
   await fails('fruit.txt', 'It is a file: try cat fruit.txt');
