@@ -30,7 +30,8 @@ export function createWindowManager(layer) {
   let hiddenByShowDesktop = [];
 
   const changed = () => { for (const fn of listeners) fn(); };
-  const area = () => ({ w: layer.clientWidth, h: layer.clientHeight });
+  // While locked the desktop is hidden and measures 0×0; fall back to the page size so windows keep theirs.
+  const area = () => ({ w: layer.clientWidth || innerWidth, h: layer.clientHeight || innerHeight - 110 });
 
   const preview = document.createElement('div');
   preview.className = 'snap-preview hidden';

@@ -547,9 +547,14 @@ await withOS(async (os) => {
   await expectText(active, 'Lock screen');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Unlock' }).waitFor();
+  // Resizing the browser while locked must not squash the windows.
+  await page.setViewportSize({ width: 1200, height: 760 });
+  await page.setViewportSize({ width: 1366, height: 820 });
   await page.getByLabel('Password').fill('secret1');
   await page.getByRole('button', { name: 'Unlock' }).click();
   await page.locator('.dock').waitFor();
+  for (const w of await page.locator('.window:visible').all()) assert.ok((await w.boundingBox()).width > 300, 'windows keep their size');
+  assert.ok((await page.locator('.window:visible').count()) > 0, 'there was a window to check');
   await forage('sign out');
   await expectText(active, 'Sign out');
   await page.keyboard.press('Enter');
