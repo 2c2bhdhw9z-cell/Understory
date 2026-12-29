@@ -108,7 +108,7 @@ function Suggest({ ctl }) {
   const e = S.edit;
   if (!e || e.draft[0] !== '=') return null;
   const caret = e.input?.selectionStart ?? e.draft.length;
-  const word = /[=(,+\-*/^&<>\s]([A-Za-z]{1,12})$/.exec(e.draft.slice(0, caret))?.[1];
+  const word = /[=(,+\-*/^&<>\s]([A-Za-z]{2,12})$/.exec(e.draft.slice(0, caret))?.[1];
   if (!word) return null;
   const list = FUNCTION_NAMES.filter((n) => n.startsWith(word.toUpperCase()) && n !== 'CONCATENATE').slice(0, 6);
   if (!list.length || (list.length === 1 && list[0] === word.toUpperCase())) return null;
@@ -241,7 +241,12 @@ function Sheets({ ctx }) {
   ctl.saver = saver;
 
   useEffect(() => {
-    const opened = (args) => { if (args?.path) ctl.load(args.path); };
+    const opened = (args) => {
+      if (!args?.path) return;
+      // Asked for the file already on screen: keep the selection and undo history.
+      if (S.file?.path === args.path && !S.file.trashed) ctl.focusGrid();
+      else ctl.load(args.path);
+    };
     opened(ctx.args);
     const offs = [ctx.onArgs(opened), ctx.fs.subscribe((ev) => ctl.fileChanged(ev))];
     ctx.shortcut('ctrl+s', () => { if (!S.book) return false; return ctl.save(); });

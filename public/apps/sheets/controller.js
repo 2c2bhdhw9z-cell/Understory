@@ -55,6 +55,7 @@ export function createController(ctx, redraw) {
   /** Every undoable change goes through here. */
   function apply(book) {
     if (!book || book === S.book) return;
+    if (S.clip?.cut) S.clip = null; // editing calls off a pending cut, so stale cells are never moved
     S.undo.push({ book: S.book, sel: { ...S.sel } });
     // Each step holds the sheet's cell table, so very large sheets keep fewer of them.
     const size = Object.keys(sheet().cells).length;
@@ -63,7 +64,12 @@ export function createController(ctx, redraw) {
     setBook(book);
   }
   function travel(from, to) {
-    if (S.edit) S.edit = null;
+    if (S.edit) {
+      // Undo while typing only takes back what is being typed.
+      const typed = S.edit.draft !== (M.sheetById(S.book, S.edit.sheet).cells[cellName(S.edit.r, S.edit.c)]?.v || '');
+      S.edit = null;
+      if (typed) return redraw();
+    }
     const step = from.pop();
     if (!step) return;
     to.push({ book: S.book, sel: { ...S.sel } });
@@ -358,7 +364,12 @@ export function createController(ctx, redraw) {
 
   function copy(cut, event) {
     if (!S.book) return;
-    S.clip = M.copyBlock(S.book, S.book.active, area(), cut);
+    // A whole row, column or sheet means the part of it that is used.
+    const a = { ...area() };
+    const end = M.extent(sheet());
+    if (a.r1 === 0 && a.r2 >= sheet().rows - 1) a.r2 = Math.max(0, end.r);
+    if (a.c1 === 0 && a.c2 >= sheet().ncols - 1) a.c2 = Math.max(0, end.c);
+    S.clip = M.copyBlock(S.book, S.book.active, a, cut);
     if (event) {
       event.preventDefault();
       event.clipboardData.setData('text/plain', S.clip.text);
@@ -369,7 +380,10 @@ export function createController(ctx, redraw) {
     redraw();
   }
   function paste(text) {
-    const at = area();
+    const at = { ...area() };
+    // Into a whole column or row, a copied block goes in once instead of repeating to the end.
+    if (S.clip && at.r1 === 0 && at.r2 >= sheet().rows - 1) at.r2 = 0;
+    if (S.clip && at.c1 === 0 && at.c2 >= sheet().ncols - 1) at.c2 = 0;
     const own = S.clip && (text === null || unix(text) === unix(S.clip.text));
     if (own) {
       const h = S.clip.cells.length;
@@ -377,7 +391,7 @@ export function createController(ctx, redraw) {
       const tall = !S.clip.cut && (at.r2 - at.r1 + 1) % h === 0 ? at.r2 - at.r1 + 1 : h;
       const wide = !S.clip.cut && (at.c2 - at.c1 + 1) % w === 0 ? at.c2 - at.c1 + 1 : w;
       apply(M.pasteBlock(S.book, S.clip, S.book.active, at));
-      if (S.clip.cut) S.clip = null;
+      if (S.clip?.cut) S.clip = null;
       return selectArea(at.r1, at.c1, clamp(at.r1 + tall - 1, MAX_ROWS), clamp(at.c1 + wide - 1, MAX_COLS));
     }
     if (!text) return undefined;
@@ -415,8 +429,11 @@ export function createController(ctx, redraw) {
   }
   function setStyle(patch) {
     commit();
+    const a = area();
     const edits = [];
-    M.eachCell(area(), (r, c) => edits.push({ r, c, s: patch }));
+    // Formatting a huge selection touches its filled cells, so the file does not balloon with blanks.
+    if ((a.r2 - a.r1 + 1) * (a.c2 - a.c1 + 1) > 5000) for (const { r, c } of values().occupied({ sheet: sheet(), ...a })) edits.push({ r, c, s: patch });
+    else M.eachCell(a, (r, c) => edits.push({ r, c, s: patch }));
     apply(M.setCells(S.book, S.book.active, edits));
     focusGrid();
   }
@@ -455,7 +472,8 @@ export function createController(ctx, redraw) {
     if (M.hasHeader(S.book, s.id, block)) block = { ...block, r1: block.r1 + 1 };
     const col = Math.max(block.c1, Math.min(block.c2, S.sel.c));
     apply(M.sortRange(S.book, s.id, block, col, desc));
-    ctx.toast(`Sorted ${M.rectName(block)} by column ${M.columnLabel(col)}, ${desc ? 'Z to A' : 'A to Z'}.`, { action: 'Undo', onAction: undo });
+    const sorted = S.book;
+    ctx.toast(`Sorted ${M.rectName(block)} by column ${M.columnLabel(col)}, ${desc ? 'Z to A' : 'A to Z'}.`, { action: 'Undo', onAction: () => { if (S.book === sorted) undo(); } });
     return focusGrid();
   }
 
@@ -668,7 +686,7 @@ export function createController(ctx, redraw) {
       edit.mode = edit.mode === 'enter' ? 'edit' : 'enter';
       edit.point = null;
       redraw();
-    } else if (mod && key === 's') { eat(e); save(); } else if (edit.mode === 'enter' && ARROWS[key] && !mod) {
+    } else if (mod && key === 's') { eat(e); save(); } else if (mod && (key === 'z' || key === 'y')) e.stopPropagation(); else if (edit.mode === 'enter' && ARROWS[key] && !mod) {
       eat(e);
       if (canPoint()) {
         const [dr, dc] = ARROWS[key];
@@ -676,7 +694,7 @@ export function createController(ctx, redraw) {
         const from = p ? (e.shiftKey ? [p.r2, p.c2] : [p.r, p.c]) : [edit.r, edit.c];
         pointAt(from[0] + dr, from[1] + dc, e.shiftKey);
       } else { commit(); move(...ARROWS[key], e.shiftKey); focusGrid(); }
-    } else e.stopPropagation();
+    }
   }
 
   return {

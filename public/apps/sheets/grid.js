@@ -168,7 +168,7 @@ export function Grid({ ctx, ctl }) {
     });
   };
   const doubleClick = (e) => {
-    if (e.target.closest('.sheets-chart') || e.target.closest('.sheets-handle') || (S.edit && e.target === dom.editor)) return;
+    if (e.target.closest('.sheets-chart') || e.target.closest('.sheets-handle') || (S.edit && (e.target === dom.editor || S.edit.point))) return;
     const at = cellAt(e);
     ctl.commit();
     ctl.select(at.r, at.c);
