@@ -29,6 +29,7 @@ const TOOLS = [
   ['rect', 'r', 'Rectangle', 'square'], ['ellipse', 'o', 'Ellipse', 'ellipse'], ['diamond', 'd', 'Diamond', 'diamond'],
   ['arrow', 'a', 'Arrow connector', 'arrow'], ['line', 'l', 'Line connector', 'line'], null,
   ['note', 'n', 'Sticky note', 'sticky-note'], ['text', 't', 'Text', 'type'], ['image', 'i', 'Picture from Files', 'image'],
+  ['card', 'k', 'Card for a note, task, event or file', 'link'],
 ];
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const isTyping = (el) => !!el?.closest?.('input, textarea, select, [contenteditable="true"]');
@@ -50,6 +51,29 @@ function copies(source, byId, dx, dy) {
   });
 }
 
+const refOf = (item) => (item.type === 'file' ? `file:${item.id}` : `doc:${item.collection}:${item.id}`);
+
+function ItemPicker({ ctx, not, close }) {
+  const [q, setQ] = useState('');
+  const [found, setFound] = useState(null);
+  const input = useRef();
+  useEffect(() => input.current.focus(), []);
+  useEffect(() => {
+    let alive = true;
+    if (!q.trim()) { setFound(null); return undefined; }
+    const t = setTimeout(() => ctx.api.get(`/api/search?q=${encodeURIComponent(q)}`).then((r) => alive && setFound(r.filter((x) => x.id !== not))), 120);
+    return () => { alive = false; clearTimeout(t); };
+  }, [q]);
+  return html`<h3>Put an item on the board</h3>
+    <input ref=${input} class="input" aria-label="Search for an item" placeholder="Search notes, tasks, events, files…" value=${q} onInput=${(e) => setQ(e.target.value)} />
+    <div class="file-picker">
+      ${(found || []).map((r) => html`<button type="button" class="list-item" key=${r.type + r.id} onClick=${() => close(r)}><span class="grow ellipsis">${r.title}</span><span class="chip">${r.label}</span></button>`)}
+      ${!found && html`<p class="muted pad">Type a few letters. The card stays linked to this board, so it shows up in Mycelium too.</p>`}
+      ${found && !found.length && html`<p class="muted pad">Nothing found.</p>`}
+    </div>
+    <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button></div>`;
+}
+
 function Editor({ el, byId, view, ink, onInput, onDone }) {
   const ref = useRef();
   useLayoutEffect(() => {
@@ -57,6 +81,7 @@ function Editor({ el, byId, view, ink, onInput, onDone }) {
     const n = ref.current.value.length;
     ref.current.setSelectionRange(n, n);
   }, [el.id]);
+  useLayoutEffect(() => { ref.current.scrollTop = 0; ref.current.scrollLeft = 0; });
   const z = view.z;
   const color = INKS.find((c) => c.id === el.color)?.value || ink;
   let box; let size; let extra = { color };
@@ -66,7 +91,8 @@ function Editor({ el, byId, view, ink, onInput, onDone }) {
     extra = { color: PAPER_INK };
   } else if (el.type === 'text') {
     size = el.size;
-    box = { x: el.x, y: el.y, w: el.auto === false ? el.w + 2 : 644, h: el.h + 4 };
+    box = { x: el.x, y: el.y, w: el.auto === false || el.w >= 640 ? el.w + 2 : Math.max(el.w + size * 2, 90), h: el.h + 4 };
+    if (el.auto !== false && el.w < 640) extra = { color, whiteSpace: 'pre' };
   } else {
     let cx; let cy; let w;
     if (el.type === 'arrow') {
@@ -93,7 +119,7 @@ function Board({ ctx }) {
   const col = useRef(ctx.db('boards')).current;
   const s = useRef({
     boards: null, id: null, name: '', els: [], view: { x: 400, y: 300, z: 1 }, sel: new Set(), tool: 'select', color: 'ink',
-    paper: 'sun', size: 'M', fill: 'none', past: [], future: [], editing: null, drag: null, fading: new Set(), bind: null, missing: new Set(),
+    paper: 'sun', size: 'M', fill: 'none', past: [], future: [], editing: null, drag: null, fading: new Set(), bind: null, missing: new Set(), guides: null,
   }).current;
   const [, setTick] = useState(0);
   const redraw = () => setTick((t) => t + 1);
@@ -113,7 +139,7 @@ function Board({ ctx }) {
     const text = s.els.map((e) => e.text).filter(Boolean).join('\n').slice(0, 20000);
     saver.queue({ name: s.name, elements: s.els, text }, write);
   };
-  const commit = (before) => { s.past.push(before); if (s.past.length > 150) s.past.shift(); s.future = []; save(); };
+  const commit = (before) => { s.past.push(before); if (s.past.length > 150) s.past.shift(); s.future = []; save(); saver.flush(); };
   const change = (els) => { const before = s.els; s.els = els; commit(before); redraw(); };
   const travel = (from, to) => {
     finishEdit();
@@ -200,10 +226,10 @@ function Board({ ctx }) {
     change(s.els.map((e) => {
       if (!s.sel.has(e.id)) return e;
       if (patch.paper !== undefined) return e.type === 'note' ? { ...e, color: patch.paper } : e;
-      if (patch.color !== undefined) return e.type === 'note' || e.type === 'image' ? e : { ...e, color: patch.color };
+      if (patch.color !== undefined) return e.type === 'note' || e.type === 'image' || e.type === 'card' ? e : { ...e, color: patch.color };
       if (patch.fill !== undefined) return ['rect', 'ellipse', 'diamond'].includes(e.type) ? { ...e, fill: patch.fill } : e;
       if (e.type === 'text') return fitElement({ ...e, size: TEXT_SIZES[patch.size] });
-      if (e.type === 'note' || e.type === 'image') return e;
+      if (e.type === 'note' || e.type === 'image' || e.type === 'card') return e;
       return { ...e, sw: (e.type === 'hl' ? HL_WIDTHS : WIDTHS)[patch.size] };
     }));
   };
@@ -274,19 +300,67 @@ function Board({ ctx }) {
     redraw();
   };
 
+  // ---------------------------------------------------------------- items from the rest of the OS
+  const boardRef = () => `doc:boards:${s.id}`;
+  const addCard = async (at = middle()) => {
+    const r = await ctx.modal(({ close }) => html`<${ItemPicker} ctx=${ctx} not=${s.id} close=${close} />`);
+    s.tool = 'select'; redraw();
+    if (!r) return;
+    const item = r.type === 'file' ? { type: 'file', id: r.id, path: r.path, isDir: r.isDir } : { type: 'doc', app: r.app, collection: r.collection, id: r.id };
+    add([{ id: uid(), type: 'card', x: at.x - 120, y: at.y - 43, w: 240, h: 86, title: r.title, label: r.label, item }]);
+    await ctx.api.post('/api/links', { a: boardRef(), b: refOf(item) }).catch((e) => ctx.toast(e.message));
+  };
+  const openCard = async (el) => {
+    const { item } = el;
+    if (item.type === 'doc') {
+      try { await ctx.db(item.collection).get(item.id); } catch { return ctx.toast(`“${el.title}” has been deleted.`); }
+      return ctx.openApp(item.app, { id: item.id, collection: item.collection });
+    }
+    const info = await ctx.fs.stat(item.path).catch(() => ctx.fs.statId(item.id).catch(() => null));
+    if (!info || info.trashedAt) return ctx.toast(`“${el.title}” is no longer in Files.`);
+    ctx.openPath(info.path, { isDir: item.isDir });
+  };
+  // Cards keep up with renamed items.
+  const refreshCards = async () => {
+    if (!s.els.some((e) => e.type === 'card')) return;
+    const id = s.id;
+    const linked = await ctx.api.get(`/api/links?ref=${encodeURIComponent(boardRef())}`).catch(() => []);
+    if (s.id !== id) return;
+    const titles = new Map(linked.map((l) => [l.type === 'file' ? `file:${l.path}` : `doc:${l.collection}:${l.id}`, l.title]));
+    let changed = false;
+    s.els = s.els.map((e) => {
+      if (e.type !== 'card') return e;
+      const title = titles.get(e.item.type === 'file' ? `file:${e.item.path}` : refOf(e.item));
+      if (!title || title === e.title) return e;
+      changed = true;
+      return { ...e, title };
+    });
+    if (changed) { save(); redraw(); }
+  };
+  const makeTask = async (el) => {
+    const [title, ...rest] = (el.text || '').trim().split('\n');
+    if (!title) return ctx.toast('Write something on the note first.');
+    try {
+      const task = await ctx.db('tasks').create({ title: title.slice(0, 200), notes: rest.join('\n').trim(), done: false, doneAt: null, due: '', time: '', priority: 0, list: '', tags: [], subtasks: [], repeat: null, order: Date.now() });
+      await ctx.api.post('/api/links', { a: boardRef(), b: `doc:tasks:${task.id}` });
+      ctx.toast(`“${task.title}” is now a task, linked to this board.`, { action: 'Open', onAction: () => ctx.openApp('tasks', { id: task.id, collection: 'tasks' }) });
+    } catch (e) { ctx.toast(e.message); }
+  };
+
   // ---------------------------------------------------------------- boards
   const open = async (id) => {
     finishEdit();
     await saver.flush();
     let doc;
     try { doc = await col.get(id); } catch { ctx.toast('That board no longer exists.'); return; }
-    Object.assign(s, { id, name: doc.name, els: doc.elements || [], past: [], future: [], sel: new Set(), drag: null, missing: new Set() });
+    Object.assign(s, { id, name: doc.name, els: (doc.elements || []).filter((e) => e.type !== 'text' || e.text.trim()), past: [], future: [], sel: new Set(), drag: null, missing: new Set() });
     ctx.prefs.set('last', id); ctx.remember({ id }); ctx.setTitle(doc.name);
     const view = ctx.prefs.get('view:' + id, null);
     setDrawer(false);
     redraw();
     if (view) { s.view = view; redraw(); } else requestAnimationFrame(zoomFit);
     checkPictures();
+    refreshCards();
   };
   const freeName = (base) => {
     const names = new Set(s.boards.map((b) => b.name));
@@ -340,7 +414,7 @@ function Board({ ctx }) {
   // ---------------------------------------------------------------- export
   const themeNow = () => {
     const cs = getComputedStyle(document.documentElement);
-    return { ink: cs.getPropertyValue('--text').trim() || '#222222', bg: cs.getPropertyValue('--bg').trim() || '#ffffff' };
+    return { ink: cs.getPropertyValue('--text').trim() || '#222222', bg: cs.getPropertyValue('--bg').trim() || '#ffffff', surface: cs.getPropertyValue('--surface').trim() };
   };
   const exportAs = async (kind) => {
     finishEdit();
@@ -420,6 +494,7 @@ function Board({ ctx }) {
       const el = fitElement({ id: uid(), type: 'text', x: p.x, y: p.y - size * 0.65, w: 0, h: 0, text: '', size, color: s.color });
       add([el]); startEdit(el.id, false);
     } else if (tool === 'image') chooseImage(p);
+    else if (tool === 'card') addCard(p);
     redraw();
   };
 
@@ -453,13 +528,34 @@ function Board({ ctx }) {
       s.bind = t?.id || null;
       s.els = [...d.before, d.el];
     } else if (d.kind === 'move') {
+      // Snap edges and centres to neighbouring things (hold Alt to move freely).
+      let [mx, my] = [dx, dy];
+      s.guides = null;
+      const byId = mapById(d.before);
+      const moving = !e.altKey && unionBounds(d.before.filter((x) => s.sel.has(x.id) && x.type !== 'arrow'), byId);
+      if (moving) {
+        const others = d.before.filter((x) => !s.sel.has(x.id) && BOXED.includes(x.type));
+        const snap = (pos, len, delta, k, l) => {
+          let best = null;
+          for (const o of others) for (const to of [o[k], o[k] + o[l] / 2, o[k] + o[l]]) for (const from of [pos, pos + len / 2, pos + len]) {
+            const off = to - (from + delta);
+            if (Math.abs(off) <= 6 / s.view.z && (!best || Math.abs(off) < Math.abs(best.off))) best = { off, at: to };
+          }
+          return best;
+        };
+        const gx = snap(moving.x, moving.w, dx, 'x', 'w');
+        const gy = snap(moving.y, moving.h, dy, 'y', 'h');
+        if (gx) mx += gx.off;
+        if (gy) my += gy.off;
+        s.guides = { x: gx?.at, y: gy?.at };
+      }
       // Bound connector ends stay on their shapes; only free points travel.
-      const shift = (end) => (end.id ? end : { x: end.x + dx, y: end.y + dy });
+      const shift = (end) => (end.id ? end : { x: end.x + mx, y: end.y + my });
       s.els = d.before.map((el) => {
         if (!s.sel.has(el.id)) return el;
-        if (el.pts) return { ...el, pts: el.pts.map((n, i) => n + (i % 2 ? dy : dx)) };
+        if (el.pts) return { ...el, pts: el.pts.map((n, i) => n + (i % 2 ? my : mx)) };
         if (el.type === 'arrow') return { ...el, a: shift(el.a), b: shift(el.b) };
-        return { ...el, x: el.x + dx, y: el.y + dy };
+        return { ...el, x: el.x + mx, y: el.y + my };
       });
     } else if (d.kind === 'end') {
       const el = d.before.find((x) => x.id === d.id);
@@ -508,6 +604,7 @@ function Board({ ctx }) {
     if (!d) return;
     s.drag = null;
     s.bind = null;
+    s.guides = null;
     if (d.kind === 'draw') {
       s.els = s.els.map((x) => (x.id === d.el.id ? { ...d.el, pts: simplify(d.el.pts, 0.7 / s.view.z) } : x));
       commit(d.before);
@@ -525,16 +622,17 @@ function Board({ ctx }) {
   };
 
   const doubleClick = (e) => {
-    if (s.tool !== 'select' || e.target.dataset?.handle) return;
+    if (s.tool !== 'select' || e.target.dataset?.handle || isTyping(e.target)) return;
     const p = toWorld(e);
     const hit = pick(s.els, p, 6 / s.view.z, mapById(s.els));
-    if (hit) { if (WRITABLE.includes(hit.type)) startEdit(hit.id); return; }
+    if (hit) { if (hit.type === 'card') openCard(hit); else if (WRITABLE.includes(hit.type)) startEdit(hit.id); return; }
     const size = TEXT_SIZES[s.size];
     const el = fitElement({ id: uid(), type: 'text', x: p.x, y: p.y - size * 0.65, w: 0, h: 0, text: '', size, color: s.color });
     add([el]); startEdit(el.id, false);
   };
 
   const menu = (e) => {
+    if (isTyping(e.target)) return;
     e.preventDefault();
     finishEdit();
     const p = toWorld(e);
@@ -543,6 +641,8 @@ function Board({ ctx }) {
     redraw();
     ctx.contextMenu(e, hit ? [
       WRITABLE.includes(hit.type) && { label: 'Edit text', icon: 'type', hint: 'Enter', onClick: () => startEdit(hit.id) },
+      hit.type === 'card' && { label: 'Open item', icon: 'external-link', hint: 'Enter', onClick: () => openCard(hit) },
+      hit.type === 'note' && { label: 'Make this a task', icon: 'list-checks', onClick: () => makeTask(hit) },
       { label: 'Duplicate', icon: 'copy', hint: 'Ctrl+D', onClick: duplicate },
       { label: 'Copy', icon: 'clipboard', hint: 'Ctrl+C', onClick: () => copy() },
       { label: 'Bring to front', icon: 'arrow-up', onClick: () => reorder(true) },
@@ -552,6 +652,7 @@ function Board({ ctx }) {
     ] : [
       { label: 'Add sticky note here', icon: 'sticky-note', onClick: () => { const el = { id: uid(), type: 'note', x: p.x - 90, y: p.y - 30, w: 180, h: 150, text: '', color: s.paper }; add([el]); startEdit(el.id, false); } },
       { label: 'Insert picture here…', icon: 'image', onClick: () => chooseImage(p) },
+      { label: 'Put an item card here…', icon: 'link', onClick: () => addCard(p) },
       { label: 'Paste', icon: 'clipboard', disabled: !clipboard, onClick: () => paste(p) },
       { label: 'Select all', icon: 'check', disabled: !s.els.length, onClick: () => { s.sel = new Set(s.els.map((x) => x.id)); s.tool = 'select'; redraw(); } },
       { label: 'Zoom to fit', icon: 'maximize-2', onClick: zoomFit },
@@ -561,6 +662,7 @@ function Board({ ctx }) {
   const pickTool = (t) => {
     finishEdit();
     if (t === 'image') return chooseImage();
+    if (t === 'card') return addCard();
     s.tool = t; s.bind = null;
     if (t !== 'select') s.sel = new Set();
     redraw();
@@ -586,7 +688,7 @@ function Board({ ctx }) {
     else if (k === 'delete' || k === 'backspace') remove();
     else if (k === 'escape') { if (s.sel.size) s.sel = new Set(); else s.tool = 'select'; redraw(); }
     else if (k === ' ') { if (!s.space) { s.space = true; redraw(); } }
-    else if (k === 'enter') { const el = s.sel.size === 1 && selected()[0]; if (el && WRITABLE.includes(el.type)) startEdit(el.id); else return; }
+    else if (k === 'enter') { const el = s.sel.size === 1 && selected()[0]; if (el?.type === 'card') openCard(el); else if (el && WRITABLE.includes(el.type)) startEdit(el.id); else return; }
     else if (nudge && s.sel.size) {
       const step = e.shiftKey ? 10 : 1;
       const [dx, dy] = [nudge[0] * step, nudge[1] * step];
@@ -683,7 +785,7 @@ function Board({ ctx }) {
   const showPaper = s.tool === 'note' || (picked.length > 0 && picked.every((e) => e.type === 'note'));
   const showInk = !showPaper && (['pen', 'hl', 'rect', 'ellipse', 'diamond', 'arrow', 'line', 'text'].includes(s.tool) || has('pen', 'hl', 'rect', 'ellipse', 'diamond', 'arrow', 'text'));
   const showFill = ['rect', 'ellipse', 'diamond'].includes(s.tool) || has('rect', 'ellipse', 'diamond');
-  const sample = picked.find((e) => e.type !== 'note' && e.type !== 'image');
+  const sample = picked.find((e) => !['note', 'image', 'card'].includes(e.type));
   const curColor = sample ? sample.color : s.color;
   const curPaper = picked[0]?.type === 'note' ? picked[0].color : s.paper;
   const sizeOf = (e) => (e.type === 'text' ? Object.keys(TEXT_SIZES).find((k) => TEXT_SIZES[k] === e.size) : Object.keys(WIDTHS).find((k) => (e.type === 'hl' ? HL_WIDTHS : WIDTHS)[k] === e.sw));
@@ -722,6 +824,8 @@ function Board({ ctx }) {
           <g transform=${`translate(${view.x} ${view.y}) scale(${view.z})`}>
             ${s.els.map((el) => h('g', { key: el.id }, toPreact(drawElement(el, byId, theme, { editing: s.editing?.id, fading: s.fading, src }), h)))}
           </g>
+          ${s.guides?.x !== undefined && html`<line class="board-guide" x1=${screen({ x: s.guides.x, y: 0 }).x} x2=${screen({ x: s.guides.x, y: 0 }).x} y1="0" y2="100%" />`}
+          ${s.guides?.y !== undefined && html`<line class="board-guide" x1="0" x2="100%" y1=${screen({ x: 0, y: s.guides.y }).y} y2=${screen({ x: 0, y: s.guides.y }).y} />`}
           ${target && html`<rect class="board-bind" x=${screen(target).x - 6} y=${screen(target).y - 6} width=${target.w * view.z + 12} height=${target.h * view.z + 12} rx="8" />`}
           ${d?.kind === 'marquee' && html`<rect class="board-marquee" x=${screen({ x: Math.min(d.p.x, d.to.x), y: 0 }).x} y=${screen({ x: 0, y: Math.min(d.p.y, d.to.y) }).y} width=${Math.abs(d.to.x - d.p.x) * view.z} height=${Math.abs(d.to.y - d.p.y) * view.z} />`}
           ${soloArrow && s.tool === 'select' && !s.editing && arrowEnds(soloArrow, byId).map((p, i) => html`<circle class="board-handle" data-handle=${i ? 'b' : 'a'} cx=${screen(p).x} cy=${screen(p).y} r="6" />`)}

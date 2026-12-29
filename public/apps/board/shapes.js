@@ -18,7 +18,8 @@ export const TEXT_SIZES = { S: 16, M: 24, L: 40 };
 export const uid = () => Math.random().toString(36).slice(2, 10) + Date.now().toString(36).slice(-4);
 const inkValue = (id, theme) => INKS.find((c) => c.id === id)?.value || theme.ink;
 export const paperValue = (id) => (PAPERS.find((c) => c.id === id) || PAPERS[0]).value;
-export const BOXED = ['rect', 'ellipse', 'diamond', 'note', 'image', 'text'];
+export const BOXED = ['rect', 'ellipse', 'diamond', 'note', 'image', 'text', 'card'];
+export const CARD_COLORS = { Note: '#5fa648', Task: '#d8941f', Event: '#3b93b8', Contact: '#9470d6', File: '#7b958a', Folder: '#b8733f', 'Journal entry': '#d15f8b', Board: '#2fa795' };
 export const WRITABLE = ['rect', 'ellipse', 'diamond', 'note', 'text', 'arrow'];
 
 // ------------------------------------------------------------------ text
@@ -152,7 +153,7 @@ export function hitTest(el, p, tol, byId) {
     return segDist(p.x, p.y, a.x, a.y, b.x, b.y) <= el.sw / 2 + tol + 2 ? 2 : 0;
   }
   if (p.x < el.x - tol || p.y < el.y - tol || p.x > el.x + el.w + tol || p.y > el.y + el.h + tol) return 0;
-  if (el.type === 'note' || el.type === 'image' || el.type === 'text') return 2;
+  if (el.type === 'note' || el.type === 'image' || el.type === 'text' || el.type === 'card') return 2;
   const rx = el.w / 2;
   const ry = el.h / 2;
   const dx = p.x - el.x - rx;
@@ -276,6 +277,15 @@ export function drawElement(el, byId, theme, opts = {}) {
     return v('g', common,
       v('rect', { x: el.x, y: el.y, width: el.w, height: el.h, rx: 8, fill: theme.bg, stroke: theme.ink, 'stroke-dasharray': '6 6', 'stroke-opacity': 0.5 }),
       textBlock(wrap(`Picture not found: ${el.name}`, el.w - 16, 14), { x: el.x + el.w / 2, top: el.y + el.h / 2 - 18, size: 14, fill: theme.ink, anchor: 'middle' }));
+  }
+  if (el.type === 'card') {
+    const accent = CARD_COLORS[el.label] || '#8c9a2e';
+    const lines = wrap(el.title || '(untitled)', el.w - 32, 15, 600).slice(0, Math.max(1, Math.floor((el.h - 36) / 19.5)));
+    return v('g', common,
+      v('rect', { x: el.x, y: el.y, width: el.w, height: el.h, rx: 10, fill: theme.surface || theme.bg, stroke: accent, 'stroke-width': 1.5 }),
+      v('rect', { x: el.x + 8, y: el.y + 10, width: 4, height: Math.max(4, el.h - 20), rx: 2, fill: accent }),
+      textBlock([String(el.label).toUpperCase()], { x: el.x + 20, top: el.y + 10, size: 11, weight: 600, fill: accent }),
+      textBlock(lines, { x: el.x + 20, top: el.y + 30, size: 15, weight: 600, fill: theme.ink }));
   }
   const fill = el.fill === 'solid' ? color : el.fill === 'tint' ? color : 'none';
   const paint = { fill, 'fill-opacity': el.fill === 'tint' ? 0.16 : undefined, stroke: color, 'stroke-width': el.sw, 'stroke-linejoin': 'round' };

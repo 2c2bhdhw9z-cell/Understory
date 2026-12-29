@@ -40,3 +40,4 @@
 .board-bottom { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: flex-end; gap: 6px; pointer-events: none; z-index: 2; }
 .board-pill { pointer-events: auto; display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 .board-name { max-width: 220px; font-family: var(--font-display); font-weight: 600; }
+.board-guide { stroke: var(--accent-line); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; opacity: 0.85; }

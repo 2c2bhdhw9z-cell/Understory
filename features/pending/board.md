@@ -11,3 +11,6 @@
 - Templates: New, then Kanban, Mind map, Retrospective or Flowchart (also offered on an empty board).
 - Pictures from Files: press the picture tool and choose an image, or drag or paste a picture onto the board.
 - Export: press Export, then PNG to Pictures or SVG to Pictures; the message's Open button shows the file.
+- Item cards: press the link button (K) or right-click > Put an item card here, search for a note, task, event or file and pick it; double-click the card to open the item (the card also appears in Mycelium).
+- Sticky to task: right-click a sticky note and choose Make this a task; it appears in Tasks, linked to the board.
+- Smart alignment: drag a shape near another and it snaps edge-to-edge or centre-to-centre with guide lines (hold Alt to move freely).

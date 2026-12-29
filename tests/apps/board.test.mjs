@@ -241,3 +241,66 @@ await withOS(async (os) => {
   await os.shot('board-narrow-list');
 });
 console.log('board extras ok');
+
+// item cards, task from a sticky note, cut and paste, pasted pictures, snapping
+await withOS(async (os) => {
+  await os.register('cal');
+  await os.api('POST', '/api/db/notes', { title: 'Seed catalogue', body: 'Order in February.' });
+  const win = await os.open('board');
+  await win.getByRole('button', { name: 'Maximize' }).click().catch(() => {});
+  const stage = win.locator('.board-stage');
+  await win.locator('.board-hint').waitFor();
+  const bb = await stage.boundingBox();
+  const at = (x, y) => [bb.x + x, bb.y + y];
+  const board = async () => (await os.api('GET', '/api/db/boards')).data[0];
+  const els = async () => (await board()).elements;
+
+  await win.getByRole('button', { name: 'Card for a note, task, event or file' }).click();
+  await os.type(os.page.getByLabel('Search for an item'), 'seed');
+  await os.page.getByRole('dialog').getByRole('button', { name: /Seed catalogue/ }).click();
+  await until(async () => (await els()).some((e) => e.type === 'card' && e.title === 'Seed catalogue'), 'card');
+  await until(async () => (await os.api('GET', '/api/links')).data.links.length === 1, 'card linked');
+
+  await win.getByRole('button', { name: 'Sticky note', exact: true }).click();
+  await os.page.mouse.click(...at(300, 300));
+  await os.page.keyboard.type('Sharpen the secateurs', { delay: 30 });
+  await os.page.keyboard.press('Escape');
+  await os.page.mouse.click(...at(300, 320), { button: 'right' });
+  await os.page.getByRole('menuitem', { name: 'Make this a task' }).click();
+  await until(async () => (await os.api('GET', '/api/db/tasks')).data[0]?.title === 'Sharpen the secateurs', 'task made');
+  await until(async () => (await os.api('GET', '/api/links')).data.links.length === 2, 'task linked');
+
+  await os.page.mouse.click(...at(300, 320));
+  await os.page.keyboard.press('Control+x');
+  await until(async () => !(await els()).some((e) => e.type === 'note'), 'cut');
+  await os.page.mouse.move(...at(800, 500));
+  await os.page.keyboard.press('Control+v');
+  await until(async () => (await els()).filter((e) => e.type === 'note').length === 1, 'pasted back');
+
+  await stage.evaluate(async (el) => {
+    const c = Object.assign(document.createElement('canvas'), { width: 80, height: 60 });
+    c.getContext('2d').fillRect(0, 0, 80, 60);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const data = new DataTransfer();
+    data.items.add(new File([blob], 'image.png', { type: 'image/png' }));
+    el.focus();
+    el.dispatchEvent(new ClipboardEvent('paste', { bubbles: true, cancelable: true, clipboardData: data }));
+  });
+  await until(async () => (await els()).some((e) => e.type === 'image' && e.path.startsWith('/Pictures/Board/')), 'pasted picture');
+
+  // a shape dragged close to another lines up with it
+  await win.getByRole('button', { name: 'Rectangle', exact: true }).click();
+  await os.page.mouse.move(...at(150, 450)); await os.page.mouse.down(); await os.page.mouse.move(...at(270, 530), { steps: 5 }); await os.page.mouse.up();
+  await win.getByRole('button', { name: 'Ellipse', exact: true }).click();
+  await os.page.mouse.move(...at(450, 560)); await os.page.mouse.down(); await os.page.mouse.move(...at(550, 640), { steps: 5 }); await os.page.mouse.up();
+  await os.page.mouse.move(...at(500, 600)); await os.page.mouse.down(); await os.page.mouse.move(...at(503, 493), { steps: 8 }); await os.page.mouse.up();
+  await until(async () => { const l = await els(); const r = l.find((e) => e.type === 'rect'); const o = l.find((e) => e.type === 'ellipse'); return Math.abs((r.y + r.h / 2) - (o.y + o.h / 2)) < 0.01; }, 'snapped to the same centre line');
+  await sleep(300);
+  await os.shot('board-cards');
+
+  // a card opens its item
+  const card = win.locator('[data-type="card"]');
+  await card.dblclick();
+  await os.page.locator('.window[data-app="notes"]').waitFor();
+});
+console.log('board cards ok');
