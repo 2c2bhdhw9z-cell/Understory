@@ -1,0 +1,10 @@
+{
+  "name": "Slides",
+  "description": "Presentations you write directly on the slide, then show full screen",
+  "category": "Write",
+  "order": 5,
+  "icon": "icon.svg",
+  "window": { "width": 1120, "height": 720, "minWidth": 520, "minHeight": 420 },
+  "single": true,
+  "opens": [".deck"]
+}
