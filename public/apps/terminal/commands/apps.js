@@ -266,26 +266,30 @@ const whenText = (at) => {
   return `${day}${fmt.time(at)} (${away})`;
 };
 
+/** Set here, so they can be cancelled here; the others follow their task or event. */
+const ours = (r) => !r.app || r.app === 'terminal';
+
 async function remindCmd(io) {
   const [verb] = io.args;
   if (!verb || verb === 'list') {
     const list = (await io.ctx.reminders.list()).sort((a, b) => a.at - b.at);
-    io.term.listed.reminder = list.map((r) => r.id);
+    const mine = list.filter(ours);
+    io.term.listed.reminder = mine.map((r) => r.id);
     if (!list.length) return void io.out.write('No reminders waiting. Try: remind 10m stretch your legs\n');
-    list.forEach((r, i) => {
-      io.out.write(`${String(i + 1).padStart(3)}. ${whenText(r.at)}  ${r.title}`);
+    for (const r of list) {
+      const number = mine.indexOf(r) + 1;
+      io.out.write(`${number ? `${String(number).padStart(3)}.` : '  - '} ${whenText(r.at)}  ${r.title}`);
       if (r.repeat) io.out.span(`  (${r.repeat})`, 'terminal-muted');
-      if (r.app && r.app !== 'terminal') io.out.span(`  from ${r.app}`, 'terminal-muted');
+      if (!number) io.out.span(`  (from ${r.app}; change it there)`, 'terminal-muted');
       io.out.write('\n');
-    });
+    }
     return;
   }
   if (verb === 'cancel' || verb === 'rm') {
-    const list = (await io.ctx.reminders.list()).sort((a, b) => a.at - b.at);
-    const ids = io.term.listed.reminder || list.map((r) => r.id);
-    const hit = list.find((r) => r.id === ids[Number(io.args[1]) - 1]);
+    const mine = (await io.ctx.reminders.list()).filter(ours).sort((a, b) => a.at - b.at);
+    const ids = io.term.listed.reminder || mine.map((r) => r.id);
+    const hit = mine.find((r) => r.id === ids[Number(io.args[1]) - 1]);
     if (!hit) throw new CmdError("usage: remind cancel number (from 'remind list')");
-    if (hit.app && hit.app !== 'terminal') throw new CmdError(`that reminder belongs to the ${hit.app} app; change it there`);
     await io.ctx.reminders.remove(hit.id);
     io.out.write(`Cancelled: ${hit.title}\n`);
     return;

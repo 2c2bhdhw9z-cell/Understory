@@ -402,6 +402,7 @@ await withOS(async (os) => {
   const reminders = await ok('remind list');
   has(reminders, 'stretch your legs');
   has(reminders, 'water the plants');
+  has(reminders, /- .*Water the ferns\s+\(from tasks; change it there\)/);
   const number = reminders.split('\n').find((l) => l.includes('stretch')).trim().split('.')[0];
   has(await ok(`remind cancel ${number}`), 'Cancelled: stretch your legs');
   assert.ok(!(await server('/api/reminders')).some((r) => r.title === 'stretch your legs'));
@@ -514,7 +515,7 @@ await withOS(async (os) => {
     await until(focused, 'focus back on the terminal input after clicking its title bar');
   };
   await ok('open fruit.txt');
-  await page.locator('.window[data-app="notes"]').getByLabel('Note text').waitFor();
+  await until(async () => (await page.locator('.window[data-app="notes"]').getByLabel('Note text').inputValue()).includes('banana'), 'the file opens in Notes');
   await closeTop('notes');
   await ok('open seeds');
   await page.locator('.window[data-app="files"]').getByText('renamed.txt').first().waitFor();
