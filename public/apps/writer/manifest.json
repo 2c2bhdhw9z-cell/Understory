@@ -1,0 +1,10 @@
+{
+  "name": "Writer",
+  "description": "Documents with headings, tables, pictures and version history",
+  "category": "Write",
+  "order": 3,
+  "icon": "icon.svg",
+  "window": { "width": 1100, "height": 720, "minWidth": 520, "minHeight": 380 },
+  "single": true,
+  "opens": [".page"]
+}
