@@ -72,6 +72,12 @@ function Notes({ ctx }) {
   const known = useRef(new Map()).current; // id -> newest document the server has confirmed
   const written = useRef([]); // recent texts written to the open file
   const st = useRef({ ticket: 0, seq: 0, since: 0, failed: false, renaming: null }).current;
+  const creating = useRef(new Map()).current;
+  /** A second click while a note is still being made must not make a twin. */
+  const once = (key, fn) => {
+    if (!creating.has(key)) creating.set(key, fn().finally(() => creating.delete(key)));
+    return creating.get(key);
+  };
 
   // ---------------------------------------------------------------- the open document
 
@@ -276,10 +282,11 @@ function Notes({ ctx }) {
   function daily() {
     const now = Date.now();
     const day = fmt.iso(now);
-    const found = active.find((n) => n.daily === day) || active.find((n) => n.title === day);
+    const kept = (notesRef.current || []).filter((n) => !n.trashed);
+    const found = kept.find((n) => n.daily === day) || kept.find((n) => n.title === day);
     if (found) return openNote(found.id, { focus: 'body' });
     const { body, caret } = fillTemplate(DAILY.body(now));
-    return create({ title: DAILY.title(now), daily: day, body }, { focus: 'body', caret });
+    return once('daily', () => create({ title: DAILY.title(now), daily: day, body }, { focus: 'body', caret }));
   }
 
   async function duplicate(note) {
@@ -327,8 +334,10 @@ function Notes({ ctx }) {
     const name = target.trim();
     const found = notesRef.current.find((n) => !n.trashed && (n.title || '').trim().toLowerCase() === name.toLowerCase());
     if (found) return openNote(found.id);
-    await create({ title: name }, { focus: 'body' });
-    ctx.toast(`Created “${name}”`);
+    return once('wiki:' + name.toLowerCase(), async () => {
+      await create({ title: name }, { focus: 'body' });
+      ctx.toast(`Created “${name}”`);
+    });
   }
 
   function pickTag(name) {

@@ -573,6 +573,27 @@ await withOS(async (os) => {
   win = page.locator('.window[data-app="notes"]');
   await until(async () => (await title().inputValue()) === 'log.md', 'file opened from search');
 
+  step('the open file follows a rename and the trash');
+  await os.api('POST', '/api/fs/move', { from: '/Documents/log.md', to: '/Documents/diary.md' });
+  await until(async () => (await title().inputValue()) === 'diary.md', 'renamed');
+  await caretEnd();
+  await page.keyboard.type(' renamed', { delay: 10 });
+  await until(async () => (await readFile('/Documents/diary.md')).endsWith(' renamed'), 'saved under the new name');
+  await os.api('POST', '/api/fs/trash', { path: '/Documents/diary.md' });
+  await expectText(win.locator('.notes-banner'), 'now in the Trash');
+  assert.equal(await text().getAttribute('readonly'), '');
+  const [entry] = (await os.api('GET', '/api/fs/trash')).data;
+  await os.api('POST', '/api/fs/restore', { id: entry.id });
+  await win.locator('.notes-banner').waitFor({ state: 'detached' });
+
+  step('a double-click makes one daily note');
+  await os.api('PATCH', `/api/db/notes/${(await byTitle(today)).id}`, { trashed: true });
+  await win.getByRole('button', { name: /^All notes/ }).click();
+  await button('Daily note').dblclick();
+  await until(async () => (await title().inputValue()) === today, 'new daily note');
+  await sleep(400);
+  assert.equal((await docs()).filter((n) => n.title === today && !n.trashed).length, 1);
+
   step('looks: both themes and a small window');
   await item('Packing list').click();
   await setBody('# Packing list\n\n## Clothes\n- [x] rain jacket\n- [ ] warm socks\n  - [ ] the green pair\n\n## Papers\n1. Passport\n2. Tickets, see [[Trip plan 2027]]\n\n> Leave room for the way back.\n\nTags: #travel #packing\n\n| Item | Weight |\n|---|---|\n| Tent | 2 kg |\n\n```js\nconst kilos = 12;\n```\n');

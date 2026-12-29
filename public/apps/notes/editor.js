@@ -64,6 +64,7 @@ export function FormatBar({ ctx, onFormat }) {
 }
 
 const shortcutFor = (e) => {
+  if (e.getModifierState('AltGraph')) return null; // AltGr types characters such as { } on many keyboards
   if (e.altKey) return e.shiftKey ? null : { Digit1: 'h1', Digit2: 'h2', Digit3: 'h3', Digit0: 'h0' }[e.code];
   if (e.shiftKey) return { Digit7: 'number', Digit8: 'bullet', Digit9: 'check', Period: 'quote' }[e.code];
   return { b: 'bold', i: 'italic', e: 'code', k: 'link' }[e.key.toLowerCase()];
@@ -82,6 +83,7 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
   useLayoutEffect(() => {
     const el = ta.current;
     if (el.value !== doc.body) {
+      syncPaused.current = Date.now(); // rewriting the text must not drag the preview along
       const { selectionStart, selectionEnd, scrollTop } = el;
       el.value = doc.body;
       if (shown.current === doc.key) { el.setSelectionRange(selectionStart, selectionEnd); el.scrollTop = scrollTop; }
@@ -193,6 +195,7 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
   }
 
   const onKeyDown = (e) => {
+    if (e.isComposing) return;
     const freeTab = leaving.current;
     if (e.key !== 'Shift') leaving.current = e.key === 'Escape';
     if (ac && options.length) {
@@ -201,7 +204,7 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
       if ((e.key === 'Enter' || e.key === 'Tab') && !e.shiftKey) { e.preventDefault(); accept(options[index]); return; }
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismissed.current = ac.from; setAc(null); return; }
     }
-    if (readOnly || e.isComposing) return;
+    if (readOnly) return;
     const el = e.currentTarget;
     const { value, selectionStart: s, selectionEnd: end } = el;
     const mod = e.ctrlKey || e.metaKey;
