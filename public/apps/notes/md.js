@@ -152,6 +152,73 @@ export function snippet(body, terms) {
   return (from ? '…' : '') + flat.slice(from, at + 80) + (flat.length > at + 80 ? '…' : '');
 }
 
+const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const mentionOf = (title) => new RegExp(`(?<![\\p{L}\\p{N}_])${escapeRe(title)}(?![\\p{L}\\p{N}_])`, 'iu');
+// Parts of a line where a name must stay as it is: links, code, addresses.
+const UNTOUCHABLE = /(\[\[[^\]\n]*\]\]|`[^`\n]*`|!?\[[^\]\n]*\]\([^)\n]*\)|[a-z]+:\/\/\S+)/gi;
+
+/** The first line that names `title` in plain words, without a [[link]]; or null. */
+export function mentionLine(body, title) {
+  if (title.trim().length < 3) return null;
+  const word = mentionOf(title.trim());
+  return maskFences(body).find((line) => line.split(UNTOUCHABLE).some((part, i) => i % 2 === 0 && word.test(part)))?.trim() ?? null;
+}
+
+/** Turns the first such mention into a [[link]], keeping the words as written. */
+export function linkMention(body, title) {
+  const word = mentionOf(title.trim());
+  const masked = maskFences(body);
+  const lines = String(body).split('\n');
+  for (let i = 0; i < lines.length; i++) {
+    if (!masked[i]) continue;
+    const parts = lines[i].split(UNTOUCHABLE);
+    const at = parts.findIndex((part, p) => p % 2 === 0 && word.test(part));
+    if (at < 0) continue;
+    parts[at] = parts[at].replace(word, (found) => `[[${found}]]`);
+    lines[i] = parts.join('');
+    break;
+  }
+  return lines.join('\n');
+}
+
+/** Line by line: what `after` added to and removed from `before`. null if too large to compare. */
+export function diffLines(before, after) {
+  const a = String(before).split('\n');
+  const b = String(after).split('\n');
+  let head = 0;
+  while (head < a.length && head < b.length && a[head] === b[head]) head++;
+  let tail = 0;
+  while (tail < a.length - head && tail < b.length - head && a[a.length - 1 - tail] === b[b.length - 1 - tail]) tail++;
+  const x = a.slice(head, a.length - tail);
+  const y = b.slice(head, b.length - tail);
+  if (x.length * y.length > 4_000_000) return null;
+  const w = y.length + 1;
+  const table = new Uint16Array((x.length + 1) * w); // longest common subsequence
+  for (let i = x.length - 1; i >= 0; i--) {
+    for (let j = y.length - 1; j >= 0; j--) table[i * w + j] = x[i] === y[j] ? table[(i + 1) * w + j + 1] + 1 : Math.max(table[(i + 1) * w + j], table[i * w + j + 1]);
+  }
+  const same = (text) => ({ type: 'same', text });
+  const out = a.slice(0, head).map(same);
+  for (let i = 0, j = 0; i < x.length || j < y.length;) {
+    if (i < x.length && j < y.length && x[i] === y[j]) { out.push(same(x[i])); i++; j++; }
+    else if (i < x.length && (j === y.length || table[(i + 1) * w + j] >= table[i * w + j + 1])) out.push({ type: 'del', text: x[i++] });
+    else out.push({ type: 'add', text: y[j++] });
+  }
+  return out.concat(a.slice(a.length - tail).map(same));
+}
+
+/** Long stretches of unchanged lines become {type: 'skip', count}. */
+export function foldDiff(rows, around = 2) {
+  const keep = rows.map((_, i) => rows.slice(Math.max(0, i - around), i + around + 1).some((r) => r.type !== 'same'));
+  const out = [];
+  rows.forEach((row, i) => {
+    if (keep[i]) out.push(row);
+    else if (out.at(-1)?.type === 'skip') out.at(-1).count++;
+    else out.push({ type: 'skip', count: 1 });
+  });
+  return out;
+}
+
 export const safeFileName = (title) => (String(title || '').replace(/[\\/\x00-\x1f:*?"<>|]+/g, '-').replace(/^\.+/, '').trim() || 'Untitled note').slice(0, 120);
 
 /** "Name", "Name 2", "Name 3"… — whichever is not used yet. */

@@ -7,7 +7,7 @@ import { docRef as noteRef, fileRef } from '/core/roots.js';
 import { Editor, FormatBar } from './editor.js';
 import { NoteList, sortNotes, editedAt } from './sidebar.js';
 import { SidePanel, History } from './panels.js';
-import { tagsOf, lineLinkingTo, renameLinks, headings, counts, toggleTask, taskProgress, searchTerms, matches, safeFileName, freeTitle } from './md.js';
+import { tagsOf, lineLinkingTo, renameLinks, mentionLine, linkMention, headings, counts, toggleTask, taskProgress, searchTerms, matches, safeFileName, freeTitle } from './md.js';
 import { exportHtml } from './render.js';
 import { TEMPLATES, DAILY, fillTemplate } from './templates.js';
 
@@ -413,7 +413,8 @@ function Notes({ ctx }) {
       : async () => (await ctx.fs.versions(d.path)).map((v) => ({ key: v.v, at: v.modified || v.savedAt, detail: fmt.bytes(v.size), get: async () => ({ v: v.v, title: d.title, body: cleanText(await ctx.fs.readVersion(d.path, v.v)) }) }));
     const snapshotNow = note ? async () => { const n = latest(d.id); await snapshot(n, n, true); return load(); } : null;
     const lower = new Set(titles.map((t) => t.toLowerCase()));
-    const chosen = await ctx.modal(({ close }) => html`<${History} close=${close} load=${load} snapshot=${snapshotNow} titles=${lower} gap=${note ? '2 minutes' : 'minute'} />`, { wide: true });
+    const now = { title: docRef.current.title, body: docRef.current.body };
+    const chosen = await ctx.modal(({ close }) => html`<${History} close=${close} load=${load} snapshot=${snapshotNow} titles=${lower} current=${now} gap=${note ? '2 minutes' : 'minute'} />`, { wide: true });
     if (!chosen || docRef.current?.key !== d.key) return;
     if (note) {
       const n = latest(d.id);
@@ -536,6 +537,13 @@ function Notes({ ctx }) {
     return active.filter((n) => n.id !== doc.id).map((n) => ({ id: n.id, title: n.title, line: lineLinkingTo(n.body, doc.title) })).filter((b) => b.line !== null);
   }, [active, doc?.id, doc?.type, doc?.title]);
 
+  const mentions = useMemo(() => {
+    if (doc?.type !== 'note' || !doc.title.trim()) return [];
+    return active.filter((n) => n.id !== doc.id && lineLinkingTo(n.body, doc.title) === null)
+      .map((n) => ({ id: n.id, title: n.title, line: mentionLine(n.body || '', doc.title) })).filter((m) => m.line !== null).slice(0, 20);
+  }, [active, doc?.id, doc?.type, doc?.title]);
+  const otherTags = useMemo(() => [...new Set(active.filter((n) => n.id !== doc?.id).flatMap(tagsFor))], [active, doc?.id]);
+
   const showList = !focusMode && (!narrow || drawer || !doc);
   const shownView = focusMode && view === 'split' ? 'edit' : view; // focus is one column
   const showPanel = !focusMode && !!doc && (medium ? overlay : panel);
@@ -632,7 +640,7 @@ function Notes({ ctx }) {
           </div>`}
         </div>`}
         ${doc && !readOnly && view !== 'preview' && html`<${FormatBar} ctx=${ctx} onFormat=${(kind) => editor.current.format(kind)} />`}
-        ${doc && html`<${Editor} doc=${doc} view=${shownView} readOnly=${readOnly} titles=${titles} terms=${terms} fileUrl=${ctx.fs.url} handle=${editor}
+        ${doc && html`<${Editor} doc=${doc} view=${shownView} readOnly=${readOnly} titles=${titles} tags=${otherTags} terms=${terms} fileUrl=${ctx.fs.url} handle=${editor}
           onChange=${(body) => change({ body })} onToggle=${(line) => replaceText({ body: toggleTask(docRef.current.body, line) })}
           onWiki=${openWiki} onTag=${pickTag} onOpenPath=${(p) => ctx.openPath(p)} />`}
         ${doc && html`<div class="statusbar notes-status">
@@ -646,7 +654,8 @@ function Notes({ ctx }) {
         </div>`}
         ${focusMode && html`<${Button} class="notes-exit" small icon="minimize-2" title="Exit focus mode (Esc)" onClick=${() => setFocusMode(false)}>Exit focus<//>`}
       </div>
-      ${showPanel && html`<${SidePanel} ctx=${ctx} outline=${outline} backlinks=${backlinks}
+      ${showPanel && html`<${SidePanel} ctx=${ctx} outline=${outline} backlinks=${backlinks} mentions=${mentions}
+        onLink=${(id) => { const name = doc.title.trim(); rewrite(id, (body) => linkMention(body, name)).catch((e) => ctx.toast(e.message)); }}
         item=${doc.type === 'note' ? noteRef('notes', doc.id) : fileRef(doc)} noun=${doc.type}
         onJump=${(line) => editor.current.jumpTo(line)} onOpen=${openNote} onClose=${medium ? () => setOverlay(false) : null} />`}
     </div>

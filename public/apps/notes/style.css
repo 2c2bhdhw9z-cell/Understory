@@ -109,7 +109,18 @@
 .notes-versions button span { color: var(--muted); font-size: 11px; }
 .notes-versions button.active { border-color: var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
 .notes-version { flex: 1; min-width: 0; display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg); }
-.notes-version-title { padding: 8px 12px; border-bottom: 1px solid var(--border); font: 600 15px var(--font-display); }
+.notes-version-title { display: flex; align-items: center; gap: 8px; padding: 6px 10px 6px 12px; border-bottom: 1px solid var(--border); font: 600 15px var(--font-display); }
+.notes-changes { flex: 1; min-height: 0; overflow: auto; padding: 6px 0 10px; }
+.notes-diffsum { color: var(--muted); font-size: 12px; padding: 0 12px; margin: 2px 0 8px; }
+.notes-diff { font: 12.5px/1.6 var(--font-mono); }
+.notes-diff > div { display: flex; gap: 6px; padding: 0 12px 0 6px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.notes-diff b { flex: none; width: 1ch; }
+.notes-diff span { min-width: 0; }
+.notes-diff-add { background: color-mix(in srgb, var(--success) 22%, transparent); }
+.notes-diff-del { background: color-mix(in srgb, var(--danger) 22%, transparent); }
+.notes-diff > .notes-diff-skip { color: var(--muted); font-size: 11px; padding-left: 22px; }
+.notes-mention { display: flex; align-items: flex-start; gap: 4px; }
+.notes-mention > button:first-child { flex: 1; }
 .notes-version .notes-preview { flex: 1; min-height: 0; padding: 10px 12px; }
 
 /* ---- focus mode ---- */

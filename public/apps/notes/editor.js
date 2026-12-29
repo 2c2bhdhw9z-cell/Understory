@@ -1,7 +1,7 @@
 // The writing surface: textarea, [[link]] autocomplete, formatting commands and live preview.
 import { html, useState, useEffect, useRef, useMemo, useLayoutEffect, Icon, IconButton, cls } from '@os/ui';
 import { applyEdit, wrap, setLines, codeBlock, link, enter, tab } from './edit.js';
-import { inFence } from './md.js';
+import { inFence, tagsOf } from './md.js';
 import { renderPreview, slug } from './render.js';
 
 const MIRRORED = ['boxSizing', 'paddingTop', 'paddingRight', 'paddingBottom', 'paddingLeft', 'fontFamily', 'fontSize', 'fontWeight', 'fontStyle', 'letterSpacing', 'lineHeight', 'tabSize', 'textIndent', 'wordSpacing', 'wordBreak', 'overflowWrap'];
@@ -29,6 +29,13 @@ function linkOptions(titles, query, own) {
     .slice(0, 7).map((title) => ({ title }));
   if (q && !titles.some((t) => t.toLowerCase() === q)) found.push({ title: query.trim(), create: true });
   return found;
+}
+
+/** Tags already in use that continue what has been typed; none once it is a tag of its own. */
+function tagOptions(known, query) {
+  const q = query.toLowerCase();
+  if (known.includes(q)) return [];
+  return known.filter((t) => t.startsWith(q)).sort().slice(0, 7).map((title) => ({ title, tag: true }));
 }
 
 const FORMATS = [
@@ -70,7 +77,7 @@ const shortcutFor = (e) => {
   return { b: 'bold', i: 'italic', e: 'code', k: 'link' }[e.key.toLowerCase()];
 };
 
-export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, onChange, onToggle, onWiki, onTag, onOpenPath }) {
+export function Editor({ doc, view, readOnly, titles, tags, terms, fileUrl, handle, onChange, onToggle, onWiki, onTag, onOpenPath }) {
   const ta = useRef();
   const preview = useRef();
   const [ac, setAc] = useState(null); // open [[ suggestions
@@ -110,6 +117,18 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
     return renderPreview(source, { titles: lower, terms, fileUrl, readOnly });
   }, [source, view === 'edit', lower, terms, readOnly]);
 
+  // A note opened from a search starts at the first hit.
+  useLayoutEffect(() => {
+    const words = terms.filter((t) => t[0] !== '#');
+    const low = doc.body.toLowerCase();
+    const hits = words.map((t) => low.indexOf(t)).filter((i) => i >= 0);
+    if (!hits.length) return;
+    syncPaused.current = Date.now();
+    ta.current.scrollTop = Math.max(0, caretPosition(ta.current, Math.min(...hits)).top - 60);
+    const mark = preview.current.querySelector('mark');
+    if (mark) preview.current.scrollTop = Math.max(0, mark.offsetTop - 60);
+  }, [doc.key]);
+
   const syncScroll = () => {
     const a = ta.current;
     const b = preview.current;
@@ -123,24 +142,33 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
     const el = ta.current;
     if (!el || readOnly || el.selectionStart !== el.selectionEnd || document.activeElement !== el) return setAc(null);
     const caret = el.selectionStart;
-    const m = /\[\[([^\[\]\n|]{0,80})$/.exec(el.value.slice(Math.max(0, caret - 90), caret));
+    const before = el.value.slice(Math.max(0, caret - 90), caret);
+    const wiki = /\[\[([^\[\]\n|]{0,80})$/.exec(before);
+    const hash = !wiki && !/^[\p{L}\p{N}_/-]/u.test(el.value.slice(caret, caret + 2)) && /(?:^|[\s(,;])#([\p{L}\p{N}_/-]{1,40})$/u.exec(before);
+    const m = wiki || hash;
     if (!m || inFence(el.value.slice(0, caret))) { dismissed.current = -1; return setAc(null); }
     const from = caret - m[1].length;
     if (dismissed.current === from) return setAc(null);
-    const p = caretPosition(el, from - 2);
+    const p = caretPosition(el, from - (wiki ? 2 : 1));
     const y = p.top - el.scrollTop;
     const above = y + p.height + 230 > el.clientHeight && y > 230;
-    setAc((old) => ({ from, query: m[1], index: old?.query === m[1] ? old.index : 0, left: p.left, ...(above ? { bottom: el.clientHeight - y + 2 } : { top: y + p.height + 2 }) }));
+    setAc((old) => ({ from, tag: !wiki, query: m[1], index: old?.query === m[1] ? old.index : 0, left: p.left, ...(above ? { bottom: el.clientHeight - y + 2 } : { top: y + p.height + 2 }) }));
   };
 
-  const options = ac ? linkOptions(titles, ac.query, doc.title || '') : [];
+  let options = [];
+  if (ac?.tag) {
+    // Tags elsewhere, plus the others in this note (not the half-typed one itself).
+    const here = tagsOf(doc.body.slice(0, Math.max(0, ac.from - 1)) + doc.body.slice(ac.from + ac.query.length));
+    options = tagOptions([...new Set([...tags, ...here])], ac.query);
+  } else if (ac) options = linkOptions(titles, ac.query, doc.title || '');
   const index = ac ? Math.min(ac.index, options.length - 1) : 0;
 
   const accept = (option) => {
     const el = ta.current;
     const after = el.value.slice(el.selectionStart);
-    const value = el.value.slice(0, ac.from) + option.title + (after.startsWith(']]') ? '' : ']]') + after;
-    const pos = ac.from + option.title.length + 2;
+    const close = option.tag || after.startsWith(']]') ? '' : ']]';
+    const value = el.value.slice(0, ac.from) + option.title + close + after;
+    const pos = ac.from + option.title.length + (option.tag ? 0 : 2);
     setAc(null);
     applyEdit(el, { value, start: pos, end: pos });
   };
@@ -261,11 +289,11 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
         onClick=${refresh} onPaste=${onPaste}
         onScroll=${() => { syncScroll(); if (ac) refresh(); }}
         onBlur=${() => setTimeout(() => { if (document.activeElement !== ta.current) setAc(null); }, 150)}></textarea>
-      ${ac && options.length > 0 && html`<div class="notes-ac" role="listbox" aria-label="Notes to link"
+      ${ac && options.length > 0 && html`<div class="notes-ac" role="listbox" aria-label=${ac.tag ? 'Tags' : 'Notes to link'}
         style=${`left:max(6px, min(${ac.left}px, calc(100% - 266px)));${ac.top !== undefined ? `top:${ac.top}px` : `bottom:${ac.bottom}px`}`}>
         ${options.map((o, i) => html`<button type="button" role="option" aria-selected=${i === index} class=${i === index ? 'active' : ''}
           onPointerDown=${(e) => e.preventDefault()} onClick=${() => accept(o)}>
-          <${Icon} name=${o.create ? 'plus' : 'sticky-note'} size=${14} /><span class="ellipsis">${o.create ? `Create “${o.title}”` : o.title}</span></button>`)}
+          <${Icon} name=${o.create ? 'plus' : o.tag ? 'hash' : 'sticky-note'} size=${14} /><span class="ellipsis">${o.create ? `Create “${o.title}”` : o.title}</span></button>`)}
       </div>`}
     </div>
     <div class="notes-preview" ref=${preview} aria-label="Preview" onClick=${onPreviewClick} dangerouslySetInnerHTML=${{ __html: rendered }}></div>

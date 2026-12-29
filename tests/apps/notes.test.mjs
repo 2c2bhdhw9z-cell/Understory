@@ -202,6 +202,15 @@ await withOS(async (os) => {
   await preview().getByRole('link', { name: 'Trip plan' }).click();
   await until(async () => (await title().inputValue()) === 'Trip plan', 'preview link opens');
 
+  step('mentions without a link');
+  const diary = (await os.api('POST', '/api/db/notes', { title: 'Diary', body: 'We talked about the trip plan at lunch.' })).data;
+  await until(async () => (await win.locator('.notes-mention').count()) === 1, 'mention listed');
+  await win.getByRole('button', { name: 'Link the mention in Diary' }).click();
+  await saved('Diary', (n) => n.body === 'We talked about the [[trip plan]] at lunch.');
+  await until(async () => (await win.locator('.notes-mention').count()) === 0 && (await backlinks.count()) === 3, 'now a backlink');
+  await os.api('DELETE', `/api/db/notes/${diary.id}`);
+  await until(async () => (await backlinks.count()) === 2, 'gone again');
+
   step('renaming a note keeps links working');
   await title().click();
   await title().fill('Trip plan 2027');
@@ -240,6 +249,11 @@ await withOS(async (os) => {
   assert.equal(await text().evaluate((el) => el.value.slice(0, el.selectionStart).split('\n').pop()), '### Charlie');
   await outline.filter({ hasText: 'Alpha' }).click();
   await until(async () => (await text().evaluate((el) => el.scrollTop)) < 50, 'back to the top');
+  await item('Groceries').click();
+  await win.getByLabel('Search notes').fill('Charlie');
+  await win.getByLabel('Search notes').press('Enter');
+  await until(async () => (await text().evaluate((el) => el.scrollTop)) > 500, 'a search hit opens scrolled to the word');
+  await win.getByLabel('Search notes').press('Escape');
 
   step('word count and reading time');
   await setBody(Array(450).fill('leaf').join(' '));
@@ -252,7 +266,10 @@ await withOS(async (os) => {
   await item('Groceries').click();
   await until(async () => (await title().inputValue()) === 'Groceries', 'open groceries');
   await caretEnd();
-  await page.keyboard.type('\n#money', { delay: 10 });
+  await page.keyboard.type('\n#mon', { delay: 30 });
+  await win.getByRole('option', { name: 'money' }).waitFor();
+  await page.keyboard.press('Enter'); // takes the suggested tag
+  assert.ok((await value()).endsWith('\n#money'));
   const tags = win.getByRole('group', { name: 'Tags' });
   await until(async () => (await tags.getByRole('button').allInnerTexts()).map((t) => t.replace(/\s+/g, '')).join() === '#money2,#travel1', 'tag list');
   await tags.getByRole('button', { name: '#travel' }).click();
@@ -350,7 +367,10 @@ await withOS(async (os) => {
   await until(async () => (await modal.getByRole('option').count()) === 2, 'two versions listed');
   await modal.getByRole('option').last().click();
   await until(async () => (await modal.locator('.notes-preview').innerText()).trim() === 'Version A', 'preview of the oldest');
+  await modal.getByRole('tab', { name: 'Changes' }).click();
+  await expectText(modal.locator('.notes-diffsum'), '1 line added, 1 line removed');
   await os.shot('notes-history');
+  await modal.getByRole('tab', { name: 'Page' }).click();
   await modal.getByRole('button', { name: 'Restore this version' }).click();
   await until(async () => (await value()) === 'Version A', 'restored');
   await saved('Recipe', (n) => n.body === 'Version A' && n.history.some((h) => h.body === 'Version A then B then C then D'), 'restore keeps the newer text');

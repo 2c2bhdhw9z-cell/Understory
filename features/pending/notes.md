@@ -15,9 +15,11 @@
 - Open or create from a link: click a [[link]] in the preview to open that note; a dashed link creates the missing note.
 - Renaming keeps links: change the title of a note that others link to and click into the text; their [[links]] follow, with Undo in the message.
 - Backlinks: the right panel lists the notes that link to the open one, with the linking line; click one to open it.
+- Mentions without a link: name another note's title in plain words; open that note and the right panel lists the mention, where "Link" turns it into a [[link]].
+- Tag suggestions: type "#" and the first letters of a tag you already use, then press Enter or click to complete it.
 - Tags: write #travel in a note; it appears under "Tags" on the left with a count, and clicking it (or the tag in the preview) shows only those notes.
 - Pin: click the pin button by the title (or right-click a note > "Pin to top") and the note stays above the others under "Pinned".
-- Search with highlighting: type in "Search notes"; matching words are marked in the list and preview, "#tag" searches tags and Enter opens the first result.
+- Search with highlighting: type in "Search notes"; matching words are marked in the list and preview, "#tag" searches tags, and Enter opens the first result scrolled to the word.
 - Sorting: use the menu above the list to sort by "Last edited", "Date created" or "Title A–Z".
 - Outline: headings (lines starting with #) are listed in the right panel; click one to jump to it.
 - Word count and reading time: the line under the text shows words, characters, reading time and tasks done.
@@ -26,6 +28,7 @@
 - Duplicate: click the "⋯" button > "Duplicate" (or right-click a note > "Duplicate").
 - List menu and keys: right-click a note in the list for Rename, Pin, Duplicate, Download and Move to Trash; with a note focused use ↑/↓, F2 to rename and Delete to trash it.
 - Version history: click the clock button, pick a version to preview it and click "Restore this version"; "Save a version now" keeps one at once (while typing, one is kept at most every 2 minutes).
+- Compare versions: in Version history click "Changes" to see the lines added and removed since the chosen version.
 - Trash with Undo: click the bin button by the title and then "Undo" in the message to bring the note straight back.
 - Trash view: click "Trash" on the left, open a note and "Restore" it, "Delete forever", or use "Empty trash".
 - Export to Files: "⋯" > "Export .md to Files…" > Save; the file appears in Documents.
