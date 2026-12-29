@@ -302,6 +302,24 @@ async function browserTests() {
     assert.equal(await page.evaluate(() => window.pwned), undefined);
     assert.equal(await page.locator('img[src="x"]').count(), await page.locator('.files-markdown img[src="x"]').count(), 'only the sanitised preview holds it');
 
+    // Code a person runs (Code previews, Terminal js) lives in a sandboxed frame, which cannot read the account.
+    const reach = await page.evaluate(() => new Promise((resolve) => {
+      const frame = document.createElement('iframe');
+      frame.setAttribute('sandbox', 'allow-scripts allow-forms');
+      addEventListener('message', (e) => { if (e.source === frame.contentWindow) { frame.remove(); resolve(e.data); } });
+      frame.srcdoc = `<script>(async () => {
+        const out = [];
+        for (const init of [{ credentials: 'include' }, { method: 'POST', credentials: 'include', headers: { 'X-Understory': '1' }, body: '{}' }]) {
+          try { const r = await fetch('${location.origin}/api/db/notes', init); out.push('read ' + r.status + ' ' + (await r.text())); } catch { out.push('blocked'); }
+        }
+        try { out.push(parent.document.title); } catch { out.push('blocked'); }
+        parent.postMessage(out, '*');
+      })()</scr` + `ipt>`;
+      document.body.append(frame);
+    }));
+    assert.deepEqual(reach, ['blocked', 'blocked', 'blocked']);
+    for (let i = os.errors.length - 1; i >= 0; i--) if (os.errors[i].includes("origin 'null'")) os.errors.splice(i, 1); // the refusals themselves
+
     // Nothing of the user's is kept in the browser apart from the HttpOnly session cookie.
     const kept = await page.evaluate(async () => [localStorage.length, sessionStorage.length, (await indexedDB.databases()).length, (await caches.keys()).length, document.cookie]);
     assert.deepEqual(kept, [0, 0, 0, 0, '']);
