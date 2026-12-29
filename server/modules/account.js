@@ -54,8 +54,18 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
   const { version } = JSON.parse(fs.readFileSync(path.join(publicDir, '..', 'package.json'), 'utf8'));
   const body = async (c) => (await c.json()) || {};
 
-  const collectionInfo = () => new Map(readManifests(publicDir).flatMap((app) => (app.collections || [])
-    .map((x) => [x.name, { label: x.label || app.name, app: app.id, appName: app.name, title: x.title || 'title' }])));
+  // Collections no manifest declares (they stay out of search) still get a plain name in Settings > Storage.
+  const unlisted = {
+    'calendar-drafts': ['calendar', 'Unsaved event'], cardlog: ['cards', 'Review history'], journal_lock: ['journal', 'Lock'],
+    ledger_accounts: ['ledger', 'Account'], ledger_categories: ['ledger', 'Category'], sketch_draft: ['sketch', 'Unsaved drawing'],
+    sketch_pixels: ['sketch', 'Drawing layer'], tasklists: ['tasks', 'List'], 'terminal-history': ['terminal', 'Command history'],
+  };
+  const collectionInfo = () => {
+    const apps = readManifests(publicDir);
+    const hidden = Object.entries(unlisted).map(([name, [id, label]]) => [name, { label, app: id, appName: apps.find((a) => a.id === id)?.name }]);
+    return new Map([...hidden, ...apps.flatMap((app) => (app.collections || [])
+      .map((x) => [x.name, { label: x.label || app.name, app: app.id, appName: app.name, title: x.title || 'title' }]))]);
+  };
 
   function checkPassword(user, password) {
     if (typeof password !== 'string' || !password) throw new HttpError(400, 'Enter your current password.');
