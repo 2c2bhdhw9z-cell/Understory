@@ -5,7 +5,7 @@
 - List and tag suggestions: once a list and a tag exist, type "@" or "#" and their first letter in the add line, then press Enter or Tab to complete the name.
 - Help card: click the "?" button at the end of the add line to see the words it understands and every key.
 - Smart views with live counts: click Today, Upcoming, Overdue, All or Done on the left.
-- Day summary ring: tick a task due today and watch the ring at the top left fill ("1 of 4 done"); click the red "1 overdue" under it to see what is late.
+- Day summary ring: tick a task due today and watch the ring at the top left fill (for example "1 of 4 done"); when something is late, click the red "overdue" line under it.
 - Your own lists: click + next to "Lists", type a name, press Create, and tasks added there join the list.
 - Rename, colour and delete lists: right-click a list on the left and choose "Rename list…", a colour, or "Delete list" (its tasks move to the Inbox, with Undo).
 - Tag filter: click a tag under "Tags" to show only those tasks; click the green chip in the header to show everything again.
@@ -16,7 +16,7 @@
 - Reminders: add "Stretch 10:30" (a minute or two ahead) and close Tasks; a notification appears at that time, and its Open button brings up the task.
 - Remind earlier: for a task with a date and time, set "Remind" to 10 minutes, 1 hour or 1 day before (or No reminder); the line below says when you will be told.
 - Subtasks with progress: type in "Add a subtask" and press Enter a few times, then tick them; the bar and the "1/3" on the task update.
-- Subtask menu: right-click a subtask and choose Move up, Move down, "Make it a task" or Delete (Delete offers Undo).
+- Subtask menu: right-click a subtask and choose Move up, Move down, "Make it a task" or "Delete subtask" (with Undo).
 - Links (Roots): click "+ Link" at the bottom of the detail pane, search for a note, file or event and pick it; click the chip to open it, × to unlink.
 - Complete with Undo: click the circle next to a task, then "Undo" in the message (Ctrl+Z works too).
 - Completed section: finished tasks stay below under "Completed today" (or "Completed" inside a list, click to open it); click the circle again to reopen one.
@@ -36,3 +36,11 @@
 - Open from search: press Ctrl+K, type part of a task's title and press Enter to open it in Tasks.
 - Live between tabs: with Tasks open in two browser tabs, change a task in one and the other follows without disturbing what you are typing there.
 - Small windows: drag the window narrow; views and lists move behind the button at the top left and the detail pane fills the window.
+- Paste a list: copy several lines (for example "- Eggs", "- Bread tomorrow"), click the add line and press Ctrl+V; each line becomes its own task, with Undo.
+- Save as a checklist: click "⋯" (More) > "Save these tasks to Files…" and Save; a Markdown checklist of what is on screen appears in Documents.
+- Copy as a checklist: click "⋯" > "Copy as a checklist" and paste it into a note.
+- Add tasks from a file: click "⋯" > "Add tasks from a file…" and pick a .md or .txt file; each line becomes a task and indented lines become its subtasks.
+- Links in notes: write a web address in a task's notes; a clickable link appears under the notes.
+- Pick any date: right-click a task (or use "Date" when several are selected) > "Pick a date…".
+- Catch up on overdue: press "Move to today" beside the Overdue heading in Today, or "Move all to today" in the Overdue view (with Undo).
+- Week chart: the Done view shows how many tasks you finished on each of the last 7 days.

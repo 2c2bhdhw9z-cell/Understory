@@ -2,6 +2,7 @@
 import { withOS, expectText, assert, until, sleep } from '../harness.mjs';
 import { parseQuickAdd } from '../../public/apps/tasks/nlp.js';
 import { nextOccurrence, placeAt, normalize, parseClock } from '../../public/apps/tasks/model.js';
+import { readChecklist, toMarkdown } from '../../public/apps/tasks/transfer.js';
 
 // ---------------------------------------------------------------- the parser and repeat maths, without a browser
 {
@@ -33,6 +34,12 @@ import { nextOccurrence, placeAt, normalize, parseClock } from '../../public/app
   assert.equal(feb.due, '2027-02-28');
   assert.equal(nextOccurrence(normalize({ ...feb, id: 'b' }), '2027-02-28').due, '2027-03-31');
   assert.deepEqual(['17:30', '5pm', '930', '9.15', 'noon', '12am', '', 'soon', '25:00'].map(parseClock), ['17:30', '17:00', '09:30', '09:15', '12:00', '00:00', '', null, null]);
+  const md = toMarkdown([normalize({ id: 'x', title: 'Rent', due: '2027-01-01', time: '09:00', priority: 3, tags: ['home'], list: 'My bills', repeat: 'monthly', every: 2, subtasks: [{ id: 's', title: 'call', done: true }], notes: 'two\nlines' })], 'All');
+  const [back] = readChecklist(md);
+  assert.deepEqual([back.subtasks, back.notes], [[{ title: 'call', done: true }], 'two\nlines']);
+  const again = p(back.text, { lists: [] });
+  assert.deepEqual([again.title, again.due, again.time, again.priority, again.tags, again.list, again.repeat, again.every], ['Rent', '2027-01-01', '09:00', 3, ['home'], 'My bills', 'monthly', 2]);
+  assert.deepEqual(readChecklist('* one\n2. two\n- [x] three\nfour').map((l) => [l.text, l.done]), [['one', false], ['two', false], ['three', true], ['four', false]]);
   assert.deepEqual(placeAt([{ id: 'a', order: 1 }, { id: 'b', order: 2 }], [{ id: 'c', order: 9 }], 1), [{ id: 'c', order: 1.5 }]);
 }
 
@@ -612,10 +619,90 @@ await withOS(async (os) => {
   await row('Send invoice').waitFor();
   await detail.getByRole('button', { name: 'Close details (Esc)' }).click();
 
+  step('paste a list to add many, with Undo');
+  await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  await view('inbox');
+  await page.evaluate(() => navigator.clipboard.writeText('- Eggs\n- Bread tomorrow\n- [x] Coffee\n'));
+  await add.click();
+  await page.keyboard.press('Control+v');
+  await saved('Eggs', (t) => !t.done);
+  await saved('Bread', (t) => t.due === day(1));
+  await saved('Coffee', (t) => t.done);
+  assert.equal(await add.inputValue(), '');
+  await page.locator('.toast', { hasText: 'Added 3 tasks' }).waitFor();
+  await undo();
+  await until(async () => !(await doc('Eggs')) && !(await doc('Coffee')), 'paste undone');
+  await clearToasts();
+
+  step('save as a checklist in Files, copy, and add from a file');
+  await view('all');
+  await win.getByRole('button', { name: 'More: files and help' }).click();
+  await menuItem('Save these tasks to Files…').click();
+  await page.locator('.modal').getByRole('button', { name: 'Save' }).click();
+  const fileText = (path) => page.evaluate(async (p) => (await fetch('/api/fs/raw?path=' + encodeURIComponent(p))).text(), path);
+  await until(async () => /- \[ \] Send invoice/.test(await fileText('/Documents/All tasks.md')), 'checklist file');
+  await win.getByRole('button', { name: 'More: files and help' }).click();
+  await menuItem('Copy as a checklist').click();
+  await until(async () => /# All[\s\S]*- \[ \] Send invoice/.test(await page.evaluate(() => navigator.clipboard.readText())), 'copied');
+  await page.evaluate(async () => { await fetch('/api/fs/write?path=' + encodeURIComponent('/Documents/party.md'), { method: 'PUT', headers: { 'X-Understory': '1' }, body: '# Party\n- [ ] Buy balloons friday !high @Party\n    - [ ] red ones\n- [ ] Invite neighbours\n' }); });
+  await win.getByRole('button', { name: 'More: files and help' }).click();
+  await menuItem('Add tasks from a file…').click();
+  await page.locator('.modal .list-item', { hasText: 'party.md' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Open' }).click();
+  await saved('Buy balloons', (t) => t.priority === 3 && t.list === 'Party' && t.subtasks[0]?.title === 'red ones');
+  await saved('Invite neighbours', (t) => !t.due);
+  await clearToasts();
+
+  step('links written in notes can be clicked');
+  await row('Invite neighbours').click();
+  await os.type(detail.getByLabel('Notes'), 'Map: https://example.com/map.');
+  await expectText(detail.locator('.tasks-links'), 'example.com/map');
+  assert.equal(await detail.locator('.tasks-links a').getAttribute('href'), 'https://example.com/map');
+
+  step('pick a date from the menu');
+  await row('Invite neighbours').click({ button: 'right' });
+  await menuItem('Pick a date…').click();
+  const picker = page.locator('.modal').getByLabel('Date');
+  await picker.fill(day(10));
+  await page.getByRole('button', { name: 'Set date' }).click();
+  await saved('Invite neighbours', (t) => t.due === day(10));
+  await detail.getByRole('button', { name: 'Close details (Esc)' }).click();
+  await clearToasts();
+
+  step('move overdue tasks to today');
+  for (const [id, title, ago] of [['late1', 'Old chore', 1], ['late2', 'Older chore', 4]]) {
+    await os.api('POST', '/api/db/tasks', { id, title, due: day(-ago), done: false, order: Date.now() });
+  }
+  await view('today');
+  await row('Old chore').waitFor();
+  await win.locator('.tasks-groupaction', { hasText: 'Move to today' }).click();
+  await saved('Older chore', (t) => t.due === day(0));
+  await undo();
+  await saved('Older chore', (t) => t.due === day(-4));
+  await view('overdue');
+  await win.getByRole('button', { name: 'Move all to today' }).click();
+  await saved('Old chore', (t) => t.due === day(0));
+  await win.getByText('Nothing overdue').waitFor();
+  await clearToasts();
+
+  step('clearing today, and the week chart');
+  await view('today');
+  await win.locator('.tasks-row').first().click({ modifiers: ['Control'] });
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Space');
+  await win.getByText('All done for today').waitFor();
+  await expectText(win.locator('.tasks-side .tasks-summary'), 'All done today');
+  await view('done');
+  const doneNow = (await all()).filter((t) => t.done).length;
+  await expectText(win.locator('.tasks-week-total strong'), String(doneNow));
+  await clearToasts();
+  await os.shot('tasks-done');
+
   step('both themes, and a small window');
   await view('today');
   await clearToasts();
   await os.api('PATCH', '/api/settings', { theme: 'light' });
+  await sleep(500); // the chosen view is saved a quarter of a second after the click
   await page.reload();
   await win.locator('.tasks-main').waitFor();
   await row('Buy flowers').click();

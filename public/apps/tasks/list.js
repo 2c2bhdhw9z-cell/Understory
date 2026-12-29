@@ -21,7 +21,7 @@ export function Row({ task, ui, showDue, showList, dropMark }) {
   </div>`;
 }
 
-export function ListView({ groups, ui, collapsed, onCollapse, view, searching, dragging, onDrop }) {
+export function ListView({ groups, ui, collapsed, onCollapse, view, searching, dragging, onDrop, actions = {} }) {
   const [mark, setMark] = useState(null); // where a drop would land: {key, index}
   useEffect(() => { if (!dragging) setMark(null); }, [dragging]);
 
@@ -51,6 +51,7 @@ export function ListView({ groups, ui, collapsed, onCollapse, view, searching, d
           ${g.collapsible ? html`<button type="button" aria-expanded=${!shut} onClick=${() => onCollapse(g.key)}>
               <${Icon} name=${shut ? 'chevron-right' : 'chevron-down'} size=${13} />${g.label}<span>${g.tasks.length}</span></button>`
             : html`<h4>${g.label}<span>${g.tasks.length}</span></h4>`}
+          ${actions[g.key] && html`<button type="button" class="tasks-groupaction" onClick=${actions[g.key].run}>${actions[g.key].label}</button>`}
         </div>`}
         ${!shut && g.tasks.map((t, i) => {
           const dropMark = mark?.key === g.key ? (mark.index === i ? 'drop-before' : mark.index === i + 1 && i === g.tasks.length - 1 ? 'drop-after' : '') : '';

@@ -137,14 +137,14 @@ export function useStore(ctx) {
     for (const { createdAt, updatedAt, ...doc } of saved) await col.put(doc.id, doc);
   });
 
-  function remove(ids) {
+  function remove(ids, { quiet = false } = {}) {
     const saved = ids.map((id) => ({ ...docsRef.current?.find((d) => d.id === id), ...s.overlay.get(id) })).filter((d) => d.id);
     if (!saved.length) return;
     flush();
     for (const d of saved) s.overlay.delete(d.id);
     enqueue(async () => { for (const d of saved) await col.remove(d.id).catch((e) => { if (e.status !== 404) throw e; }); });
     const one = saved.length === 1 ? `Deleted “${saved[0].title || 'Untitled task'}”` : `Deleted ${saved.length} tasks`;
-    undoable(one, () => recreate(saved));
+    if (!quiet) undoable(one, () => recreate(saved));
   }
 
   /** Completes (or reopens) tasks. A repeating task leaves its next occurrence behind. */

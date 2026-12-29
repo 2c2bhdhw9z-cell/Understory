@@ -75,6 +75,8 @@
 .tasks-grouphead button { border: 0; background: transparent; padding: 0; cursor: pointer; }
 .tasks-grouphead span { font: 500 11px var(--font-ui); color: var(--muted); }
 .danger-group .tasks-grouphead h4 { color: var(--danger); }
+.tasks-groupaction { margin-left: auto; border: 0; background: transparent; color: var(--accent-ink); font: 600 12px var(--font-ui); cursor: pointer; padding: 1px 6px; border-radius: var(--radius-s); }
+.tasks-groupaction:hover { background: var(--surface-3); }
 .tasks-row { display: flex; align-items: flex-start; gap: 10px; padding: 7px 8px 7px 10px; border-radius: 12px 4px 12px 4px; border: 1px solid transparent; cursor: pointer; user-select: none; position: relative; }
 .tasks-row:hover { background: var(--surface-2); }
 .tasks-row.selected, .tasks-card.selected { background: color-mix(in srgb, var(--accent) 24%, var(--surface)); }
@@ -186,6 +188,20 @@
 .tasks-notes { width: 100%; min-height: 66px; max-height: 260px; resize: vertical; font-size: 13px !important; line-height: 1.5; }
 .tasks-detail .roots { border-top: 1px solid var(--border); padding-top: 9px; }
 .tasks-dfoot { display: flex; align-items: center; gap: 4px; padding: 5px 8px 5px 14px; border-top: 1px solid var(--border); flex: none; }
+
+/* ---- notes links, weekly chart, date dialog ---- */
+.tasks-links { display: flex; flex-direction: column; gap: 3px; margin-top: -5px; }
+.tasks-links a { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; min-width: 0; color: var(--accent-ink); }
+.tasks-week { display: flex; align-items: flex-end; gap: 14px; margin: 8px 16px 0; padding: 10px 14px; background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px 6px 16px 6px; flex: none; }
+.tasks-week-total { display: flex; flex-direction: column; margin-right: auto; align-self: center; }
+.tasks-week-total strong { font: 600 22px var(--font-display); line-height: 1.1; }
+.tasks-week-total span { font-size: 12px; color: var(--muted); }
+.tasks-week-day { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 30px; font-size: 11px; color: var(--muted); }
+.tasks-week-day i { display: flex; align-items: flex-end; width: 14px; height: 42px; background: var(--surface-3); border-radius: 7px 3px 7px 3px; overflow: hidden; }
+.tasks-week-day b { display: block; width: 100%; background: var(--accent-line); border-radius: inherit; }
+.tasks-week-day.today { color: var(--text); font-weight: 700; }
+.tasks-datedialog .input { width: 100%; }
+.tasks-datedialog .quick { display: flex; flex-wrap: wrap; gap: 6px; }
 
 /* ---- help ---- */
 .tasks-help { overflow: auto; max-height: 62vh; }

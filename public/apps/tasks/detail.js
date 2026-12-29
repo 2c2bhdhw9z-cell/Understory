@@ -5,6 +5,7 @@ import { Check, Field, PRIORITY_NAMES, timeText } from './parts.js';
 import { isDate, parseClock, addDays, hhmm, dueMoment, nextMonday, parseISO, isOverdue, repeatLabel, PRIORITY_LABELS } from './model.js';
 
 const NEW_LIST = '\u0000new';
+const linksIn = (text) => [...new Set([...String(text).matchAll(/\bhttps?:\/\/[^\s<>"']+/gi)].map((m) => m[0].replace(/[.,;:!?)\]]+$/, '')))].slice(0, 8);
 export const cleanTag = (s) => s.replace(/^#+/, '').trim().replace(/\s+/g, '-').slice(0, 30);
 const REMIND = [[0, 'At due time', 0], [10, '10 minutes before', 10], [60, '1 hour before', 60], [1440, '1 day before', 1440], [-1, 'No reminder', null]];
 
@@ -218,6 +219,9 @@ export function Detail({ ctx, task, gone, store, tags, today, time, subtaskToTas
 
       <${Field} as="textarea" rows="3" class="input tasks-notes" aria-label="Notes" placeholder="Notes" inputRef=${notesRef}
         value=${task.notes} readOnly=${gone} onType=${(v) => patch({ notes: v }, 600)} onBlur=${() => store.flush()} />
+      ${linksIn(task.notes).length > 0 && html`<div class="tasks-links" aria-label="Links in the notes">
+        ${linksIn(task.notes).map((url) => html`<a key=${url} href=${url} target="_blank" rel="noopener noreferrer" title=${url}><${Icon} name="external-link" size=${12} /><span class="ellipsis">${url.replace(/^https?:\/\/(www\.)?/i, '')}</span></a>`)}
+      </div>`}
 
       ${!gone && html`<${Roots} ctx=${ctx} item=${docRef('tasks', id)} />`}
     </div>

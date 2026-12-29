@@ -22,7 +22,7 @@ export function showHelp(ctx) {
     useEffect(() => ok.current.querySelector('button').focus(), []);
     return html`<h3>Quick add and keys</h3>
       <div class="body tasks-help">
-        <p class="muted">Write a task the way you would say it. What is understood shows as chips under the line; press × on a chip to keep the words as text.</p>
+        <p class="muted">Write a task the way you would say it. What is understood shows as chips under the line; press × on a chip to keep the words as text. Paste several lines to add them all at once.</p>
         <table class="grid">${WORDS.map(([w, means]) => html`<tr key=${w}><td><code>${w}</code></td><td>${means}</td></tr>`)}</table>
         <h4>Keyboard</h4>
         <table class="grid">${KEYS.map(([k, means]) => html`<tr key=${k}><td><kbd>${k}</kbd></td><td>${means}</td></tr>`)}</table>

@@ -5,8 +5,10 @@ import {
 import { useStore } from './store.js';
 import {
   groupTasks, daySummary, inView, doneInView, isOverdue, matchesQuery, normalize, placeAt, iso, hhmm, addDays, nextMonday, listKey,
-  SORTS, LIST_COLORS, PRIORITY_LABELS,
+  SORTS, LIST_COLORS, isDate, longDay,
 } from './model.js';
+import { readChecklist, toMarkdown } from './transfer.js';
+import { WeekChart, askDate } from './extras.js';
 import { Sidebar, Summary } from './sidebar.js';
 import { ListView } from './list.js';
 import { Board, boardColumns } from './board.js';
@@ -267,6 +269,7 @@ function Tasks({ ctx }) {
     { label: 'Due today', icon: 'sun', hint: 'T', onClick: () => setDue(ids, today) },
     { label: 'Due tomorrow', icon: 'sunset', hint: 'M', onClick: () => setDue(ids, addDays(today, 1)) },
     { label: 'Due next week', icon: 'calendar', onClick: () => setDue(ids, nextMonday(today)) },
+    { label: 'Pick a date…', icon: 'calendar', onClick: () => pickDate(ids) },
     { label: 'Remove date', icon: 'x', disabled: !ids.some((id) => store.get(id)?.due), onClick: () => setDue(ids, '') },
   ];
   const priorityItems = (ids) => [3, 2, 1, 0].map((p) => ({ label: PRIORITY_NAMES[p], checked: ids.every((id) => store.get(id)?.priority === p), hint: String(p), onClick: () => setPriority(ids, p) }));
@@ -331,6 +334,79 @@ function Tasks({ ctx }) {
       list: p.list || column.patch.list || defaults.list,
       tags: defaults.tag && !p.tags.includes(defaults.tag) ? [...p.tags, defaults.tag] : p.tags,
     });
+  };
+
+  /** Many lines at once (a paste or a file): each is read like a quick add. */
+  const addMany = async (lines, { fromFile } = {}) => {
+    if (lines.length > 30 && !(await ctx.confirm(`${lines.length} tasks will be added.`, { title: 'Add them all?', ok: `Add ${lines.length} tasks` }))) return;
+    const names = lists.map((l) => l.name);
+    const now = Date.now();
+    const made = lines.map((line, i) => {
+      const p = parseQuickAdd(line.text, { lists: names });
+      const due = p.due || (fromFile ? '' : defaults.due);
+      return store.create({
+        title: p.title || line.text, due, time: due ? p.time : '', priority: p.priority, repeat: p.repeat, every: p.every, weekdays: p.weekdays,
+        list: p.list || (fromFile ? '' : defaults.list), tags: !fromFile && defaults.tag && !p.tags.includes(defaults.tag) ? [...p.tags, defaults.tag] : p.tags,
+        notes: line.notes, done: line.done, doneAt: line.done ? now : null, order: now + i, addedAt: now + i,
+        subtasks: line.subtasks.map((s, k) => ({ id: `s${now.toString(36)}${i}-${k}`, title: s.title, done: s.done })),
+      });
+    });
+    setCursor(made[0]);
+    store.undoable(`Added ${made.length} ${made.length === 1 ? 'task' : 'tasks'}`, () => store.remove(made, { quiet: true }));
+  };
+
+  const importFile = async () => {
+    const path = await ctx.pickFile({ extensions: ['.md', '.txt'] });
+    if (!path) return;
+    try {
+      const lines = readChecklist(await ctx.fs.readText(path));
+      if (!lines.length) return void ctx.toast(`${ctx.paths.basename(path)} has no lines to add.`);
+      await addMany(lines, { fromFile: true });
+    } catch (e) {
+      ctx.toast('Could not read the file: ' + e.message);
+    }
+  };
+
+  /** What is on screen now, as a checklist. */
+  const shownTasks = () => visibleIds.map(store.get).filter(Boolean);
+  const exportFile = async () => {
+    const chosen = selected.size ? [...selected].map(store.get).filter(Boolean) : shownTasks();
+    if (!chosen.length) return void ctx.toast('There is nothing here to save.');
+    const name = (query ? 'Search' : viewName).replace(/[\\/:*?"<>|]+/g, ' ').trim() || 'Tasks';
+    const path = await ctx.saveFile({ defaultName: `${name} tasks.md`, extensions: ['.md'], folder: '/Documents' });
+    if (!path) return;
+    try {
+      await ctx.fs.write(path, toMarkdown(chosen, `${name} · ${longDay(today)}`));
+      ctx.toast(`Saved ${chosen.length} ${chosen.length === 1 ? 'task' : 'tasks'} to ${path}`, { action: 'Open', onAction: () => ctx.openPath(path) });
+    } catch (e) {
+      ctx.toast('Could not save: ' + e.message);
+    }
+  };
+  const copyText = async () => {
+    const chosen = selected.size ? [...selected].map(store.get).filter(Boolean) : shownTasks();
+    try {
+      await navigator.clipboard.writeText(toMarkdown(chosen, viewName));
+      ctx.toast(`Copied ${chosen.length} ${chosen.length === 1 ? 'task' : 'tasks'} as a checklist`);
+    } catch {
+      ctx.toast('The browser would not allow copying.');
+    }
+  };
+  const moreMenu = (e) => {
+    const r = e.currentTarget.getBoundingClientRect();
+    ctx.contextMenu({ x: r.right - 230, y: r.bottom + 4 }, [
+      { label: 'Add tasks from a file…', icon: 'upload', onClick: importFile },
+      { label: 'Save these tasks to Files…', icon: 'save', onClick: exportFile },
+      { label: 'Copy as a checklist', icon: 'clipboard', onClick: copyText },
+      'separator',
+      { label: 'Quick add and keys', icon: 'help-circle', hint: '?', onClick: () => showHelp(ctx) },
+    ]);
+  };
+
+  const overdueIds = () => (tasks || []).filter((t) => isOverdue(t, today, time) && t.due < today).map((t) => t.id);
+  const catchUp = () => setDue(overdueIds(), today);
+  const pickDate = async (ids) => {
+    const value = await askDate(ctx, store.get(ids[0])?.due || today);
+    if (isDate(value)) setDue(ids, value);
   };
 
   // ---------------------------------------------------------------- drag and drop
@@ -567,7 +643,10 @@ function Tasks({ ctx }) {
     drag=${!!dragging} onView=${showView} onTag=${(t) => { setTag(t); setDrawer(false); }} onNewList=${() => newList()} onListMenu=${listMenu} onTagMenu=${tagMenu}
     onDropList=${(name) => { const ids = takeDrag(); if (ids) moveTo(ids, name); }} onDropView=${() => { const ids = takeDrag(); if (ids) setDue(ids, today); }} />`;
 
-  const [emptyIcon, emptyTitle, emptyHint] = EMPTY[isList && view !== 'inbox' ? 'list' : view] || EMPTY.all;
+  const cleared = view === 'today' && summary.done > 0 && !tag && !query;
+  const [emptyIcon, emptyTitle, emptyHint] = cleared ? ['sprout', 'All done for today', `${summary.done} finished. Nicely done.`]
+    : EMPTY[isList && view !== 'inbox' ? 'list' : view] || EMPTY.all;
+  const late = view === 'overdue' && !query ? overdueIds() : [];
   const nothing = tasks && !columns && !groups.some((g) => g.key !== 'completed');
   const doneCount = counts.done;
   const n = selected.size;
@@ -595,11 +674,15 @@ function Tasks({ ctx }) {
           <${Segmented} options=${[{ value: 'list', icon: 'list', label: compact ? '' : 'List', title: 'List view' }, { value: 'board', icon: 'columns-2', label: compact ? '' : 'Board', title: 'Board view' }]}
             value=${layout} onChange=${setLayout} />
           <${IconButton} icon="list-checks" title="Select several tasks" active=${selecting} onClick=${() => { setSelecting((s) => !s); setSelected(new Set()); }} />
+          <${IconButton} icon="more-horizontal" title="More: files and help" onClick=${moreMenu} />
         </div>
 
-        ${view !== 'done' && html`<${QuickAdd} lists=${lists} tags=${tagNames} defaults=${defaults} today=${today} inputRef=${quickInput} narrow=${narrow} compact=${compact} onAdd=${add} onHelp=${() => showHelp(ctx)} />`}
+        ${view !== 'done' && html`<${QuickAdd} lists=${lists} tags=${tagNames} defaults=${defaults} today=${today} inputRef=${quickInput} narrow=${narrow} compact=${compact} onAdd=${add} onMany=${addMany} onHelp=${() => showHelp(ctx)} />`}
         ${view === 'done' && doneCount > 0 && !query && html`<div class="tasks-donebar"><span class="muted grow">${doneCount} completed</span>
-          <${Button} small icon="trash-2" onClick=${() => remove((tasks || []).filter((t) => t.done).map((t) => t.id))}>Clear completed<//></div>`}
+          <${Button} small icon="trash-2" onClick=${() => remove((tasks || []).filter((t) => t.done).map((t) => t.id))}>Clear completed<//></div>
+          <${WeekChart} tasks=${tasks} today=${today} />`}
+        ${late.length > 0 && html`<div class="tasks-donebar"><span class="muted grow">${late.length} from earlier days</span>
+          <${Button} small icon="sun" onClick=${catchUp}>Move all to today<//></div>`}
 
         ${(selecting || n > 0) && html`<div class="tasks-bulk" role="toolbar" aria-label="Selected tasks">
           <strong>${n} selected</strong>
@@ -621,7 +704,8 @@ function Tasks({ ctx }) {
                 ${nothing && html`<div class=${cls('tasks-empty', groups.length && 'short')}><${EmptyState} icon=${query ? 'search' : tag ? 'tag' : emptyIcon}
                   title=${query ? 'No tasks match' : tag ? `Nothing here with #${tag}` : emptyTitle} hint=${query ? 'Search looks at titles, notes, tags, lists and subtasks.' : tag ? 'Pick another view, or remove the tag filter.' : emptyHint} /></div>`}
                 ${groups.length > 0 && html`<${ListView} groups=${groups} ui=${ui} view=${view} searching=${!!query} collapsed=${collapsed}
-                  onCollapse=${() => setShut({ ...shut, [shutKey]: !shut[shutKey] })} dragging=${!!dragging} onDrop=${dropInto} />`}`}
+                  onCollapse=${() => setShut({ ...shut, [shutKey]: !shut[shutKey] })} dragging=${!!dragging} onDrop=${dropInto}
+                  actions=${view === 'today' && !query ? { overdue: { label: 'Move to today', run: catchUp } } : {}} />`}`}
         </div>
 
         <div class="statusbar tasks-status-bar">

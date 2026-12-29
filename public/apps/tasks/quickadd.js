@@ -3,6 +3,7 @@ import { html, useState, useRef, useMemo, Icon, IconButton, cls } from '@os/ui';
 import { parseQuickAdd } from './nlp.js';
 import { dayLabel, longDay, repeatLabel, PRIORITY_LABELS } from './model.js';
 import { timeText } from './parts.js';
+import { readChecklist } from './transfer.js';
 
 const parts = new Intl.DateTimeFormat().formatToParts(new Date(2026, 0, 31)).map((p) => p.type);
 const DAY_FIRST = parts.indexOf('day') < parts.indexOf('month');
@@ -30,7 +31,7 @@ function tokenAt(text, caret) {
  * `defaults` come from the view you are in (Today adds a date, a list adds itself).
  * onAdd receives the fields of the new task.
  */
-export function QuickAdd({ lists, tags, defaults, today, inputRef, narrow, compact, onAdd, onHelp }) {
+export function QuickAdd({ lists, tags, defaults, today, inputRef, narrow, compact, onAdd, onMany, onHelp }) {
   const [text, setText] = useState('');
   const [ignore, setIgnore] = useState([]);
   const [dropped, setDropped] = useState([]); // view defaults switched off
@@ -114,6 +115,14 @@ export function QuickAdd({ lists, tags, defaults, today, inputRef, narrow, compa
     }
   };
 
+  // Pasting a list adds each line as its own task; whatever was typed stays in the box.
+  const onPaste = (e) => {
+    const lines = readChecklist(e.clipboardData?.getData('text/plain') || '');
+    if (lines.length < 2) return;
+    e.preventDefault();
+    onMany(lines);
+  };
+
   const chips = parsed ? [...parsed.chips.map((c) => ({ ...c, own: true })), ...fromView] : [];
   const remove = (chip) => {
     if (chip.own) setIgnore((list) => [...list, ...chip.raw]);
@@ -127,7 +136,7 @@ export function QuickAdd({ lists, tags, defaults, today, inputRef, narrow, compa
       <input ref=${ref} type="text" class="tasks-quickinput" aria-label="Add a task" autocomplete="off" maxlength="400"
         placeholder=${narrow ? 'Add a task…' : compact ? 'Add a task, e.g. “Call Sam friday 5pm #work”' : 'Add a task, e.g. “Pay rent tomorrow 9:00 !high #home @Bills every month”'}
         value=${text} onInput=${(e) => { set(e.target.value, e.target.selectionStart); setClosed(null); }}
-        onKeyUp=${(e) => setCaret(e.target.selectionStart)} onClick=${(e) => setCaret(e.target.selectionStart)} onKeyDown=${onKeyDown} />
+        onKeyUp=${(e) => setCaret(e.target.selectionStart)} onClick=${(e) => setCaret(e.target.selectionStart)} onKeyDown=${onKeyDown} onPaste=${onPaste} />
       ${text.trim() && html`<button type="button" class="btn btn-small btn-primary" onClick=${() => { submit(); ref.current.focus(); }}>Add</button>`}
       <${IconButton} icon="help-circle" title="What you can type here" size=${15} onClick=${onHelp} />
     </div>
