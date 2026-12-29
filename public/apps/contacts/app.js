@@ -142,6 +142,7 @@ function Contacts({ ctx }) {
   const filePick = useRef();
   const openRef = useRef(openId);
   openRef.current = openId;
+  const fresh = useRef(null); // the card just made, with what the view filled in for it
   const narrow = width < 620;
 
   useEffect(() => {
@@ -175,8 +176,10 @@ function Contacts({ ctx }) {
   const dropBlank = async (id) => {
     await saver.flush();
     const d = await col.get(id).catch(() => null);
-    if (d && M.isBlank(d)) await col.remove(id).catch(() => {});
+    if (d && abandoned(d)) await col.remove(id).catch(() => {});
   };
+  // A new card nobody filled in does not stay behind, even if the open group gave it a tag or a star.
+  const abandoned = (d) => M.isBlank(d) || (fresh.current?.id === d.id && M.isBlank({ ...d, tags: [], favorite: false }) && fresh.current.given === `${d.tags}|${d.favorite}`);
   const select = (id) => {
     const prev = openRef.current;
     openRef.current = id;
@@ -189,8 +192,9 @@ function Contacts({ ctx }) {
   const create = async () => {
     await saver.flush();
     const open = openRef.current && await col.get(openRef.current).catch(() => null);
-    if (open && M.isBlank(open)) return root.current.querySelector('[aria-label="Name"]')?.focus();
+    if (open && abandoned(open)) return root.current.querySelector('[aria-label="Name"]')?.focus();
     const d = await col.create({ ...EMPTY, tags: view.startsWith('tag:') ? [view.slice(4)] : [], favorite: view === 'fav' });
+    fresh.current = { id: d.id, given: `${d.tags}|${d.favorite}` };
     setQuery('');
     if (view === 'bdays') setView('all');
     select(d.id);
@@ -285,7 +289,7 @@ function Contacts({ ctx }) {
 
   useEffect(() => {
     const take = (a) => {
-      if (a?.path) importPath(a.path, true);
+      if (a?.path) { ctx.remember({}); importPath(a.path, true); }
       else if (a?.id) { setView('all'); setQuery(''); select(a.id); }
     };
     if (ctx.args?.path) take(ctx.args);

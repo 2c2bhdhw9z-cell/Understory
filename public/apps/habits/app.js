@@ -163,8 +163,7 @@ function Habits({ ctx }) {
   const place = async (id, index) => {
     const list = habits.filter((h) => h.id !== id);
     list.splice(index, 0, habits.find((h) => h.id === id));
-    const slots = habits.map((h, i) => h.order ?? i).sort((a, b) => a - b);
-    await Promise.all(list.map((h, i) => (h.order !== slots[i] ? col.update(h.id, { order: slots[i] }) : null)));
+    await Promise.all(list.map((h, i) => (h.order !== i ? col.update(h.id, { order: i }) : null)));
   };
   const move = (id, by) => place(id, habits.findIndex((h) => h.id === id) + by);
   const archive = async (id, archived) => {
