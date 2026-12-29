@@ -50,7 +50,7 @@ export function Dock({ wm, manifests, openLauncher }) {
     if (!mine.length) return apps.open(app.id);
     const top = wm.top();
     if (top && top.appId === app.id && top.el.classList.contains('focused')) wm.minimize(top);
-    else wm.focus(mine.find((w) => w.clearing === wm.clearing()) || mine[0]);
+    else { wm.focus(mine.find((w) => w.clearing === wm.clearing()) || mine[0]); bus.emit('apps:wanted', { appId: app.id }); }
   };
 
   const menu = (e, app) => {

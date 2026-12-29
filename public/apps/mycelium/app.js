@@ -1,6 +1,7 @@
 // Mycelium: everything you have linked with Roots, drawn as one living web.
 import { html, render, useState, useEffect, useRef, usePref, Button, IconButton, Icon, SearchBox, Switch, cls, fmt } from '@os/ui';
 import { openLinked } from '/core/roots.js';
+import { plain } from '/apps/notes/md.js';
 import { createWeb, colorFor } from './web.js';
 
 const RECENT = 40;
@@ -112,6 +113,9 @@ function OneItem({ items, from, close }) {
     <button type="button" class="btn btn-primary" disabled=${!b} onClick=${() => close(b)}>Link</button></div></div>`;
 }
 
+/** Markdown as plain reading text: previews never show the punctuation. */
+const clean = (s) => String(s).split('\n').filter((l) => !/^\s*(```|~~~|[-*_]{3,}\s*$)/.test(l)).map(plain).filter(Boolean).join('\n');
+
 function Preview({ ctx, item }) {
   const [text, setText] = useState('');
   const ext = item.type === 'file' ? ctx.paths.extname(item.title) : '';
@@ -119,7 +123,7 @@ function Preview({ ctx, item }) {
     let alive = true;
     setText('');
     if (item.type === 'file' && !item.isDir && TEXTUAL.includes(ext) && item.size < 200_000) {
-      ctx.fs.readText(item.path).then((t) => alive && setText(t.slice(0, 600))).catch(() => {});
+      ctx.fs.readText(item.path).then((t) => alive && setText((ext === '.md' ? clean(t) : t).slice(0, 600))).catch(() => {});
     }
     return () => { alive = false; };
   }, [item.ref, item.updatedAt]);
@@ -131,7 +135,7 @@ function Preview({ ctx, item }) {
   if (!d) return null;
   const day = (v) => (/^\d{4}-\d\d-\d\d$/.test(v) ? fmt.date(v + 'T12:00') : v);
   const facts = [d.date && `${day(d.date)}${d.start ? ', ' + d.start : ''}`, d.due && `Due ${day(d.due)}`, d.done === true && 'Done', d.email, d.phone].filter(Boolean);
-  const body = (item.fields || []).map((f) => (typeof d[f] === 'string' ? d[f] : '')).filter(Boolean).join('\n').slice(0, 500);
+  const body = clean((item.fields || []).map((f) => (typeof d[f] === 'string' ? d[f] : '')).filter(Boolean).join('\n')).slice(0, 500);
   return html`<div class="mycelium-preview">
     ${facts.length > 0 && html`<div class="small">${facts.join(' · ')}</div>`}
     ${body && html`<p>${body}</p>`}

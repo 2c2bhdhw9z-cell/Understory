@@ -50,12 +50,16 @@ export function Tour({ covered }) {
   const [box, setBox] = useState(null);
   const card = useRef();
   const focused = useRef(null);
+  const started = useRef(false);
+  started.current = step !== null;
   const open = step !== null && !covered;
 
   useLayoutEffect(() => {
     const offStart = bus.on('shell:tour', () => { focused.current = null; setStep(0); });
     const offClose = bus.on('shell:tour-close', () => setStep(null));
-    return () => { offStart(); offClose(); };
+    // The tour steps aside as soon as the person opens an app: it never sits on top of what they asked for.
+    const offApp = bus.on('apps:wanted', () => { if (started.current) dismissTour(); });
+    return () => { offStart(); offClose(); offApp(); };
   }, []);
 
   useLayoutEffect(() => {
@@ -84,7 +88,7 @@ export function Tour({ covered }) {
     if (!open) return;
     const onKey = (e) => {
       const inCard = card.current?.contains(e.target);
-      if (e.defaultPrevented || (!inCard && e.target !== document.body)) return;
+      if (e.defaultPrevented) return;
       if (e.key === 'Escape') dismissTour();
       else if (inCard && e.key === 'ArrowRight') next();
       else if (inCard && e.key === 'ArrowLeft') back();

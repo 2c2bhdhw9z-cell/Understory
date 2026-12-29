@@ -72,6 +72,8 @@ export const plain = (s) => String(s)
   .replace(/\[\[([^\]]+)\]\]/g, '$1')
   .replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
   .replace(/\*\*|__|~~|`/g, '')
+  .replace(/^\|?\s*:?-+:?\s*(\|\s*:?-+:?\s*)+\|?\s*$/, '') // the rule under a table heading
+  .replace(/^\|(.+)\|\s*$/, (all, row) => row.split('|').map((c) => c.trim()).filter(Boolean).join(' · '))
   .replace(/(^|[^\p{L}\p{N}])[*_]([^*_]+)[*_](?![\p{L}\p{N}])/gu, '$1$2')
   .trim();
 

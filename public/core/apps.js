@@ -44,7 +44,10 @@ export const apps = {
   async open(id, args = {}, windowState = {}) {
     const app = apps.get(id) || (await apps.load()).find((a) => a.id === id);
     if (!app) { toast(`The app “${id}” is not installed.`); return null; }
-    if (!windowState.background) recents.opened(app, args);
+    if (!windowState.background) {
+      recents.opened(app, args);
+      bus.emit('apps:wanted', { appId: id }); // asked for by the person, not restored
+    }
     if (app.single !== false) {
       const existing = wm.all().find((w) => w.appId === id);
       if (existing) {

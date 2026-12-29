@@ -149,7 +149,7 @@ export async function startShell(root) {
   addEventListener('drop', (e) => e.preventDefault());
 
   const restored = restoreSession(wm, layer);
-  if (!shellPrefs.get('tourSeen')) setTimeout(() => !shellPrefs.get('tourSeen') && !locked && startTour(), 500);
+  if (!shellPrefs.get('tourSeen')) setTimeout(() => !shellPrefs.get('tourSeen') && !locked && !wm.all().length && startTour(), 500);
   await restored;
 }
 
