@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 658 features in 36 sections.
+Every line was tried in a real browser by someone other than its builder. 657 features in 36 sections.
 
 ## Accounts and security
 
@@ -388,19 +388,18 @@ Every line was tried in a real browser by someone other than its builder. 658 fe
 - Link a picture (Roots): open Info, press "+ Link", type part of a note, task or file name and pick it (Enter takes the first); its chip opens it and the x removes the link.
 
 ## Field Guide
-- Illustrated chapters: open Field Guide and click through The Garden, Forage, Clearings and Canopy, Roots and Mycelium, Rings, Make it yours, The apps and Shortcuts, or use the Next button at the foot of each page.
-- Self-ticking discoveries: nearly thirty things tick off on their own as you do them, even with the guide closed (try Alt+E or Ctrl+/); once you have opened the guide, a message says which one, and the progress ring counts them.
-- Your grove: the first page is a picture that grows a plant or animal for every discovery; click a shadow to see how to find it, then Try it.
-- Progress is kept: ranks run from Bare soil to Keeper of the forest and stay after a reload or on another browser.
-- Garden buttons: Plant a note and Set a task make real items (Forage, Notes and Tasks show them), and Show me the desktop tucks all windows away.
-- Forage buttons: Open Forage, or try a sum, a unit conversion or a command with the text already typed for you.
-- Clearings buttons: carry the guide to another clearing, open the Canopy view, snap it left, maximize and restore it.
-- Tie a root: in Roots and Mycelium pick two of your own things in the lists and press Tie them.
-- Grow a ring: in the Rings chapter save a line to the postcard twice, then press Ring 1 to read the older version.
+- Illustrated chapters: open Field Guide and click through the chapters in its sidebar, or use the "Next" button at the foot of each page.
+- Self-ticking discoveries: 28 things tick off on their own as you do them, even with the guide closed (try Alt+E or Ctrl+/); once you have opened the guide, a message says which one, and the progress ring counts them.
+- Your grove: the first page is a picture that grows a plant or animal for every discovery; click a shadow to see how to find it, or press "Surprise me" to be shown something you have not tried.
+- Progress is kept: your count and rank (Seedling, then Sapling and onwards) stay after a reload.
+- Garden buttons: "Plant a note" and "Set a task" ask for a name and make real items (Notes, Tasks and Forage show them); "Show me the desktop" tucks all windows away.
+- Forage buttons: "Open Forage", or try a sum, a unit conversion or a command with the text already typed for you.
+- Clearings buttons: "Carry this guide to another clearing", "Open the Canopy view", "Snap this guide left", "Maximize it" and "Restore its size".
+- Tie a root: once you have made a note and a task, pick them in the two lists on "Roots and Mycelium" and press "Tie them".
+- Grow a ring: on "Rings" save a line to the postcard twice, then press "Ring 1" to read the older version.
 - Make it yours: switch Dusk or Mist, accent colour and desktop weather, or lock the screen, from inside the guide.
-- App directory and shortcut list: The apps opens any app; Shortcuts shows the keys and can replay the welcome tour.
-- Surprise me: on Your grove, press Surprise me to be shown something you have not tried, with a Try it button.
-- Try it everywhere: on All discoveries every unfound line has a Try it button that opens the right app or does the action.
+- App directory and shortcut list: "The apps" opens any app; "Shortcuts" shows the keys and can replay the welcome tour.
+- Try it everywhere: on "All discoveries" every unfound line has a "Try it" button that opens the right app or does the action.
 
 ## Habits
 - Add a habit: type a name in "New habit" and press Enter or "Add".
