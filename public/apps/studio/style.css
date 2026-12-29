@@ -112,3 +112,9 @@
 :root[data-theme='light'] .studio-key.black { background: var(--text); color: var(--surface); }
 :root[data-theme='light'] .studio-key.down, :root[data-theme='light'] .studio-key:active { background: var(--accent); color: var(--on-accent); }
 :root[data-theme='light'] .studio-key.black kbd { color: var(--surface); background: transparent; }
+/* Narrow: tighter spacing keeps Redo on the first row. */
+.studio-title { min-width: 0; }
+@container (max-width: 720px) {
+  .studio .toolbar:not(.studio-transport) { gap: 2px; padding-inline: 6px; }
+  .studio .toolbar:not(.studio-transport) .btn-small { padding-inline: 6px; }
+}
