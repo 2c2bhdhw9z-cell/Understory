@@ -78,7 +78,7 @@ export function talkDeck(t) {
   return json({
     kind: 'understory-deck', version: 1, theme: 'moss', transition: 'fade', numbers: true, slides: [
       slide('title', { title: 'Willow Brook Wood', subtitle: 'Bringing a neglected wood back · a talk at the village hall', notes: 'Thank June for the old photographs before starting.' }),
-      slide('image', { title: 'Where it is', image: '/Pictures/Wood-map.svg', fit: 'contain', caption: 'Three and a half acres between the lane and the brook' }),
+      slide('image', { title: 'Where it is', image: '/Pictures/Wood-map.png', fit: 'contain', caption: 'Three and a half acres between the lane and the brook' }),
       slide('bullets', { title: 'What we found', body: 'Bramble where the glade used to be\nHazel not cut for twenty years\nAsh dieback along the top bank\nOne oak about 300 years old', reveal: true, notes: 'Keep it hopeful: the oak and the brook are the good news.' }),
       slide('image', { title: 'The Grandmother oak', image: '/Pictures/Grandmother-oak.png', caption: '4.9 m around. Tawny owls in the hollow limb.' }),
       slide('number', { number: '240', title: 'native trees going in this winter', subtitle: 'Oak, hazel, hawthorn, blackthorn, rowan, alder, willow and birch' }),
@@ -100,7 +100,7 @@ export function grantPage(t, mapDataUrl, { draft = false } = {}) {
       '<h2>What we will do</h2>',
       '<ul class="checklist"><li data-checked="true">Survey the ash and mark hazards</li><li data-checked="true">Clear bramble from the glade</li><li data-checked="false">Plant 240 native trees with guards</li><li data-checked="false">Coppice the second hazel coupe</li><li data-checked="false">Repair the two leaky dams on the brook</li></ul>',
       '<h2>Costs</h2>',
-      '<table><tbody><tr><th>Item</th><th>Amount</th></tr><tr><td>Bare-root trees (240)</td><td>$276.75</td></tr><tr><td>Guards and stakes</td><td>$230.00</td></tr><tr><td>Tree surgeon, two days</td><td>$640.00</td></tr><tr><td>Tools and safety kit</td><td>$180.00</td></tr><tr><td><strong>Total requested</strong></td><td><strong>$1,326.75</strong></td></tr></tbody></table>',
+      '<table><tbody><tr><th>Item</th><th>Amount</th></tr><tr><td>Bare-root trees (240)</td><td>$276.00</td></tr><tr><td>Guards and stakes</td><td>$262.50</td></tr><tr><td>Tree surgeon, two days</td><td>$640.00</td></tr><tr><td>Tools and safety kit</td><td>$180.00</td></tr><tr><td><strong>Total requested</strong></td><td><strong>$1,358.50</strong></td></tr></tbody></table>',
       '<h2>Who benefits</h2>',
       '<p>The wood is crossed by a public footpath. Work parties meet every Saturday, and the primary school has asked to visit in spring. Tawny owls, treecreepers and at least one badger family already live here.</p>',
       '<blockquote><p>“The bluebells came right down to the water. You could smell them from the lane.” — June Calloway, whose father looked after the wood until 1978</p></blockquote>',
@@ -272,7 +272,7 @@ const readings = [
 const average = readings.reduce((sum, [, cm]) => sum + cm, 0) / readings.length;
 const highest = readings.reduce((best, row) => (row[1] > best[1] ? row : best));
 
-for (const [day, cm] of readings) console.log(day, '█'.repeat(Math.round(cm / 2)), cm + ' cm');
+for (const [day, cm] of readings) console.log(day, '#'.repeat(Math.round(cm / 2)), cm + ' cm');
 console.log('Average depth: ' + average.toFixed(1) + ' cm');
 console.log('Highest: ' + highest[1] + ' cm on ' + highest[0]);
 if (highest[1] > 35) console.log('Check the leaky dams after the next heavy rain.');
@@ -301,8 +301,8 @@ export const invoice = (t) => `CWM NURSERY — native bare-root trees
 Order for: Willow Brook Wood
 Delivery:  ${t.pretty(t.day(0))}
 
-240 whips, 40-60 cm, local provenance ........ $276.75
-Delivery (village rate) ....................... $12.00
+240 whips, 40-60 cm, local provenance ........ $276.00
+Delivery (village rate) ....................... $12.75
                                      Total    $288.75
 
 Paid with thanks. Heel them in if you cannot plant the same day.

@@ -7,12 +7,11 @@
 import fs from 'node:fs';
 import { id } from '../lib/util.js';
 import { readManifests } from '../lib/manifests.js';
-import * as art from '../demo/art.js';
 import * as audio from '../demo/audio.js';
 import * as C from '../demo/content.js';
 import * as F from '../demo/files.js';
 
-const picture = (name) => fs.readFileSync(new URL(`../demo/pictures/${name}`, import.meta.url));
+const picture = (name) => fs.readFileSync(new URL(`../demo/pictures/${name}.png`, import.meta.url));
 const MIN = 60_000;
 const DAY = 86_400_000;
 
@@ -84,12 +83,9 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
     }
 
     part('pictures', () => {
-      file('/Pictures/Wood-map.svg', art.woodMap(), 19, { changed: 3 });
-      file('/Pictures/Brook-at-dawn.png', picture('Brook-at-dawn.png'), 11);
-      file('/Pictures/Grandmother-oak.png', picture('Grandmother-oak.png'), 23);
-      file('/Pictures/Bluebell-bank.png', picture('Bluebell-bank.png'), 36);
-      file('/Pictures/Tawny-owl.svg', art.tawnyOwl(), 1);
-      file('/Pictures/Winter-treeline.svg', art.winterTreeline(), 4);
+      for (const [name, made] of [['Wood-map', 19], ['Brook-at-dawn', 11], ['Grandmother-oak', 23], ['Bluebell-bank', 30], ['Tawny-owl', 1], ['Winter-treeline', 4]]) {
+        file(`/Pictures/${name}.png`, picture(name), made);
+      }
     });
 
     part('music', () => {
@@ -104,7 +100,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
     });
 
     part('documents', () => {
-      const map = `data:image/svg+xml;base64,${Buffer.from(art.woodMap()).toString('base64')}`;
+      const map = `data:image/png;base64,${picture('Wood-map').toString('base64')}`;
       const months = t.months(6);
       file('/Documents/Planting-plan.sheet', F.plantingSheet(months), 21, { changed: 0, drafts: [F.plantingSheet(months, [30, 50, 30, 20, 15, 20, 10, 15])] });
       file('/Documents/Grant-application.page', F.grantPage(t, map), 15, { changed: 1, drafts: [F.grantPage(t, map, { draft: true })] });
@@ -115,7 +111,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       file('/Downloads/Cwm-Nursery-invoice.txt', F.invoice(t), 2);
       file('/Documents/Old-fence-quote.txt', 'Fencing quote, superseded by the one from Price Fencing.\n', 30);
       vfs.trash(uid, '/Documents/Old-fence-quote.txt');
-      for (const path of ['/Documents/Planting-plan.sheet', '/Pictures/Wood-map.svg', '/Documents/Grant-application.page', '/Projects/sapling-planner']) {
+      for (const path of ['/Documents/Planting-plan.sheet', '/Pictures/Wood-map.png', '/Documents/Grant-application.page', '/Projects/sapling-planner']) {
         const node = vfs.resolve(uid, path);
         if (node) node.starred = true;
       }
@@ -174,7 +170,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
 
     part('contacts', () => put('contacts', C.contacts(t).map((c, i) => ({ ...c, id: `demo-c-${c.id}`, made: t.ts(-(38 - i * 2), 19, i) }))));
 
-    part('habits', () => put('habits', C.habits(t).map((h) => ({ ...h, id: `demo-h-${h.id}`, made: t.ts(-69, 8, 0), edited: h.days[t.day(0)] ? t.ts(0, 8, 5) : t.ts(-1, 21, 0) }))));
+    part('habits', () => put('habits', C.habits(t).map((h) => ({ ...h, id: `demo-h-${h.id}`, made: t.ts(-33, 8, 0), edited: h.days[t.day(0)] ? t.ts(0, 8, 5) : t.ts(-1, 21, 0) }))));
 
     part('journal', () => put('journal', C.journal(t).map(({ ago, ...entry }) => ({ ...entry, made: t.ts(-ago, 20, 15) })).reverse()));
 
@@ -262,7 +258,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
         card(290, 320, 'Submit the woodland grant claim', 'Task', 'tasks', 'demo-t-claim', 'tasks'),
         card(560, 320, 'Ecology walk with Priya', 'Event', 'events', 'demo-e-priya', 'calendar'),
       ];
-      if (ids['/Pictures/Wood-map.svg']) elements.push(el('image', { x: 870, y: -10, w: 420, h: 280, path: '/Pictures/Wood-map.svg', fileId: ids['/Pictures/Wood-map.svg'], name: 'Wood-map.svg' }));
+      if (ids['/Pictures/Wood-map.png']) elements.push(el('image', { x: 870, y: -10, w: 420, h: 280, path: '/Pictures/Wood-map.png', fileId: ids['/Pictures/Wood-map.png'], name: 'Wood-map.png' }));
       put('boards', [{ id: 'demo-board', name: 'Winter plan', elements, text: elements.map((e) => e.text).filter(Boolean).join('\n'), made: t.ts(-14, 20, 0), edited: t.ts(-1, 19, 30) }]);
       system.setPrefs(uid, 'board', { last: 'demo-board' });
     });
@@ -289,6 +285,24 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       system.setPrefs(uid, 'writer', { recent: [{ id: ids['/Documents/Grant-application.page'], path: '/Documents/Grant-application.page', at: t.ts(-1, 16, 40) }] });
     });
 
+    part('sketch', () => {
+      // Sketch opens on the brook picture, with an empty layer on top to draw on.
+      put('sketch_pixels', [{ id: 'demo-paper.1.0', data: `data:image/png;base64,${picture('Brook-at-dawn').toString('base64')}` }]);
+      const layer = (key, name, n) => ({ key, rev: 1, n, name, visible: true, opacity: 1 });
+      put('sketch_draft', [{ id: 'meta', w: 960, h: 600, active: 'demo-ink', path: '/Pictures/Brook-at-dawn.png', dirty: false, text: null, layers: [layer('demo-paper', 'Background', 1), layer('demo-ink', 'Layer 1', 0)] }]);
+    });
+
+    part('terminal', () => {
+      // Arrow up brings these back, newest first.
+      put('terminal-history', ['ls /Pictures', 'cat /Documents/species.csv', 'sh /Projects/scripts/woodland.sh'].map((line, i) => ({ id: `demo-cmd${i + 1}`, line })), 2);
+    });
+
+    part('games', () => {
+      const solved = [[1, 3], [2, 3], [2, 2], [3, 3]];
+      system.setPrefs(uid, 'fireflies', { progress: Object.fromEntries(solved.map(([moves, stars], i) => [`c${i + 1}`, { moves, stars }])) });
+      system.setPrefs(uid, 'rootbound', { stats: { sapling: { played: 5, won: 3, lost: 2, drawn: 0, streak: 2, best: 2, margin: 7 } } });
+    });
+
     // ------------------------------------------------------------ Roots
 
     part('links', () => {
@@ -298,7 +312,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       const person = (k) => `doc:contacts:demo-c-${k}`;
       const at = (path) => (ids[path] ? `file:${ids[path]}` : null);
       const sheet = at('/Documents/Planting-plan.sheet');
-      const map = at('/Pictures/Wood-map.svg');
+      const map = at('/Pictures/Wood-map.png');
       const page = at('/Documents/Grant-application.page');
       const deck = at('/Documents/Village-hall-talk.deck');
       const pairs = [
@@ -310,7 +324,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
         [note('grant'), page], [note('grant'), task('claim')], [task('claim'), event('deadline')], [note('grant'), person('priya')], [person('priya'), event('priya')], [task('map'), person('priya')], [task('map'), map],
         [event('talk'), deck], [deck, map], [deck, person('june')],
         [note('volunteers'), person('sam')], [note('volunteers'), event('party')], [note('volunteers'), task('signin')], [note('guards'), task('guards')],
-        [note('wildlife'), at('/Pictures/Tawny-owl.svg')], [person('nina'), event('nina')], [note('wildlife'), person('nina')], [task('owlbox'), note('wildlife')],
+        [note('wildlife'), at('/Pictures/Tawny-owl.png')], [person('nina'), event('nina')], [note('wildlife'), person('nina')], [task('owlbox'), note('wildlife')],
         [note('orchard'), task('prune')], [note('spring'), at('/Pictures/Bluebell-bank.png')], [note('spring'), person('rosa')], [note('dams'), event('gauge')], [task('maya'), person('maya')],
         [note('guards'), person('jonah')], [note('coppice'), event('coppice')], [at('/Documents/Caring-for-young-trees.md'), note('volunteers')],
       ];
@@ -333,7 +347,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
           store.writeBin(`u/${uid}/mail-att/${attId}`, data);
           attachments.push({ id: attId, name: node.name, size: data.length, mime: node.mime });
         }
-        const at = t.ts(-ago, 8, 45);
+        const at = ago ? t.ts(-ago, 8, 45) : t.now + 2000; // today's letter sits above the standard welcome
         box[mailId] = { id: mailId, folder: 'inbox', home: 'inbox', from: TEAM, to: [me], attachments, createdAt: at, updatedAt: at, ...letter };
       }
       const at = t.ts(-1, 21, 10);
@@ -353,6 +367,7 @@ export default function ({ store, vfs, db, system, hooks, publicDir }) {
       const kept = store.read(`shared/chat/messages/${rid}.json`, []).filter((m) => !m.seeded);
       const mine = C.chatLines.map(([ago, hour, minute, text, emoji], i) => ({ id: `demo-msg${i + 1}`, from: uid, text, createdAt: t.ts(-ago, hour, minute), reactions: { [emoji]: [uid] }, seeded: true }));
       store.write(`shared/chat/messages/${rid}.json`, [...mine, ...kept].sort((a, b) => a.createdAt - b.createdAt));
+      system.setPrefs(uid, 'chat', { room: rid });
     });
 
     part('notification', () => {

@@ -1,0 +1,18 @@
+## Demo world
+- One-click demo: on the sign-in screen press "Explore with the demo account" and you get an account already full of a woodland being restored, with plants on the desktop for its notes, tasks and files.
+- Start here: open the bell and click "Willow Brook Wood is ready to explore" to open the home note.
+- Linked notes: in that note click the green link "The Grandmother oak" to jump to the next note.
+- Connections: open Mycelium, type Grandmother in "Find in the web", press Enter, then click Open.
+- A week dated from today: Tasks shows overdue and today's jobs, and Calendar shows this week's events and a birthday today.
+- Money: open Ledger to see this month's spending against the wood's budgets.
+- Spreadsheet: open Sheets, click Planting-plan.sheet and switch between the tabs This winter, Survival and Brook for formulas and charts.
+- Grant application: open Writer and click Grant-application for a page with a map, checklist and table.
+- Talk: open Slides, click Village-hall-talk, press Present and use the arrow keys.
+- Plant trees in code: open Code, click the index.html tab, press Preview, pick Hazel and click in the glade.
+- Run a script: open Terminal, press the up arrow, then Enter.
+- Sound: in Music press "Play all"; in Studio press Play to hear the song "Willow Brook".
+- Paint: Sketch opens on the brook painting with an empty layer on top; drag to draw.
+- Study: open Cards and press Study on "Winter tree ID".
+- Reading: open Reader and click Caring-for-young-trees to find two highlights already made.
+- Mail and chat: in Mail open "The map of the wood" and press "Save to Files"; Chat opens on #willow-brook with the week's messages.
+- History: open Rings to see five weeks of activity as tree rings.

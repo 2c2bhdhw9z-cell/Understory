@@ -13,7 +13,7 @@ export function notes(t) {
   return [
     ['home', 40, 1, 'Willow Brook Wood', lines(
       'Three and a half acres of old wood between the lane and the brook. Left alone for twenty years: bramble in the glade, hazel gone leggy, ash dieback along the top bank. **This is where the plan lives.**',
-      '', '![Map of the wood](/Pictures/Wood-map.svg)', '',
+      '', '![Map of the wood](/Pictures/Wood-map.png)', '',
       '## Around the wood',
       '- [[The Grandmother oak]] and the old oak wood',
       '- [[Coppicing the hazel]] in coupes A and B',
@@ -41,7 +41,7 @@ export function notes(t) {
       '- [x] Soak the roots for an hour',
       '- [ ] Stakes, canes and [[Tree guards]]',
       '- [ ] Flask, biscuits, first aid kit',
-      '', 'Costs and survival are in **Planting-plan.sheet** (Documents).',
+      '', 'Costs and survival are in **Planting-plan.sheet** (Documents). Part of the [[Willow Brook Wood]] plan.',
       '', '#planting #plan',
     ), { pinned: true }],
     ['order', 9, 2, 'Cwm Nursery order', lines(
@@ -68,6 +68,7 @@ export function notes(t) {
       '', '#trees #wildlife',
     )],
     ['wildlife', 30, 0, 'Wildlife log', lines(
+      'Everything seen and heard in the wood, newest first.', '',
       '| Date | Seen | Where |', '|---|---|---|',
       `| ${d(0)} | Flock of redwings on the last haws | Lane hedge |`,
       `| ${d(-1)} | Tawny owl calling, two of them | Grandmother oak |`,
@@ -76,7 +77,7 @@ export function notes(t) {
       `| ${d(-9)} | Fresh badger digging | Hazel coupe B |`,
       `| ${d(-14)} | Dipper bobbing on a stone | Brook, below the dams |`,
       `| ${d(-21)} | Woodcock put up from the bramble | Glade |`,
-      '', 'Nina is checking for bat roosts before anything with a cavity is touched.',
+      '', 'Nina is checking for bat roosts before anything with a cavity is touched. Back to [[Willow Brook Wood]].',
       '', '#wildlife',
     )],
     ['coppice', 28, 6, 'Coppicing the hazel', lines(
@@ -101,7 +102,7 @@ export function notes(t) {
     ['volunteers', 22, 2, 'Volunteer day checklist', lines(
       '**Kit**', '- [x] Gloves in three sizes', '- [x] Spades for planting', '- [ ] Billhooks, sharpened and covered', '- [ ] Urn, mugs, biscuits',
       '', '**Safety talk, five minutes**', '1. Nobody works under a dead ash', '2. Blades covered when walking', '3. Thorns: gloves on, always', '4. Meet at the gate if anyone is missing',
-      '', 'Sam keeps the sign-up list. Read [[Tree guards]] before handing them out.', '', '#volunteers',
+      '', 'Sam keeps the sign-up list. Read [[Tree guards]] before handing them out. The big picture: [[Willow Brook Wood]].', '', '#volunteers',
     )],
     ['dams', 26, 11, 'Leaky dams on the brook', lines(
       'Two logs across the channel, a hand’s width off the bed, so low water passes underneath and floods back up and slow down.',
@@ -142,7 +143,7 @@ export function tasks(t) {
     open('heel', 'Heel in the bare-root trees', 'Planting', 0, { priority: 3, tags: ['planting'], notes: 'Roots must not dry out. Trench by the gate, out of the wind.', subtasks: sub(['Dig a V-shaped trench', true], ['Lay the bundles in at 45°'], ['Cover the roots and firm with a boot']) }),
     open('guards', 'Check tree guards after the wind', 'Planting', 0, { priority: 2, repeat: 'weekly', notes: 'Straighten, re-stake, loosen tight ties.' }),
     open('maya', 'Ring Maya about borrowing the trailer', 'Volunteers', 0, { priority: 1, time: '17:00' }),
-    open('map', 'Send Priya the planting map', 'Admin', -2, { priority: 2, tags: ['funding'], notes: 'The map is in Pictures: Wood-map.svg' }),
+    open('map', 'Send Priya the planting map', 'Admin', -2, { priority: 2, tags: ['funding'], notes: 'The map is in Pictures: Wood-map.png' }),
     open('sharpen', 'Sharpen billhooks and the bow saw', 'Tools', 1, { tags: ['volunteers'] }),
     open('signin', 'Print the volunteer sign-in sheet', 'Volunteers', 2),
     open('owlbox', 'Put up two tawny owl boxes', 'Wildlife', 3, { priority: 2, subtasks: sub(['Cut the boards', true], ['Screw the boxes together', true], ['Borrow the long ladder'], ['Fix at 4 m, facing north-east']) }),
@@ -214,7 +215,8 @@ export function contacts(t) {
 // ---------------------------------------------------------------- habits
 
 export function habits(t) {
-  const ticks = (want) => Object.fromEntries(Array.from({ length: 70 }, (_, k) => k).filter(want).map((k) => [t.day(-k), true]));
+  // Since the day the gate keys arrived, five weeks ago.
+  const ticks = (want) => Object.fromEntries(Array.from({ length: 34 }, (_, k) => k).filter(want).map((k) => [t.day(-k), true]));
   const weekday = (k) => (t.weekdayToday - (k % 7) + 7) % 7;
   const journalDays = new Set(journal(t).map((e) => e.date));
   return [
@@ -329,6 +331,7 @@ export const letters = (t) => [
       '- **Mycelium**: see how notes, people, tasks and files are joined',
       '- **Tasks** and **Calendar**: a week of winter work, dated from today',
       '- **Code**: preview `/Projects/sapling-planner/index.html` and plant some trees',
+      '- **Terminal**: press the up arrow for `sh /Projects/scripts/woodland.sh`, then Enter',
       '- **Sheets**: the planting budget with its formulas and charts',
       '- **Slides**: present the village hall talk',
       '- **Music** and **Studio**: recordings made for the wood, and a song to remix',
@@ -337,7 +340,7 @@ export const letters = (t) => [
     ),
   },
   {
-    id: 'demo-map', read: true, starred: true, ago: 3, subject: 'The map of the wood', attach: '/Pictures/Wood-map.svg',
+    id: 'demo-map', read: true, starred: true, ago: 3, subject: 'The map of the wood', attach: '/Pictures/Wood-map.png',
     body: lines('Attached is the map for your planting plan. **Save to Files** puts a copy in Downloads.', '', 'Happy planting,', 'the Understory team'),
   },
 ];
@@ -352,5 +355,5 @@ export const chatLines = [ // [days ago, hour, minute, text, reaction]
   [4, 16, 40, 'Bramble is out of the glade. We found a stone trough under it!', '🎉'],
   [2, 9, 12, 'Guards and stakes have arrived. Planting can start as soon as the trees do.', '🌱'],
   [1, 18, 2, 'Two tawny owls by the Grandmother oak just now. Come and listen one evening.', '🦉'],
-  [0, 8, 15, 'Frosty start. Trees due at nine; gate will be open all day.', '❄️'],
+  [1, 20, 45, 'Trees arrive tomorrow at nine. The gate will be open all day.', '❄️'],
 ];
