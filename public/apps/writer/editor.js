@@ -1,6 +1,7 @@
 // The editing engine: a contenteditable page with its own undo history, block, list, table and image commands.
 // Preact never renders inside the page, so typing is never disturbed by a re-render.
 import { BLOCKS, emptyP, sanitize, tidy } from './doc.js';
+import { isTouch } from '/core/device.js';
 
 const br = () => document.createElement('br');
 const isList = (n) => n?.tagName === 'UL' || n?.tagName === 'OL';
@@ -692,7 +693,8 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
     const li = e.target.closest?.('ul.checklist > li');
     if (!li || e.button !== 0) return;
     const box = li.getBoundingClientRect();
-    if (e.clientX - box.left > 24 || e.clientY - box.top > 28) return;
+    const reach = isTouch() ? 34 : 24; // a finger needs more room around the box
+    if (e.clientX - box.left > reach || e.clientY - box.top > reach + 4) return;
     e.preventDefault();
     record();
     li.dataset.checked = li.dataset.checked === 'true' ? 'false' : 'true';

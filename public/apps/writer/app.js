@@ -6,6 +6,7 @@ import { TEMPLATES } from './templates.js';
 import { FormatBar, AlignButton, FONTS } from './toolbar.js';
 import { FindBar } from './find.js';
 import { StartScreen, Outline, History, LinkForm, TableForm, stem } from './panels.js';
+import { isPhone } from '/core/device.js';
 
 const IMAGE_TYPES = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 const IMPORTS = ['.md', '.markdown', '.txt', '.html', '.htm'];
@@ -50,6 +51,7 @@ function Writer({ ctx }) {
   const [gone, setGone] = useState(false);
   const [versionTick, setVersionTick] = useState(0);
   const [title, setTitle] = useState('');
+  const phone = isPhone(); // a short top bar: the rest of its buttons move into the More menu
 
   const pageHost = useRef();
   const previewHost = useRef();
@@ -95,6 +97,7 @@ function Writer({ ctx }) {
     setMetaState(next);
     const el = edRef.current.el;
     el.style.setProperty('--doc-font', fontStack(next.font));
+    el.style.setProperty('--doc-size', next.size + 'pt');
     el.style.fontSize = next.size + 'pt';
   }
 
@@ -383,7 +386,9 @@ function Writer({ ctx }) {
 
   const go = (node) => {
     setPreview(null);
-    edRef.current.caretEnd(node);
+    // On a phone the outline covers the page: close it and show the heading, without raising the keyboard.
+    if (isPhone()) setOutline(false);
+    else edRef.current.caretEnd(node);
     canvas.current.scrollTop += node.getBoundingClientRect().top - canvas.current.getBoundingClientRect().top - 24;
   };
 
@@ -490,7 +495,15 @@ function Writer({ ctx }) {
     ctx.shortcut('ctrl+y', history(() => { edRef.current.redo(); }));
   }, []);
 
+  const toggleHistory = () => { setPreview(null); setHistory((on) => !on); };
   const moreMenu = (e) => ctx.contextMenu(e, [
+    ...(isPhone() ? [
+      { label: 'Open…', icon: 'folder-open', onClick: browse },
+      { label: 'Outline', checked: outlineOn, onClick: () => setOutline((on) => !on) },
+      { label: 'Version history', checked: historyOn, onClick: toggleHistory },
+      { label: 'Focus mode', icon: 'maximize-2', onClick: () => setFocus(true) },
+      'separator',
+    ] : []),
     { label: 'New blank document', icon: 'file-plus', hint: 'Ctrl+Alt+N', onClick: () => create(TEMPLATES[0]) },
     { label: 'Save as…', icon: 'copy', onClick: saveAs },
     'separator',
@@ -545,13 +558,13 @@ function Writer({ ctx }) {
         onKeyDown=${(e) => { if (e.key === 'Enter') { e.preventDefault(); e.target.blur(); edRef.current.focus(); } else if (e.key === 'Escape') { e.stopPropagation(); edRef.current.focus(); } }} />
       <span class="muted small writer-state" role="status">${gone ? 'Not saved' : saver.status === 'saved' ? 'Saved' : saver.status === 'error' ? 'Not saved' : 'Saving…'}</span>
       <div class="spacer"></div>
-      <${IconButton} icon="file-plus" title="New document" onClick=${(e) => ctx.contextMenu(e, TEMPLATES.map((t) => ({ label: t.name, icon: t.icon, onClick: () => create(t) })))} />
-      <${IconButton} icon="folder-open" title="Open (Ctrl+O)" onClick=${browse} />
+      ${!phone && html`<${IconButton} icon="file-plus" title="New document" onClick=${(e) => ctx.contextMenu(e, TEMPLATES.map((t) => ({ label: t.name, icon: t.icon, onClick: () => create(t) })))} />
+      <${IconButton} icon="folder-open" title="Open (Ctrl+O)" onClick=${browse} />`}
       <${IconButton} icon="search" title="Find and replace (Ctrl+F)" active=${!!find} onClick=${() => { setPreview(null); setFind((n) => (n ? 0 : 1)); }} />
-      <${IconButton} icon="panel-left" title="Outline" active=${outlineOn} onClick=${() => setOutline((on) => !on)} />
-      <${IconButton} icon="history" title="Version history" active=${historyOn} onClick=${() => { setPreview(null); setHistory((on) => !on); }} />
+      ${!phone && html`<${IconButton} icon="panel-left" title="Outline" active=${outlineOn} onClick=${() => setOutline((on) => !on)} />
+      <${IconButton} icon="history" title="Version history" active=${historyOn} onClick=${toggleHistory} />
       <${IconButton} icon="maximize-2" title="Focus mode (Ctrl+Shift+F)" onClick=${() => setFocus(true)} />
-      <${IconButton} icon="printer" title="Print (Ctrl+P)" onClick=${print} />
+      <${IconButton} icon="printer" title="Print (Ctrl+P)" onClick=${print} />`}
       <${IconButton} icon="more-horizontal" title="More: export, import, save as" onClick=${moreMenu} />
     </div>`}
     ${doc && ed && !preview && html`<${FormatBar} ctx=${ctx} ed=${ed} ui=${ui} meta=${meta} onLink=${linkDialog} onImage=${imageMenu} onTable=${tableDialog} />`}
@@ -568,7 +581,7 @@ function Writer({ ctx }) {
         <div class="writer-page writer-preview" aria-label="Version preview" ref=${previewHost} style=${preview ? `--doc-font:${fontStack(preview.meta.font)};font-size:${preview.meta.size}pt` : 'display:none'}
           onClick=${(e) => { const a = e.target.closest('a'); if (a) { e.preventDefault(); if (a.getAttribute('href')) window.open(a.href, '_blank', 'noopener'); } }}></div>
       </div>
-      ${doc && historyOn && html`<${History} ctx=${ctx} path=${doc.path} refresh=${versionTick} current=${preview?.v} onPreview=${showVersion} onKeep=${keepVersion} onClose=${() => { setPreview(null); setHistory(false); }} />`}
+      ${doc && historyOn && html`<${History} ctx=${ctx} path=${doc.path} refresh=${versionTick} current=${preview?.v} onPreview=${(v) => { showVersion(v); if (v && isPhone()) setHistory(false); }} onKeep=${keepVersion} onClose=${() => { setPreview(null); setHistory(false); }} />`}
     </div>
     ${contextBar}
     ${doc && html`<div class="statusbar writer-status">
@@ -581,7 +594,7 @@ function Writer({ ctx }) {
         <progress class="writer-goal" max=${goal} value=${Math.min(counts.words, goal)} aria-label="Word goal progress"></progress>`}
       <button type="button" class="btn btn-ghost btn-small" onClick=${setGoal}>${goal ? 'Change goal' : 'Set word goal'}</button>
     </div>`}
-    ${focusMode && html`<button type="button" class="btn btn-small writer-exit" onClick=${() => setFocus(false)}>Exit focus (Esc)</button>`}
+    ${focusMode && html`<button type="button" class="btn btn-small writer-exit" onClick=${() => setFocus(false)}>${phone ? 'Exit focus' : 'Exit focus (Esc)'}</button>`}
   </div>`;
 }
 

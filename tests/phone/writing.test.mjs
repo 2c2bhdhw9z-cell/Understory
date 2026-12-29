@@ -51,5 +51,36 @@ await withOS(async (os) => {
     await expectText(win.getByLabel('Note text'), 'acorns');
     await close(win);
   }
+  // Writer: a one-row format bar, bold and a checklist by tap, the rest under More, then trash and undo.
+  {
+    const win = await os.open('writer');
+    await win.getByRole('button', { name: 'Blank' }).tap();
+    const text = win.locator('.writer-canvas .writer-page[contenteditable=true]');
+    await win.locator('.writer-bar').waitFor();
+    await until(() => text.evaluate((e) => e === document.activeElement), 'caret in the page');
+    await win.getByRole('button', { name: /^Bold/ }).tap();
+    await page.keyboard.type('Gloves');
+    await page.keyboard.press('Enter');
+    await win.getByRole('button', { name: /^Checklist/ }).tap();
+    await page.keyboard.type('Spade');
+    assert.ok((await win.locator('.writer-format').boundingBox()).height < 52, 'format bar is one row');
+    assert.ok((await win.locator('.writer-bar').boundingBox()).height < 52, 'top bar is one row');
+    await expectText(text.locator('b, strong'), 'Gloves');
+    const item = text.locator('ul.checklist > li');
+    const box = await item.boundingBox();
+    await page.touchscreen.tap(box.x + 10, box.y + box.height / 2);
+    await until(async () => (await item.getAttribute('data-checked')) === 'true', 'tap ticks the box');
+    await win.getByRole('button', { name: /^More/ }).tap();
+    await page.getByRole('menuitem', { name: 'Version history' }).or(page.locator('.menu button', { hasText: 'Version history' })).first().tap();
+    await win.getByRole('button', { name: 'Close history' }).tap();
+    await win.getByRole('button', { name: 'All documents' }).tap();
+    const row = win.locator('.list-item', { hasText: 'Untitled' });
+    await touch.hold(row);
+    await page.getByRole('menuitem', { name: 'Move to Trash' }).tap();
+    await row.waitFor({ state: 'detached' });
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).tap();
+    await row.waitFor();
+    await close(win);
+  }
 }, PHONE);
 console.log('phone writing ok');
