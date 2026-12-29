@@ -518,6 +518,9 @@ export function parseDelimited(text, sep = ',') {
 
 export const toDelimited = (rows, sep = ',') => rows.map((row) => row.map((v) => (new RegExp(`["\n\r${sep}]`).test(v) || /^\s|\s$/.test(v) ? `"${v.replace(/"/g, '""')}"` : v)).join(sep)).join('\r\n') + (rows.length ? '\r\n' : '');
 
+/** Would reading these rows lose some of them? */
+export const tooBig = (rows) => rows.length > MAX_ROWS || rows.some((row) => row.length > MAX_COLS);
+
 /** Writes rows of text into a sheet starting at (r, c). */
 export function writeRows(book, sheetId, rows, r = 0, c = 0) {
   const edits = [];

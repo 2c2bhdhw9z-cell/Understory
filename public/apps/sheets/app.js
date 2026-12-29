@@ -52,8 +52,8 @@ function ToolbarRow({ ctx, ctl, saver, actions }) {
     <div class="sep"></div>
     <${IconButton} icon="sort-asc" title="Sort A to Z by this column" onClick=${() => ctl.sort(false)} />
     <${IconButton} icon="arrow-up-down" title="Sort Z to A by this column" onClick=${() => ctl.sort(true)} />
-    <${Button} small variant="ghost" icon="plus" title="Insert or delete rows and columns" onClick=${(e) => menuAt(e, actions.linesMenu())}>Rows & columns<//>
-    <${Button} small variant="ghost" icon="bar-chart-3" title="Chart the selected cells" onClick=${(e) => menuAt(e, CHART_TYPES.map(([type, label, icon]) => ({ label, icon, onClick: () => ctl.addChart(type, actions.placeChart) })))}>Chart<//>
+    <${Button} small variant="ghost" icon="plus" title="Insert or delete rows and columns" aria-label="Rows & columns" onClick=${(e) => menuAt(e, actions.linesMenu())}><span class="sheets-label">Rows & columns</span><//>
+    <${Button} small variant="ghost" icon="bar-chart-3" title="Chart the selected cells" onClick=${(e) => menuAt(e, CHART_TYPES.map(([type, label, icon]) => ({ label, icon, onClick: () => ctl.addChart(type, actions.placeChart) })))} aria-label="Chart"><span class="sheets-label">Chart</span><//>
     <${IconButton} icon="search" title="Find and replace (Ctrl+F)" active=${!!S.find} onClick=${() => (S.find ? ctl.closeFind() : ctl.openFind())} />
     <div class="spacer"></div>
     <span class="muted small sheets-saved" role="status">${S.file?.trashed ? 'Not saved' : saver.status === 'saved' ? 'Saved' : saver.status === 'error' ? 'Not saved' : 'Saving…'}</span>
@@ -119,7 +119,11 @@ function Suggest({ ctl }) {
     ctl.dom.wantCaret = { el: e.input, at: head.length };
     ctl.redraw();
   };
-  return html`<div class="sheets-suggest" role="listbox" aria-label="Functions" onMouseDown=${(ev) => ev.preventDefault()}>
+  // Just under whatever is being typed in, kept inside the grid.
+  const field = e.input?.getBoundingClientRect();
+  const main = ctl.dom.scroll?.parentElement.getBoundingClientRect();
+  const spot = field && main ? { left: Math.max(6, Math.min(field.left - main.left, main.width - 270)) + 'px', top: Math.max(4, Math.min(field.bottom - main.top + 4, main.height - 70)) + 'px' } : {};
+  return html`<div class="sheets-suggest" role="listbox" aria-label="Functions" style=${spot} onMouseDown=${(ev) => ev.preventDefault()}>
     ${list.map((name) => html`<button type="button" role="option" class="btn btn-small" onClick=${() => use(name)}>${name}</button>`)}</div>`;
 }
 

@@ -27,3 +27,5 @@
 - Paste from other programs: copy a table anywhere, click a cell and press Ctrl+V to get one cell per value.
 - Save as and Open: File, "Save as…" makes a copy under a new name; File, "Open…" picks any .sheet or .csv.
 - Keeps your work: reload the page or close the window while typing, then open the file again and the text is there.
+- Fill series: type 1 and 2, select both and drag the corner square down to get 3, 4, 5; Jan, weekdays and dates continue too; double-click the square to fill beside a filled column.
+- Dates and percentages: type 2026-12-30 or 25% and calculate with them; =TODAY() shows today's date.

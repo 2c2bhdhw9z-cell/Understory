@@ -343,7 +343,7 @@ export function Grid({ ctx, ctl }) {
           style=${{ left: x[at.c] + 'px', top: at.r * ROW_H + 'px', width: editorWidth + 'px', height: (lineCount > 1 ? lineCount * 18 + 8 : ROW_H) + 'px', fontWeight: style.b ? 700 : 400, fontStyle: style.i ? 'italic' : 'normal' }}
           onInput=${(e) => ctl.type(e.target.value, e.target)}
           onKeyDown=${ctl.keydown}
-          onPointerUp=${(e) => { if (edit) { edit.input = e.target; edit.point = null; } }}
+          onPointerUp=${(e) => { if (edit) { edit.input = e.target; edit.point = null; edit.mode = 'edit'; } }}
           onCopy=${(e) => { if (!S.edit) ctl.copy(false, e); }}
           onCut=${(e) => { if (!S.edit) ctl.copy(true, e); }}
           onPaste=${(e) => { if (!S.edit) { e.preventDefault(); ctl.paste(e.clipboardData.getData('text/plain')); } }}></textarea>

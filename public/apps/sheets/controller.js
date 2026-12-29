@@ -103,7 +103,10 @@ export function createController(ctx, redraw) {
       if (csv) {
         const name = info.name.replace(/\.csv$/i, '').replace(/[!:\[\]*?/\\]/g, ' ').slice(0, 40) || 'Sheet1';
         const blank = M.newBook([M.newSheet(name)]);
-        book = M.writeRows(blank, blank.sheets[0].id, M.parseDelimited(text, M.detectSeparator(text)));
+        const rows = M.parseDelimited(text, M.detectSeparator(text));
+        // Opening only part of a file and then saving would destroy the rest.
+        if (M.tooBig(rows)) throw new Error(`it has more than ${MAX_ROWS.toLocaleString('en-US')} rows or ${MAX_COLS} columns.`);
+        book = M.writeRows(blank, blank.sheets[0].id, rows);
       } else book = M.deserialize(text);
       show(book, { id: info.id, path: info.path, name: info.name, csv, sep: csv ? M.detectSeparator(text) : ',', trashed: false, written: [text] });
     } catch (e) {
@@ -148,12 +151,11 @@ export function createController(ctx, redraw) {
   async function saveAs() {
     commit();
     const stem = S.file.name.replace(/\.(sheet|csv)$/i, '');
-    const path = await ctx.saveFile({ defaultName: stem + '.sheet', extensions: ['.sheet', '.csv'], folder: ctx.paths.dirname(S.file.path) });
+    const path = await ctx.saveFile({ defaultName: stem + '.sheet', extensions: ['.sheet'], folder: ctx.paths.dirname(S.file.path) });
     if (!path) return focusGrid();
     try {
       await saver.flush();
-      const csv = ctx.paths.extname(path) === '.csv';
-      const draft = { path, csv, sep: ',', written: [] };
+      const draft = { path, csv: false, written: [] };
       const text = fileText(draft, S.book);
       const info = await ctx.fs.write(path, text);
       S.file = { ...draft, id: info.id, name: info.name, trashed: false, written: [text] };
@@ -696,7 +698,9 @@ export function createController(ctx, redraw) {
       for (let i = 2; S.book.sheets.some((s) => s.name.toLowerCase() === base.toLowerCase()); i++) base = `${base.replace(/ \d+$/, '')} ${i}`;
       const added = M.newSheet(base);
       const book = { ...S.book, sheets: [...S.book.sheets, added], active: added.id };
-      apply(M.writeRows(book, added.id, M.parseDelimited(text, M.detectSeparator(text))));
+      const rows = M.parseDelimited(text, M.detectSeparator(text));
+      if (M.tooBig(rows)) ctx.toast(`Only the first ${MAX_ROWS.toLocaleString('en-US')} rows were imported.`);
+      apply(M.writeRows(book, added.id, rows));
       S.sel = { r: 0, c: 0, r2: 0, c2: 0 };
       redraw();
       focusGrid();

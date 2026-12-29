@@ -333,3 +333,66 @@ await withOS(async (os) => {
   await os.shot('sheets-start-light');
   console.log('PASS editing');
 });
+
+await withOS(async (os) => {
+  await os.register('ada');
+  const rows = ['id,name,amount,double'];
+  for (let i = 1; i <= 6000; i++) rows.push(`${i},item ${i},${i % 97},=C${i + 1}*2`);
+  await os.page.evaluate((body) => fetch('/api/fs/write?path=%2FDocuments%2Fbig.csv', { method: 'PUT', headers: { 'X-Understory': '1' }, body }), rows.join('\n'));
+  let t = Date.now();
+  let win = await os.open('sheets', { path: '/Documents/big.csv' });
+  await win.locator('.sheets-cells').waitFor();
+  await shows(win, 'D2', '2');
+  console.log('open 6000 rows ms', Date.now() - t);
+  t = Date.now();
+  await click(os, win, 'C3'); await type(os, '50'); await press(os, 'Enter'); await shows(win, 'D3', '100');
+  console.log('edit ms', Date.now() - t);
+  await press(os, 'Control+ArrowDown');
+  assert.equal(await win.getByRole('textbox', { name: 'Name box' }).inputValue(), 'C6001');
+  await win.getByRole('button', { name: 'File', exact: true }).click(); await menu(os, 'Close workbook');
+  await win.getByRole('button', { name: /^Blank workbook/ }).click();
+  await win.locator('.sheets-cells').waitFor();
+  await sleep(250);
+  // Fill: a number series, a formula, months and dates.
+  await click(os, win, 'A1'); await type(os, '1'); await press(os, 'Enter'); await type(os, '2'); await press(os, 'Enter');
+  await click(os, win, 'B1'); await type(os, '=a1*10'); await press(os, 'Enter'); await type(os, '=A2*10'); await press(os, 'Enter');
+  await click(os, win, 'C1'); await type(os, 'Jan'); await press(os, 'Enter');
+  await click(os, win, 'D1'); await type(os, '2026-12-30'); await press(os, 'Enter');
+  const pull = async (from, to, end) => {
+    await drag(os, win, from, to);
+    const h = await win.locator('.sheets-handle').boundingBox();
+    const p = await at(win, end);
+    await os.page.mouse.move(h.x + 4, h.y + 4); await os.page.mouse.down(); await os.page.mouse.move(p.x, p.y, { steps: 6 }); await os.page.mouse.up();
+  };
+  await pull('A1', 'A2', 'A6'); await shows(win, 'A6', '6');
+  await pull('C1', 'C1', 'C4'); await shows(win, 'C4', 'Apr');
+  await pull('D1', 'D1', 'D3'); await shows(win, 'D3', '2027-01-01');
+  // Double-click the handle: fill down beside column A.
+  await drag(os, win, 'B1', 'B2');
+  await win.locator('.sheets-handle').dblclick();
+  await shows(win, 'B6', '60');
+  await click(os, win, 'B6'); assert.equal(await bar(win).inputValue(), '=A6*10');
+  // Dates, percent and money typed as people type them.
+  await click(os, win, 'E1'); await type(os, '=TODAY()'); await press(os, 'Enter'); await shows(win, 'E1', '2026-12-29');
+  await type(os, '=D1-E1'); await press(os, 'Enter'); await shows(win, 'E2', '1');
+  await type(os, '25%'); await press(os, 'Enter'); await type(os, '=E3*$1,000'.replace('$1,000', '200')); await press(os, 'Enter'); await shows(win, 'E4', '50');
+  await type(os, '=A1>1'); await press(os, 'Enter'); await shows(win, 'E5', 'FALSE');
+  await type(os, '=if(and(a2=2,not(a1>5)),concat(upper(c1),"-",len(c2)),"no")'); await press(os, 'Enter'); await shows(win, 'E6', 'JAN-3');
+  await type(os, '=VLOOKUP(3,A1:B6,2,FALSE)+SUMIF(A1:A6,">4")+COUNTIF(C1:C4,"*a*")+MEDIAN(A1:A6)+ROUND(SQRT(ABS(-2)),2)'); await press(os, 'Enter'); await shows(win, 'E7', '48.91');
+  // Function suggestions.
+  await click(os, win, 'F1'); await type(os, '=av');
+  await win.getByRole('option', { name: 'AVERAGE', exact: true }).click();
+  await type(os, 'A1:A6'); await press(os, 'Enter'); await shows(win, 'F1', '3.5');
+  // Clicking inside an entry lets the arrows move within it.
+  await click(os, win, 'F2'); await type(os, 'abcd');
+  await win.getByLabel('Cell editor').click(); await press(os, 'End'); await press(os, 'ArrowLeft'); await type(os, 'X'); await press(os, 'Enter');
+  await shows(win, 'F2', 'abcXd');
+  // Colour from the menu, then keep typing in the grid.
+  await click(os, win, 'F3'); await win.getByRole('button', { name: 'Fill colour' }).click(); await menu(os, 'Blue'); await type(os, 'after'); await press(os, 'Enter'); await shows(win, 'F3', 'after');
+  await win.evaluate((el) => { el.style.width = '520px'; el.style.height = '520px'; });
+  await sleep(300);
+  await click(os, win, 'B7'); await type(os, '=su');
+  await os.shot('sheets-narrow');
+  await press(os, 'Escape');
+  console.log('PASS fill and functions');
+});

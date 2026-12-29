@@ -1,5 +1,5 @@
 // Sheets formula engine: tokenizer, parser, evaluator and reference rewriting. No eval, no Function.
-export const MAX_ROWS = 10000;
+export const MAX_ROWS = 50000;
 export const MAX_COLS = 702; // A..ZZ
 
 export function colName(c) {
