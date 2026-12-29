@@ -196,6 +196,7 @@ function Studio({ ctx }) {
     if (engine.playing) { engine.stop(); setRecording(false); } else play();
   };
   useEffect(() => { engine.follow({ songMode, pattern: patternId }); }, [songMode, patternId]);
+  const playSong = () => { live.current.songMode = true; setSongMode(true); play(); };
 
   const record = () => {
     const on = !live.current.recording;
@@ -554,7 +555,7 @@ function Studio({ ctx }) {
         onSynth=${(key, v) => change((s) => { s.synth[key] = v; }, 'synth-' + key)}
         onFx=${(key, v) => change((s) => { s.fx[key] = v; }, 'fx-' + key)}
         onTest=${() => engine.ping(60 + song.root, 0.6)} />`}
-      ${tab === 'song' && html`<${SongPanel} song=${song} songMode=${songMode} playSlot=${pos?.slot ?? -1} editing=${patternId} onMode=${setSongMode}
+      ${tab === 'song' && html`<${SongPanel} song=${song} songMode=${songMode} playing=${playing} playSlot=${pos?.slot ?? -1} editing=${patternId} onPlaySong=${playSong}
         onArrange=${(a) => change((s) => { s.arrangement = a; })} onEdit=${(id) => setPatternId(id)} />`}
       ${tab === 'forest' && html`<${ForestPanel} song=${song}
         onAmbience=${(key, v) => change((s) => { s.ambience[key] = v; }, 'amb-' + key)} />`}

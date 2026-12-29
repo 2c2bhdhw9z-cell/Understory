@@ -213,8 +213,7 @@ await withOS(async (os) => {
   await songWhere((s) => s.arrangement.join('') === 'ABC', 'moved');
   await btn('Remove slot 3').click();
   await songWhere((s) => s.arrangement.join('') === 'AB', 'removed');
-  await tab('Play song');
-  await btn('Play').click();
+  await btn('Play the whole song').click();
   await until(async () => (await data()).pattern === 'A', 'starts with A');
   await until(async () => (await data()).pattern === 'B', 'moves on to B', 8000);
   await btn('Stop').click();

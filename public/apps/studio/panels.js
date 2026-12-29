@@ -55,7 +55,7 @@ export function SoundPanel({ song, onPreset, onSynth, onFx, onTest }) {
   </div>`;
 }
 
-export function SongPanel({ song, songMode, playSlot, editing, onMode, onArrange, onEdit }) {
+export function SongPanel({ song, songMode, playing, playSlot, editing, onPlaySong, onArrange, onEdit }) {
   const a = song.arrangement;
   const move = (i, d) => {
     const next = a.slice();
@@ -64,7 +64,7 @@ export function SongPanel({ song, songMode, playSlot, editing, onMode, onArrange
   };
   return html`<div class="studio-song">
     <p class="muted">The song plays these patterns in order, then starts again. ${songMode ? '' : 'Play is looping one pattern at the moment.'}</p>
-    ${!songMode && html`<${Button} variant="primary" small onClick=${() => onMode(true)}>Play the whole song<//>`}
+    ${!(songMode && playing) && html`<${Button} variant="primary" small icon="play" onClick=${onPlaySong}>Play the whole song<//>`}
     <ol class="studio-slots" aria-label="Arrangement">
       ${a.map((id, i) => html`<li class=${cls('studio-slot', playSlot === i && 'play', editing === id && 'editing')} key=${i}>
         <button type="button" class="studio-letter" title=${`Edit pattern ${id}`} aria-label=${`Slot ${i + 1}: pattern ${id}`} onClick=${() => onEdit(id)}>${id}</button>
