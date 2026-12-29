@@ -61,7 +61,7 @@ export function YourData({ ctx }) {
   const when = chosen?.preview.from.exportedAt ? fmt.dateTime(chosen.preview.from.exportedAt) : '';
 
   return html`
-    <${Group} title="Export" hint="One zip with your files and folders, every app’s items as JSON, your reminders and settings. The trash and earlier file versions are left out.">
+    <${Group} title="Export" hint="One zip with your files and folders, every app’s items as JSON, your reminders and settings. The trash, earlier file versions, Mail and Chat are left out.">
       <div><${Button} variant="primary" icon="download" disabled=${!!busy} onClick=${download}>${busy === 'export' ? 'Preparing…' : 'Download export (.zip)'}<//></div>
     <//>
     <${Group} title="Import" hint="Bring an export back. Nothing you have now is replaced.">

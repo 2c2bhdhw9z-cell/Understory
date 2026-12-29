@@ -151,7 +151,7 @@ function DeleteDialog({ ctx, close }) {
   };
   return html`<form class="col settings-dialog" onSubmit=${submit}>
     <h3>Delete your account?</h3>
-    <p>Your files, notes and every other item, your settings and your sessions are removed for good. This cannot be undone. To keep a copy, export your data first.</p>
+    <p>Your files, notes and every other item, your settings and your sessions are removed for good. Mail and chat messages you already sent are not taken back. This cannot be undone. To keep a copy, export your data first.</p>
     <label class="col">Password
       <input ref=${first} class="input" type="password" autocomplete="current-password" value=${password} onInput=${(e) => { setPassword(e.target.value); setError(''); }} /></label>
     <label class="col"><span>Type <strong>${ctx.user.username}</strong> to confirm</span>
