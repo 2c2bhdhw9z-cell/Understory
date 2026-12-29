@@ -47,8 +47,6 @@ await withOS(async (os) => {
   });
 
   await os.register('ada');
-  // Desktop plants can sit on top of windows and take their clicks (reported to the shell owner).
-  await os.api('PATCH', '/api/settings', { garden: false });
   await page.locator('.dock [aria-label="Files"]').click();
   const win = page.locator('.window[data-app="files"]').first();
   await win.locator('.files-app').waitFor();
