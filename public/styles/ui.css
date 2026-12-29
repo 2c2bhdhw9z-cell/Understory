@@ -112,3 +112,13 @@ table.grid th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .root-chip .iconbtn { width: 16px; height: 16px; }
 .root-open { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .root-open:hover { text-decoration: underline; }
+
+/* Primary buttons inside empty states keep a readable icon. */
+.empty .btn .icon { color: inherit; }
+/* The chosen segment has to read in daylight too. */
+:root[data-theme='light'] .segmented button.active { background: var(--surface); box-shadow: 0 0 0 1px var(--border), 0 1px 2px rgb(31 50 37 / 0.18); }
+/* Drop-downs, ticks and sliders in the house style instead of the browser's. */
+select:not([multiple]):not([size]) { appearance: none; -webkit-appearance: none; padding-right: 26px; cursor: pointer; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%237d9180' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E") !important; background-repeat: no-repeat !important; background-position: right 8px center !important; }
+input[type='checkbox'], input[type='radio'], input[type='range'] { accent-color: var(--accent); }
+/* Wide screens have room beside the dock, so notices never cover a window's buttons. */
+@media (min-width: 1180px) { .toasts { right: 12px; bottom: 10px; } .toasts .toast { max-width: 340px; } }
