@@ -185,8 +185,45 @@ await withOS(async (os) => {
   await until(async () => (await record('long')).highlights[0]?.note === 'do not lose me', 'note kept on Escape');
   await button('Contents, bookmarks and highlights').click();
 
+  step('a highlight across paragraphs survives edits to the file; links and pictures resolve');
+  await writeFile('/Documents/pic.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="40" height="40"><circle cx="20" cy="20" r="18" fill="green"/></svg>');
+  await writeFile('/Documents/two.md', '# Two\n\nFirst paragraph ends here.\n\nSecond one begins now.\n\n![a dot](pic.svg)\n\n[the tale](tale.book)\n');
+  const openTwo = () => page.evaluate(async () => { const { apps } = await import('/core/apps.js'); await apps.open('reader', { path: '/Documents/two.md' }); });
+  await openTwo();
+  await expectText(text(), 'Second one begins now.');
+  await until(async () => (await text().locator('img').evaluate((i) => i.naturalWidth)) === 40, 'relative picture shown');
+  const point = (needle, end) => text().locator('p', { hasText: needle }).evaluate((p, [n, e]) => {
+    const r = document.createRange();
+    const i = p.firstChild.data.indexOf(n);
+    r.setStart(p.firstChild, i);
+    r.setEnd(p.firstChild, i + n.length);
+    const box = r.getBoundingClientRect();
+    return { x: e ? box.right - 0.5 : box.left + 0.5, y: box.top + box.height / 2 };
+  }, [needle, end]);
+  const from = await point('ends here.', false);
+  const to = await point('Second one', true);
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y, { steps: 10 });
+  await page.mouse.up();
+  await button('Highlight gold').click();
+  await until(async () => (await record('two'))?.highlights.length === 1, 'saved');
+  assert.match((await record('two')).highlights[0].text, /^ends here\.\s+Second one$/);
+  assert.equal(await text().locator('mark.reader-hl-gold').count(), 2);
+  await button('Library').click();
+  await writeFile('/Documents/two.md', '# Two\n\nA new opening was added.\n\nFirst paragraph ends here.\n\nSecond one begins now.\n\n[the tale](tale.book)\n');
+  await openTwo();
+  await expectText(text(), 'A new opening was added.');
+  assert.equal((await text().locator('mark.reader-hl-gold').allInnerTexts()).join(' '), 'ends here. Second one');
+  await text().getByRole('link', { name: 'the tale' }).click();
+  await expectText(text(), 'Once, in a wood.');
+
   step('search Ctrl+K finds a note and opens the book');
   assert.ok((await os.api('GET', '/api/search?q=carve')).data.some((r) => r.collection === 'readerbooks' && r.id === 'sample'));
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('carve', { delay: 40 });
+  await page.locator('.palette-item, [role="option"]', { hasText: 'Field notes' }).first().click();
+  await expectText(text(), 'Field notes from the lower wood');
 
   step('read aloud with a voice (stubbed, the test browser has none)');
   await page.addInitScript(() => {

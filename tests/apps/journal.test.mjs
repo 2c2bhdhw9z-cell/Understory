@@ -61,6 +61,28 @@ await withOS(async (os) => {
   await win.locator(`.journal-day[data-date="${today}"]`).click();
   await until(async () => (await text().inputValue()).includes('mushroom'), 'back to today through the heatmap');
 
+  step('flipping days mid-save never moves text to another day');
+  await button('Previous day').click();
+  await button('Previous day').click();
+  await text().click();
+  await page.keyboard.type('two days back', { delay: 15 });
+  await button('Next day').click();
+  await until(async () => (await text().inputValue()) === 'Rain all afternoon', 'yesterday untouched');
+  await page.keyboard.press('Tab');
+  await win.getByLabel('Add tag').fill('unfinished');
+  await button('Today').click();
+  await until(async () => (await entry(isoAgo(1))).tags.join() === 'unfinished' && (await entry(isoAgo(2)))?.body === 'two days back', 'each in its place');
+  assert.equal((await entry(today)).tags.join(), 'walk');
+  await button('Previous day').click();
+  await button('Previous day').click();
+  await text().fill('');
+  await button('Today').click();
+  await until(async () => !(await entry(isoAgo(2))), 'an emptied day is not an entry');
+  await button('Previous day').click();
+  await win.getByRole('button', { name: 'Remove tag unfinished' }).click();
+  await button('Today').click();
+  await until(async () => (await entry(isoAgo(1))).tags.length === 0, 'tag removed');
+
   step('on this day');
   await os.api('POST', '/api/db/journal', { id: isoAgo(0, 1), date: isoAgo(0, 1), body: 'A year back by the river', mood: 5, tags: ['river'] });
   await os.api('POST', '/api/db/journal', { id: isoAgo(7), date: isoAgo(7), body: 'Last week in the orchard', mood: 3, tags: [] });
@@ -207,6 +229,14 @@ await withOS(async (os) => {
   await win.getByLabel('Passphrase').fill('lichen on the gate');
   await win.getByLabel('Passphrase').press('Enter');
   await until(async () => (await text().inputValue()).includes('hiddenfern'), 'old entries open with the new passphrase');
+
+  step('Ctrl+K never finds encrypted text, and opens a day by its date');
+  assert.equal((await os.api('GET', '/api/search?q=orchard')).data.filter((r) => r.collection === 'journal').length, 0);
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type(isoAgo(7), { delay: 30 });
+  await page.locator('.palette-item, [role="option"]', { hasText: isoAgo(7) }).first().click();
+  await until(async () => (await text().inputValue()) === 'Last week in the orchard', 'opened the day');
+  await button('Today').click();
 
   step('delete and undo');
   await button('Delete entry').click();
