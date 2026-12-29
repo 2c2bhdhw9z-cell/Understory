@@ -40,7 +40,7 @@ export function demoClock(now = new Date()) {
   };
 }
 
-export default function ({ store, vfs, db, system, hooks, publicDir, auth }) {
+export default function ({ store, vfs, db, system, hooks, publicDir, auth, HttpError }) {
   /**
    * Fills the account. Run again on a later day (`prev` is the marker written before) it re-dates the wood to
    * today: whatever the visitor changed or deleted stays as they left it, and their own things are not touched.
@@ -438,6 +438,15 @@ export default function ({ store, vfs, db, system, hooks, publicDir, auth }) {
   hooks.register.push((user) => {
     if (isDemo(user)) seed(user);
   });
+
+  // An account made by hand under this name, with another password, would leave the demo button unable to sign in.
+  const register = auth.register.bind(auth);
+  auth.register = (details) => {
+    if (String(details?.username ?? '').trim().toLowerCase() === 'demo' && details.password !== 'understory') {
+      throw new HttpError(409, 'The name “demo” belongs to the demo account. Use “Explore with the demo account”, or pick another name.');
+    }
+    return register(details);
+  };
 
   // "Explore with the demo account" signs in to the same account every time: on a later day, bring the wood up to date.
   const login = auth.login.bind(auth);
