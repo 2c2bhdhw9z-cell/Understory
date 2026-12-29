@@ -24,6 +24,9 @@ const PALETTE = [
 ];
 const PRESETS = [[1200, 800], [800, 600], [1080, 1080], [1600, 1200], [1920, 1080], [800, 1200]];
 
+// Fonts that ship with Understory, so each choice looks the same on every computer.
+const FONTS = [["Figtree, sans-serif", 'Sans serif'], ["Fraunces, Georgia, serif", 'Serif'], ["'JetBrains Mono', monospace", 'Monospace']];
+
 const stem = (p) => p.split('/').pop().replace(/\.[^.]+$/, '');
 
 function SizeDialog({ close, title, ok, w, h }) {
@@ -52,7 +55,8 @@ function Sketch({ ctx }) {
   const [recent, setRecent] = usePref(ctx, 'recent', []);
   const [filled, setFilled] = usePref(ctx, 'filled', false);
   const [tolerance, setTolerance] = usePref(ctx, 'tolerance', 40);
-  const [font, setFont] = usePref(ctx, 'font', { size: 48, family: 'sans-serif' });
+  const [fontPref, setFont] = usePref(ctx, 'font', { size: 48, family: FONTS[0][0] });
+  const font = FONTS.some(([f]) => f === fontPref.family) ? fontPref : { ...fontPref, family: FONTS[0][0] };
   const [sym, setSym] = usePref(ctx, 'sym', { mode: 'off', segments: 8 });
   const [view, setView] = useState({ z: 1, x: 0, y: 0 });
   const [text, setText] = useState(null);
@@ -652,6 +656,9 @@ function Sketch({ ctx }) {
 
   // ---------------------------------------------------------------- start up, keys, size
 
+  // The canvas only draws a web font that has finished loading.
+  useEffect(() => { for (const [family] of FONTS) document.fonts?.load(`48px ${family}`).catch(() => {}); }, []);
+
   useEffect(() => {
     let alive = true;
     const openArgs = async (args) => {
@@ -803,7 +810,7 @@ function Sketch({ ctx }) {
     ${SHAPES.includes(tool) && html`<div class="muted small">Hold Shift for straight angles, squares and circles.</div>`}
     ${tool === 'fill' && html`<label class="sketch-slider"><span>Tolerance</span><input type="range" aria-label="Tolerance" min="0" max="150" value=${tolerance} onInput=${(e) => setTolerance(+e.target.value)} /><output>${tolerance}</output></label>`}
     ${tool === 'text' && html`<label class="sketch-slider"><span>Text size</span><input type="range" aria-label="Text size" min="12" max="240" value=${font.size} onInput=${(e) => setFont({ ...font, size: +e.target.value })} /><output>${font.size}</output></label>
-      <select class="input" aria-label="Font" value=${font.family} onChange=${(e) => setFont({ ...font, family: e.target.value })}><option value="sans-serif">Sans serif</option><option value="serif">Serif</option><option value="monospace">Monospace</option><option value="cursive">Handwriting</option></select>
+      <select class="input" aria-label="Font" value=${font.family} onChange=${(e) => setFont({ ...font, family: e.target.value })}>${FONTS.map(([v, label]) => html`<option value=${v}>${label}</option>`)}</select>
       <div class="muted small">Click the picture, type, press Enter. Shift+Enter starts a new line.</div>`}
     ${tool === 'select' && html`<div class="muted small">Drag a box, then drag inside it to move those pixels. Arrows nudge, Delete clears, Esc drops.</div>
       <div class="row"><${Button} small disabled=${!S.sel} onClick=${clearSelection}>Delete selection<//><${Button} small disabled=${!S.sel} onClick=${deselect}>Deselect<//></div>`}
