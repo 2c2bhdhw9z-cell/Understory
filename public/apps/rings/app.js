@@ -8,9 +8,9 @@ const appIcon = (app) => `/apps/${app}/icon.svg`;
 const count = (n, word) => `${n} ${word}${n === 1 ? '' : 's'}`;
 const shortDay = (key) => parseDay(key).toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short' });
 
-function Item({ item, data, onOpen, time = true }) {
+function Item({ item, data, onOpen, onMenu, time = true }) {
   return html`<button type="button" class=${cls('rings-item', !item.exists && 'gone')} title=${item.exists ? `Open ${item.title}` : `${item.title} no longer exists`}
-    onClick=${() => onOpen(item)}>
+    onClick=${() => onOpen(item)} onContextMenu=${(e) => onMenu?.(e, item)}>
     <span class="rings-dot" style=${`background:${colorOf(item.app)}`}></span>
     <img src=${appIcon(item.app)} alt="" />
     <span class="grow"><span class="rings-title ellipsis">${item.title}</span>
@@ -19,11 +19,19 @@ function Item({ item, data, onOpen, time = true }) {
   </button>`;
 }
 
-function Trunk({ days, seed, theme, only, selected, onSelect, data }) {
-  const { markup, bounds, shape } = useMemo(() => drawTrunk({ days, seed, theme, only }), [days, seed, theme, only]);
+function Trunk({ days, seed, theme, only, selected, onSelect, onMenu }) {
+  const [grown, setGrown] = useState(null); // rings shown while the growth is replayed
+  const { markup, bounds, shape } = useMemo(() => drawTrunk({ days, seed, theme, only, upto: grown ?? days.length }), [days, seed, theme, only, grown]);
   const [hover, setHover] = useState(null);
+  useEffect(() => {
+    if (grown === null) return undefined;
+    // About four seconds for any range; the finished tree takes over at the end.
+    const t = setTimeout(() => setGrown(grown >= days.length ? null : grown + 1), grown >= days.length ? 500 : Math.max(40, 4000 / days.length));
+    return () => clearTimeout(t);
+  }, [grown, days.length]);
   const stage = useRef();
   const locate = (e) => {
+    if (grown !== null) return -1;
     const svg = e.currentTarget;
     const p = new DOMPoint(e.clientX, e.clientY).matrixTransform(svg.getScreenCTM().inverse());
     return ringAt(shape, bounds, p.x, p.y);
@@ -49,7 +57,8 @@ function Trunk({ days, seed, theme, only, selected, onSelect, data }) {
   return html`<div class="rings-stage" ref=${stage}>
     <svg viewBox="0 0 600 600" class="rings-svg" tabindex="0" role="img" aria-label=${`Tree rings for the last ${days.length} days. Arrow keys choose a day.`}
       onPointerMove=${move} onPointerLeave=${() => setHover(null)} onKeyDown=${key}
-      onClick=${(e) => { const i = locate(e); if (i >= 0) { setHover(null); onSelect(days[i].day); } }}>
+      onClick=${(e) => { const i = locate(e); if (i >= 0) { setHover(null); onSelect(days[i].day); } }}
+      onContextMenu=${(e) => { const i = locate(e); setHover(null); onMenu(e, i >= 0 ? days[i].day : null, () => setGrown(1)); }}>
       <g dangerouslySetInnerHTML=${{ __html: markup }}></g>
       ${outline(days.findIndex((d) => d.day === selected), true)}
       ${hover && outline(hover.i, false)}
@@ -61,11 +70,16 @@ function Trunk({ days, seed, theme, only, selected, onSelect, data }) {
       ${h.items.length > 5 && html`<div class="muted small">and ${h.items.length - 5} more</div>`}
       <div class="muted small">Click to open the day</div>
     </div>`}
-    <div class="rings-caption muted small">Centre: ${shortDay(days[0].day)} · bark: today · a wider ring is a busier day</div>
+    <div class="rings-foot">
+      <${Button} small icon=${grown === null ? 'play' : 'square'} title="Watch the tree grow, one day at a time" onClick=${() => { setHover(null); setGrown(grown === null ? 1 : null); }}>${grown === null ? 'Replay growth' : 'Stop'}<//>
+      <div class="rings-caption muted small" aria-live="off">${grown === null
+        ? `Centre: ${shortDay(days[0].day)} · bark: today · a wider ring is a busier day`
+        : `${shortDay(days[Math.min(grown, days.length) - 1].day)} · ${count(days[Math.min(grown, days.length) - 1].items.length, 'item')}`}</div>
+    </div>
   </div>`;
 }
 
-function DayPanel({ data, day, today, onDay, onClose, onOpen }) {
+function DayPanel({ data, day, today, onDay, onClose, onOpen, onMenu }) {
   const items = itemsOn(data, day);
   return html`<div class="rings-day">
     <div class="row">
@@ -75,7 +89,7 @@ function DayPanel({ data, day, today, onDay, onClose, onOpen }) {
       <${IconButton} icon="x" title="Close day" onClick=${onClose} />
     </div>
     <div class="muted small">${longDay(day)} · ${count(items.length, 'item')}</div>
-    <div class="rings-list">${items.map((it) => html`<${Item} key=${it.ref} item=${it} data=${data} onOpen=${onOpen} />`)}</div>
+    <div class="rings-list">${items.map((it) => html`<${Item} key=${it.ref} item=${it} data=${data} onOpen=${onOpen} onMenu=${onMenu} />`)}</div>
     ${!items.length && html`<p class="muted">Nothing was recorded on this day.</p>`}
   </div>`;
 }
@@ -95,11 +109,14 @@ function Bars({ days, onDay }) {
       <span style=${`height:${b.value ? Math.max(8, (b.value / max) * 100) : 2}%`}></span></button>`)}</div></div>`;
 }
 
-function Stats({ data, days, today, legend, only, setOnly, onDay, onOpen }) {
+function Stats({ data, days, today, legend, only, setOnly, onDay, onOpen, onMenu }) {
   const s = streaks(data, today);
   const total = days.reduce((a, d) => a + d.items.length, 0);
   const active = days.filter((d) => d.items.length).length;
-  const week = Array.from({ length: 7 }, (_, i) => itemsOn(data, addDays(today, -i)).length).reduce((a, b) => a + b, 0);
+  const sevenFrom = (back) => Array.from({ length: 7 }, (_, i) => itemsOn(data, addDays(today, -back - i)).length).reduce((a, b) => a + b, 0);
+  const week = sevenFrom(0);
+  const before = sevenFrom(7);
+  const change = week === before ? 'the same as' : `${Math.abs(week - before)} ${week > before ? 'more' : 'fewer'} than`;
   const best = days.reduce((a, d) => (d.items.length > (a?.items.length || 0) ? d : a), null);
   const memories = onThisDay(data, today);
   const tile = (value, label) => html`<div class="rings-tile"><strong>${value}</strong><span class="muted small">${label}</span></div>`;
@@ -112,6 +129,7 @@ function Stats({ data, days, today, legend, only, setOnly, onDay, onOpen }) {
       ${tile((total / Math.max(1, active)).toFixed(1), 'per active day')}
       ${tile(`${active}/${days.length}`, 'active days')}
     </div>
+    <div class="muted small">This week: ${count(week, 'item')}, ${change} the 7 days before (${before}).</div>
     ${best && html`<button type="button" class="rings-best" onClick=${() => onDay(best.day)}><${Icon} name="flame" size=${14} /> Busiest: ${shortDay(best.day)}, ${count(best.items.length, 'item')}</button>`}
     <${Bars} days=${days} onDay=${onDay} />
     <div><div class="side-title">Apps in this range</div>
@@ -122,13 +140,13 @@ function Stats({ data, days, today, legend, only, setOnly, onDay, onOpen }) {
     <div><div class="side-title">On this day</div>
       ${memories.map((m) => html`<div class="rings-memory" key=${m.label}>
         <button type="button" class="rings-best" onClick=${() => onDay(m.day)}>${m.label} · ${shortDay(m.day)}</button>
-        ${m.items.slice(0, 4).map((it) => html`<${Item} key=${it.ref} item=${it} data=${data} onOpen=${onOpen} time=${false} />`)}
+        ${m.items.slice(0, 4).map((it) => html`<${Item} key=${it.ref} item=${it} data=${data} onOpen=${onOpen} onMenu=${onMenu} time=${false} />`)}
       </div>`)}
       ${!memories.length && html`<p class="muted small">Nothing from this date a week, a month or a year ago yet. It will appear here as your tree grows.</p>`}</div>
   </div>`;
 }
 
-function Timeline({ data, apps, onOpen, query, only, setOnly, limit, setLimit }) {
+function Timeline({ data, apps, onOpen, onMenu, query, only, setOnly, limit, setLimit }) {
   const needle = query.trim().toLowerCase();
   const all = [...data.days.keys()].sort().reverse().flatMap((d) => data.days.get(d));
   const shown = all.filter((it) => (!only || it.app === only) && (!needle || `${it.title} ${data.appNames[it.app] || it.app} ${it.action}`.toLowerCase().includes(needle)));
@@ -145,7 +163,7 @@ function Timeline({ data, apps, onOpen, query, only, setOnly, limit, setLimit })
     </div>
     ${groups.map((g) => html`<section key=${g.day}>
       <h4>${longDay(g.day)}</h4>
-      ${g.items.map((it) => html`<${Item} key=${it.ref} item=${it} data=${data} onOpen=${onOpen} />`)}
+      ${g.items.map((it) => html`<${Item} key=${it.ref} item=${it} data=${data} onOpen=${onOpen} onMenu=${onMenu} />`)}
     </section>`)}
     ${!shown.length && html`<p class="muted pad">Nothing matches.</p>`}
     ${shown.length > limit && html`<div class="pad"><${Button} onClick=${() => setLimit(limit + 200)}>Show ${Math.min(200, shown.length - limit)} more<//></div>`}
@@ -222,6 +240,29 @@ function App({ ctx }) {
   const legend = legendOf(days.flatMap((d) => d.items), data.appNames);
   const allApps = legendOf([...data.days.values()].flat(), data.appNames);
 
+  const itemMenu = (e, it) => ctx.contextMenu(e, [
+    { label: 'Open', icon: 'file-text', disabled: !it.exists, onClick: () => onOpen(it) },
+    it.path && { label: 'Show in Files', icon: 'folder', onClick: () => ctx.openApp('files', { path: ctx.paths.dirname(it.path), select: it.path }) },
+    it.day && { label: `Go to ${shortDay(it.day)} on the trunk`, icon: 'history', onClick: () => goTo(it.day) },
+    { label: `Show only ${data.appNames[it.app] || it.app} in the timeline`, icon: 'list', onClick: () => { setOnly(it.app); setQuery(''); setView('timeline'); } },
+  ].filter(Boolean));
+
+  // A day older than the chosen range widens the range so that its ring is there to be seen.
+  function goTo(day) {
+    setView('trunk');
+    const age = Math.round((parseDay(today) - parseDay(day)) / 86_400_000);
+    if (age >= n) setRange(age < 30 ? 'month' : 'quarter');
+    setSelected(day);
+  }
+
+  const trunkMenu = (e, day, replay) => ctx.contextMenu(e, [
+    day && { label: `Open ${shortDay(day)}`, icon: 'history', onClick: () => setSelected(day) },
+    { label: 'Replay growth', icon: 'play', onClick: replay },
+    'separator',
+    { label: 'Save as PNG', icon: 'image', onClick: () => save('png') },
+    { label: 'Save as SVG', icon: 'download', onClick: () => save('svg') },
+  ].filter(Boolean));
+
   async function save(kind) {
     setSaving(true);
     try {
@@ -254,12 +295,12 @@ function App({ ctx }) {
     </div>
     ${view === 'trunk'
       ? html`<div class="rings-body">
-          <${Trunk} days=${days} seed=${ctx.user.id} theme=${theme} only=${legend.some(([a]) => a === only) ? only : null} selected=${selected} onSelect=${setSelected} data=${data} />
+          <${Trunk} key=${range} days=${days} seed=${ctx.user.id} theme=${theme} only=${legend.some(([a]) => a === only) ? only : null} selected=${selected} onSelect=${setSelected} onMenu=${trunkMenu} />
           <aside class="rings-side">${selected
-            ? html`<${DayPanel} data=${data} day=${selected} today=${today} onDay=${setSelected} onClose=${() => setSelected(null)} onOpen=${onOpen} />`
-            : html`<${Stats} data=${data} days=${days} today=${today} legend=${legend} only=${only} setOnly=${setOnly} onDay=${setSelected} onOpen=${onOpen} />`}</aside>
+            ? html`<${DayPanel} data=${data} day=${selected} today=${today} onDay=${setSelected} onClose=${() => setSelected(null)} onOpen=${onOpen} onMenu=${itemMenu} />`
+            : html`<${Stats} data=${data} days=${days} today=${today} legend=${legend} only=${only} setOnly=${setOnly} onDay=${goTo} onOpen=${onOpen} onMenu=${itemMenu} />`}</aside>
         </div>`
-      : html`<div class="app-main"><${Timeline} data=${data} apps=${allApps} onOpen=${onOpen} query=${query} only=${only} setOnly=${setOnly} limit=${limit} setLimit=${setLimit} /></div>`}
+      : html`<div class="app-main"><${Timeline} data=${data} apps=${allApps} onOpen=${onOpen} onMenu=${itemMenu} query=${query} only=${only} setOnly=${setOnly} limit=${limit} setLimit=${setLimit} /></div>`}
   </div>`;
 }
 

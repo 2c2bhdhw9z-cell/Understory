@@ -43,6 +43,7 @@ export async function loadData(ctx) {
   const docs = new Map(); // ref -> info for documents that still exist
   const hidden = new Set(); // notes in the Trash are ignored everywhere
   const dated = []; // entries that carry their own date, for "On this day"
+  const birthdays = []; // [{ md: 'MM-DD', ...contact }]
   collections.forEach((c, i) => {
     for (const doc of lists[i]) {
       const ref = `doc:${c.name}:${doc.id}`;
@@ -57,6 +58,7 @@ export async function loadData(ctx) {
       if (c.name === 'habits') {
         for (const [d, on] of Object.entries(doc.days || {})) if (on) add(ref, parseDay(d).getTime(), 'checked off', info);
       }
+      if (c.name === 'contacts' && /-\d\d-\d\d$/.test(doc.birthday || '')) birthdays.push({ ref, md: doc.birthday.slice(-5), action: 'has a birthday', ...info });
       if ((c.name === 'journal' || c.name === 'events') && /^\d{4}-\d\d-\d\d$/.test(doc.date || '')) {
         dated.push({ ref, day: doc.date, action: c.name === 'journal' ? 'written for' : 'planned for', ...info });
       }
@@ -82,7 +84,7 @@ export async function loadData(ctx) {
   const out = new Map();
   for (const [day, items] of days) out.set(day, [...items.values()].sort((a, b) => b.at - a.at));
   const appNames = Object.fromEntries(apps.map((a) => [a.id, a.name]));
-  return { days: out, dated, appNames };
+  return { days: out, dated, birthdays, appNames };
 }
 
 export const itemsOn = (data, day) => data.days.get(day) || [];
@@ -113,10 +115,12 @@ export function onThisDay(data, today) {
   };
   const marks = [['One week ago', addDays(today, -7)], ['One month ago', monthsBack(1)], ['Three months ago', monthsBack(3)], ['Six months ago', monthsBack(6)]];
   for (let y = 1; y <= 10; y++) marks.push([y === 1 ? 'One year ago' : `${y} years ago`, monthsBack(12 * y)]);
-  return marks.map(([label, day]) => {
+  const born = data.birthdays.filter((b) => b.md === today.slice(5));
+  const found = marks.map(([label, day]) => {
     if (!day) return null;
     const items = [...itemsOn(data, day)];
     for (const d of data.dated) if (d.day === day && !items.some((i) => i.ref === d.ref)) items.push(d);
     return items.length ? { label, day, items } : null;
   }).filter(Boolean);
+  return born.length ? [{ label: 'Birthdays today', day: today, items: born }, ...found] : found;
 }

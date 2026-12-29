@@ -5,6 +5,7 @@
 .rings-svg:focus-visible { outline: 2px solid var(--accent); border-radius: var(--radius); }
 .rings-hover { fill: rgb(255 255 255 / 0.22); stroke: var(--text); stroke-width: 1.2; pointer-events: none; }
 .rings-sel { fill: none; stroke: var(--text); stroke-width: 3; pointer-events: none; }
+.rings-foot { display: flex; align-items: center; justify-content: center; flex-wrap: wrap; gap: 10px; }
 .rings-caption { text-align: center; }
 .rings-tip { position: absolute; z-index: 5; width: 228px; pointer-events: none; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); padding: 8px 10px; }
 .rings-tip-row { display: flex; align-items: center; gap: 6px; font-size: 12px; }
@@ -37,4 +38,10 @@
   .rings-body { flex-direction: column; overflow: auto; }
   .rings-stage { flex: none; height: min(440px, 100cqw); }
   .rings-side { width: auto; flex: none; overflow: visible; border-left: 0; border-top: 1px solid var(--border); }
+}
+/* Narrow: tighter segments keep both save buttons on the toolbar's first row. */
+@container (max-width: 620px) {
+  .rings-app .toolbar { padding-inline: 6px; }
+  .rings-app .segmented button { padding: 4px 7px; }
+  .rings-app .toolbar .btn-small { padding-inline: 6px; }
 }

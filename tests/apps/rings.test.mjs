@@ -1,4 +1,6 @@
-import { withOS, expectText, assert, until, sleep } from '../harness.mjs';
+import { writeFileSync } from 'node:fs';
+import path from 'node:path';
+import { withOS, expectText, assert, until, sleep, SHOTS } from '../harness.mjs';
 
 const iso = (ago) => { const d = new Date(); d.setDate(d.getDate() - ago); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
 
@@ -28,6 +30,9 @@ await withOS(async (os) => {
   }
   await os.api('POST', '/api/db/journal', { date: iso(7), body: 'Planted a row of hazel.', mood: 4, tags: [] });
   await os.api('POST', '/api/db/events', { title: 'Seed swap', date: iso(7), start: '10:00', end: '11:00', allDay: false });
+  await os.api('POST', '/api/db/contacts', { name: 'Linnea Holm', birthday: `--${iso(0).slice(5)}` });
+  const doomed = (await os.api('POST', '/api/db/notes', { title: 'Short-lived thought', body: '', trashed: false })).data;
+  await os.api('DELETE', `/api/db/notes/${doomed.id}`);
   await os.api('PUT', '/api/fs/write?path=/Documents/plan.md', { a: 1 });
   await page.reload();
   await win.getByRole('img', { name: /Tree rings/ }).waitFor();
@@ -58,7 +63,34 @@ await withOS(async (os) => {
   await notes.getByRole('button', { name: 'Close', exact: true }).click();
   await win.getByRole('button', { name: 'Close day' }).click();
 
+  // A deleted item stays on record but cannot be opened; a file opens from the day list.
+  await win.getByRole('tab', { name: 'Timeline' }).click();
+  await win.locator('.rings-timeline .rings-item', { hasText: 'Short-lived thought' }).click();
+  await page.locator('.toast', { hasText: 'has been deleted' }).waitFor();
+  await win.locator('.rings-timeline .rings-item', { hasText: 'plan.md' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Show in Files' }).click();
+  const files = page.locator('.window[data-app="files"]');
+  await files.getByText('plan.md').first().waitFor();
+  await files.getByRole('button', { name: 'Close', exact: true }).click();
+  await win.getByRole('tab', { name: 'Trunk' }).click();
+
+  // The growth replay draws the tree day by day and ends on the whole tree.
+  await win.getByRole('button', { name: 'Replay growth' }).click();
+  await sleep(1500);
+  await os.shot('rings-replay');
+  await win.getByRole('button', { name: 'Stop' }).waitFor();
+  await win.getByRole('button', { name: 'Replay growth' }).waitFor({ timeout: 9000 });
+
+  // Right-click a ring for a menu.
+  await svg.click({ button: 'right', position: { x: box.width / 2, y: box.height / 2 - size * 0.415 } });
+  await page.getByRole('menuitem', { name: 'Open Tue', exact: false }).or(page.getByRole('menuitem', { name: /^Open / })).first().click();
+  await win.locator('.rings-day').waitFor();
+  await win.getByRole('button', { name: 'Close day' }).click();
+
   // Ranges, highlight, on this day.
+  await expectText(win.locator('.rings-stats'), 'Birthdays today');
+  await expectText(win.locator('.rings-stats'), 'Linnea Holm');
+  await expectText(win.locator('.rings-stats'), 'This week:');
   await expectText(win.locator('.rings-stats'), 'One week ago');
   await win.getByRole('tab', { name: 'Week' }).click();
   await sleep(200);
@@ -67,6 +99,9 @@ await withOS(async (os) => {
   await sleep(200);
   await os.shot('rings-quarter');
   await win.getByRole('button', { name: /^Habits/ }).click();
+  await sleep(200);
+  await os.shot('rings-highlight');
+  await win.getByRole('button', { name: /^Habits/ }).click();
   await win.getByRole('tab', { name: 'Month' }).click();
 
   // Save the picture to Pictures, both kinds.
@@ -74,6 +109,16 @@ await withOS(async (os) => {
   await until(async () => (await os.api('GET', '/api/fs/list?path=/Pictures')).data.some((f) => f.name.endsWith('.png') && f.size > 20000), 'png saved');
   await win.getByRole('button', { name: 'Save SVG' }).click();
   await until(async () => (await os.api('GET', '/api/fs/list?path=/Pictures')).data.some((f) => f.name.endsWith('.svg')), 'svg saved');
+  // Keep a copy of the saved picture next to the screenshots, to look at.
+  const png = await page.evaluate(async () => {
+    const list = await (await fetch('/api/fs/list?path=/Pictures')).json();
+    const file = list.find((f) => f.name.endsWith('.png'));
+    return [...new Uint8Array(await (await fetch(`/api/fs/raw?path=${encodeURIComponent(file.path)}`)).arrayBuffer())];
+  });
+  writeFileSync(path.join(SHOTS, 'rings-export.png'), Buffer.from(png));
+  await page.locator('.toast', { hasText: '.png' }).getByRole('button', { name: 'Show in Files' }).click();
+  await files.getByText(/Rings .*\.png/).first().waitFor();
+  await files.getByRole('button', { name: 'Close', exact: true }).click();
 
   // Timeline: filters and search.
   await win.getByRole('tab', { name: 'Timeline' }).click();

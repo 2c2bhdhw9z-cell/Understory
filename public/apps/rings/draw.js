@@ -60,24 +60,27 @@ const labelFor = (day, i, count) => {
 };
 
 /**
- * days: [{ day, items }] oldest first. only: highlight one app (others fade).
+ * days: [{ day, items }] oldest first. only: highlight one app (others fade). upto: draw the tree as it stood after
+ * that many days, with the bark around it (the rings keep their places, so a replay only adds to the outside).
  * Returns { markup (inside an <svg viewBox="0 0 600 600">), bounds, shape }.
  */
-export function drawTrunk({ days, seed, theme, only = null }) {
+export function drawTrunk({ days, seed, theme, only = null, upto = days.length }) {
   const w = WOOD[theme] || WOOD.dark;
   const f = shaper(seed);
   const bounds = ringBounds(days.map((d) => d.items.length));
   const out = [];
   out.push(`<defs><radialGradient id="rings-wood-${theme}" cx="${C}" cy="${C}" r="${R}" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="${w.core}"/><stop offset="1" stop-color="${w.edge}"/></radialGradient></defs>`);
-  // bark
-  out.push(`<path d="${circle(f, R + 11)}" fill="${w.bark}" stroke="${w.barkLine}" stroke-width="2.5" stroke-dasharray="17 4 5 3"/>`);
-  out.push(`<path d="${circle(f, R + 3)}" fill="url(#rings-wood-${theme})" stroke="${w.barkLine}" stroke-width="1.5"/>`);
+  const edge = bounds[Math.min(upto, days.length)];
+  out.push(`<path d="${circle(f, edge + 11)}" fill="${w.bark}" stroke="${w.barkLine}" stroke-width="2.5" stroke-dasharray="17 4 5 3"/>`);
+  out.push(`<path d="${circle(f, edge + 3)}" fill="url(#rings-wood-${theme})" stroke="${w.barkLine}" stroke-width="1.5"/>`);
   // medullary rays
   for (let i = 0; i < 11; i++) {
     const a = i * 0.5712 + (i % 3) * 0.13;
-    out.push(`<path d="M${pt(f, PITH + 6 + (i % 4) * 22, a)}L${pt(f, R - (i % 3) * 30, a + 0.012)}" stroke="${w.ray}" stroke-width="0.8" opacity="0.45" fill="none"/>`);
+    const from = PITH + 6 + (i % 4) * 22;
+    const to = edge - (i % 3) * 30;
+    if (to > from) out.push(`<path d="M${pt(f, from, a)}L${pt(f, to, a + 0.012)}" stroke="${w.ray}" stroke-width="0.8" opacity="0.45" fill="none"/>`);
   }
-  days.forEach((d, i) => {
+  days.slice(0, upto).forEach((d, i) => {
     const r0 = bounds[i];
     const r1 = bounds[i + 1];
     const gap = Math.min(1.2, (r1 - r0) * 0.22);
@@ -95,7 +98,7 @@ export function drawTrunk({ days, seed, theme, only = null }) {
   });
   out.push(`<path d="${circle(f, PITH * 0.45)}" fill="${w.grain}"/>`);
   days.forEach((d, i) => {
-    const label = labelFor(d.day, i, days.length);
+    const label = i < upto && labelFor(d.day, i, days.length);
     if (!label) return;
     const r = (bounds[i] + bounds[i + 1]) / 2;
     out.push(`<text x="${C}" y="${n(C + r * f(Math.PI / 2))}" font-family="Figtree, system-ui, sans-serif" font-size="10" font-weight="600" text-anchor="middle" dominant-baseline="central" fill="${w.text}" stroke="${w.halo}" stroke-width="3" paint-order="stroke" style="pointer-events:none">${label}</text>`);
