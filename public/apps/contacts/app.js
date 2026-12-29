@@ -398,7 +398,7 @@ function Contacts({ ctx }) {
             <button type="button" class="contacts-rowmain" onClick=${(e) => (picked || e.ctrlKey || e.metaKey ? pick(c.id) : select(c.id))} onKeyDown=${(e) => listKeys(e, c)}>
               <${Avatar} c=${c} />
               <span class="contacts-rowtext"><strong class="ellipsis">${c.name || 'No name'}</strong>
-                <span class="ellipsis muted small">${b ? `${M.birthdayText(c.birthday)}${b.age ? ` · turns ${b.age}` : ''}` : c.org || c.email || c.phone}</span></span>
+                <span class="ellipsis muted small">${b ? [b.age && `turns ${b.age}`, M.birthdayText(c.birthday).replace(/,? \d{4}$/, '')].filter(Boolean).join(' · ') : c.org || c.email || c.phone}</span></span>
               ${b && html`<span class=${cls('chip', b.days <= 7 && 'contacts-soon')}>${M.daysText(b.days)}</span>`}
             </button>
             <${IconButton} icon="star" size=${14} class=${cls('contacts-star', c.favorite && 'on')} title=${`${c.favorite ? 'Unfavourite' : 'Favourite'} ${c.name || 'contact'}`} onClick=${() => toggleFav(c)} />

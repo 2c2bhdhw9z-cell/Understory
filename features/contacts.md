@@ -1,22 +1,16 @@
 ## Contacts
 - Add and edit people: press "New contact", type a name, email, phone, company, address or notes; everything saves by itself and survives a reload.
-- Delete with Undo: open a contact, press "Delete", then "Undo" in the message.
 - Favourites: press the star beside a contact and open "Favourites" in the sidebar.
 - Tags and groups: type in "Add a tag" and press Enter; the tag appears in the sidebar as a group.
 - Search and sort: type in "Search contacts" (also finds notes and tags) or use "Sort by" (first name, last name, company, recently added).
 - Initials avatars: each contact gets a coloured circle with their initials; pick another under "Avatar colour".
-- Birthdays list: enter a "Birthday" and open "Birthdays" in the sidebar to see who is next, in how many days and what age.
-- Yearly birthday reminder: with a birthday set, "Remind me every year at 09:00" adds a server reminder that follows edits and deletion.
-- Import vCard: press "Import", choose "vCard from this computer…" and pick a .vcf; cards already there are skipped and Undo removes the new ones.
-- Open .vcf from Files: open any .vcf file in Files and confirm "Import".
-- Export vCard: press "Export" (the shown list) and choose "Download .vcf".
-- Find and merge duplicates: press "Find duplicates", then "Merge all"; details are combined and "Undo" splits them again.
-- Write mail: put a username in "Account here (for Mail)" (or name a contact with no email like the account) and press "Write mail"; Mail opens with them in "To". Outside addresses offer your computer's mail program.
-- Birthday without a year: tick "Year unknown" under the birthday.
-- Export one contact or save to Files: press "Export vCard" on a contact, or "Export", then "Save to Files…".
-- Import from Files: press "Import", choose "vCard from Files…".
-- Keyboard and right-click: arrow keys move through the list, Delete removes (with Undo), right-click a row for Open, Favourite, Write mail and Delete.
-- Roots links: press "+ Link" at the bottom of a contact to connect a note, task, event or file.
+- Birthdays: enter a "Birthday" (tick "Year unknown" to leave out the year) and open "Birthdays" in the sidebar to see who is next, in how many days and, with a year, their age; each has a "Remind me every year at 09:00" switch.
+- Import vCard: press "Import", then "vCard from this computer…" or "vCard from Files…" (or open a .vcf in Files and confirm "Import"); cards that add nothing new are skipped and "Undo" removes the imported ones.
+- Export vCard: press "Export" (the shown list) or "Export vCard" on a contact, then "Download .vcf" or "Save to Files…".
+- Find and merge duplicates: add two contacts with the same name, press "Find duplicates", then "Merge all"; details are combined and "Undo" splits them again.
+- Write mail: type the second account's username in "Account here (for Mail)" and press "Write mail"; Mail opens with them in "To" (for an outside email address it offers your computer's mail program).
+- Delete with Undo, keyboard and right-click: press "Delete" on a contact (or the Delete key in the list), then "Undo"; arrow keys move through the list and right-click offers Open, favourite, Write mail and Delete.
+- Roots links: press "+ Link" at the bottom of a contact and pick a note, task, event or file you have made.
 - Search from anywhere: press Ctrl+K, type a contact's name and press Enter.
 - Act on several: press "Select" (or Ctrl+click rows), then "Tag", "Favourite", "Export selected" or "Delete selected" (with Undo).
 - Copy details: press the copy button beside Email or Phone.
