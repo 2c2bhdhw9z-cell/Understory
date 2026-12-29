@@ -380,7 +380,7 @@ function Library({ ctx, books, openPath, openSample, openRecord, pick, remove })
         <button type="button" class="reader-open" onClick=${() => openRecord(b)}><${Icon} name="book-open" size=${22} /><strong>${b.title}</strong>
           <span class="muted small">${b.id === 'sample' ? 'Sample text' : b.path}</span></button>
         <div class="reader-progress" role="progressbar" aria-valuenow=${Math.round((b.progress || 0) * 100)} aria-label="Read so far"><i style=${`width:${(b.progress || 0) * 100}%`}></i></div>
-        <div class="row"><span class="muted small grow">${Math.round((b.progress || 0) * 100)}% · ${(b.highlights || []).length} highlights · ${fmt.ago(b.openedAt || b.createdAt)}</span>
+        <div class="row"><span class="muted small grow">${Math.round((b.progress || 0) * 100)}% · ${(b.highlights || []).length} ${(b.highlights || []).length === 1 ? 'highlight' : 'highlights'} · ${fmt.ago(b.openedAt || b.createdAt)}</span>
           <${IconButton} icon="x" size=${13} title=${`Remove ${b.title} from the shelf`} onClick=${() => remove(b)} /></div>
       </article>`)}</div>
     </div>
@@ -394,7 +394,8 @@ function Reader({ ctx }) {
   const ready = books !== null;
 
   const show = async (base, markup) => {
-    const old = await col.get(base.id).catch(() => null);
+    // Listed rather than fetched by id: a book opened for the first time is not an error.
+    const old = (await col.list().catch(() => [])).find((b) => b.id === base.id);
     const rec = { block: 0, progress: 0, bookmarks: [], highlights: [], notesText: '', ...old, ...base, openedAt: Date.now() };
     const saved = await col.put(rec.id, rec);
     setOpen({ rec: saved, html: markup, key: rec.id + ':' + saved.openedAt });
@@ -427,10 +428,11 @@ function Reader({ ctx }) {
     else if (args?.id) col.get(args.id).then(openRecord).catch(() => {});
   };
   useEffect(() => { go(ctx.args); return ctx.onArgs(go); }, []);
-  const pick = async () => { const p = await ctx.pickFile({}); if (p) openPath(p); };
+  // Start at Home: that is where Files puts an upload, and Documents is one click away.
+  const pick = async () => { const p = await ctx.pickFile({ folder: '/' }); if (p) openPath(p); };
   const remove = async (b) => {
     const marks = (b.highlights || []).length + (b.bookmarks || []).length;
-    if (marks && !(await ctx.confirm(`Its ${marks} bookmarks and highlights will be deleted too. The file itself stays.`, { title: 'Remove from shelf?', ok: 'Remove', danger: true }))) return;
+    if (marks && !(await ctx.confirm(`Its ${marks === 1 ? 'bookmark or highlight' : `${marks} bookmarks and highlights`} will be deleted too. The file itself stays.`, { title: 'Remove from shelf?', ok: 'Remove', danger: true }))) return;
     await col.remove(b.id);
     ctx.toast('Removed from the shelf.', { action: 'Undo', onAction: () => { const { createdAt, updatedAt, ...d } = b; col.create(d).catch((e) => ctx.toast(e.message)); } });
   };

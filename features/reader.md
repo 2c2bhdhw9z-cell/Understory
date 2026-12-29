@@ -1,9 +1,8 @@
 ## Reader
 
 - Sample text: open Reader and click Read "Field notes", a short original piece with chapters.
-- Open a text file: click "Open a file" and pick a .md, .txt or .html file from your Files (use "Upload" in Files first if you have none).
-- Reading themes: open a text, click the "T" button and choose Paper, Sepia or Dusk.
-- Text settings: in the same bar use A−/A+, Serif/Sans, Narrow/Medium/Wide and Tight/Normal/Airy.
+- Open a text file: click "Open a file" and pick a .md, .txt or .html file (none yet? add one with "Upload" in Files; it appears in the picker under Home).
+- Themes and text settings: open a text and click the "T" button: Paper, Sepia or Dusk, A−/A+, Serif/Sans, Narrow/Medium/Wide and Tight/Normal/Airy.
 - Contents: click the list button and pick a heading; in .txt files, lines such as "CHAPTER TWO" count as headings.
 - Bookmarks: click the bookmark button (or press Ctrl+D) to keep a place; jump back from the list button's "Marks" tab.
 - Highlights: drag across some text and click a colour; click a highlight to change its colour or remove it (with Undo).
