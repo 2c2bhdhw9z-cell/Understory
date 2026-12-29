@@ -26,3 +26,5 @@
 - Replace across files: in Search fill "Replace with", click "All" and confirm.
 - File history: click the clock button, pick a version to see lines added and removed since, then "Restore this version".
 - Open from Files: double-click a .js, .ts, .json, .html, .css, .py or .xml file in Files and it opens in Code.
+- Go to file: press Ctrl+P (or the compass button), type part of a name and press Enter.
+- Drag to organise: drag a file or folder onto a folder in the tree to move it; drop files from your computer onto the tree to add them.

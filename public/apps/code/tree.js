@@ -56,7 +56,8 @@ export function Tree({ rows, open, selected, active, unsaved, onClick, onToggle,
     ${rows.map(({ f, depth }) => html`<button type="button" role="treeitem" key=${f.id} data-path=${f.path} title=${f.path}
       class=${cls('code-row', selected === f.path && 'selected', active === f.path && 'active')}
       style=${`padding-left:${6 + depth * 13}px`} aria-expanded=${f.type === 'dir' ? String(open.has(f.path)) : undefined}
-      onClick=${() => onClick(f)} onContextMenu=${(e) => onMenu(e, f)}>
+      onClick=${() => onClick(f)} onContextMenu=${(e) => onMenu(e, f)}
+      draggable="true" onDragStart=${(e) => { e.dataTransfer.setData('text/x-code-path', f.path); e.dataTransfer.effectAllowed = 'move'; }}>
       <span class="code-twist">${f.type === 'dir' && html`<${Icon} name=${open.has(f.path) ? 'chevron-down' : 'chevron-right'} size=${12} />`}</span>
       <${Icon} name=${f.type === 'dir' ? (open.has(f.path) ? 'folder-open' : 'folder') : iconFor(f.path)} size=${14} />
       <span class="ellipsis grow">${f.name}</span>

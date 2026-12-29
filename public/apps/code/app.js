@@ -7,6 +7,7 @@ import { OutputPanel, useOutput, isScript } from './run.js';
 import { SearchPanel } from './search.js';
 import { showHistory } from './versions.js';
 import { chooseTemplate } from './templates.js';
+import { quickOpen } from './quickopen.js';
 
 const MAX_OPEN = 1_500_000;
 const RELOAD = 'reload';
@@ -300,20 +301,60 @@ function Code({ ctx }) {
       await refresh();
     } catch (e) { ctx.toast(e.message); }
   };
+  /** Moves or renames a file or folder; open tabs and unfolded folders follow. */
+  const moveTo = async (from, to) => {
+    if (byPath.has(to)) { ctx.toast(`${nameOf(to)} already exists in that folder.`); return; }
+    try {
+      await saveUnder(from);
+      await ctx.fs.move(from, to);
+      for (const tab of S.tabs) if (tab.path === from || tab.path.startsWith(from + '/')) relocate(tab, to + tab.path.slice(from.length));
+      setOpen((old) => new Set([...old].map((p) => (p === from || p.startsWith(from + '/') ? to + p.slice(from.length) : p))));
+      setSelected(to);
+      expandTo(to);
+      await refresh();
+    } catch (e) { ctx.toast(e.message); }
+  };
+  const dropFolder = (e) => {
+    const f = byPath.get(e.target.closest('[data-path]')?.dataset.path);
+    return !f ? ROOT : f.type === 'dir' ? f.path : parentOf(f.path);
+  };
+  const accepts = (e) => e.dataTransfer.types.includes('text/x-code-path') || e.dataTransfer.types.includes('Files');
+  const onDragOver = (e) => {
+    if (!accepts(e)) return;
+    e.preventDefault();
+    const folder = dropFolder(e);
+    for (const row of e.currentTarget.querySelectorAll('[data-path]')) row.classList.toggle('drop', row.dataset.path === folder);
+  };
+  const endDrag = (e) => { for (const row of e.currentTarget.querySelectorAll('.drop')) row.classList.remove('drop'); };
+  const onDrop = async (e) => {
+    if (!accepts(e)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    endDrag(e);
+    const folder = dropFolder(e);
+    const from = e.dataTransfer.getData('text/x-code-path');
+    if (from) {
+      if (parentOf(from) !== folder && folder !== from && !folder.startsWith(from + '/')) await moveTo(from, `${folder}/${nameOf(from)}`);
+      return;
+    }
+    for (const file of [...e.dataTransfer.files]) {
+      if (file.size > MAX_OPEN) ctx.toast(`${file.name} is too large for Code; add it with Files.`);
+      else await ctx.fs.write(`${folder}/${file.name}`, file, { overwrite: false }).catch((x) => ctx.toast(x.message));
+    }
+    expandTo(folder + '/x');
+    await refresh();
+  };
+  const goToFile = async () => {
+    const paths = [...new Set([...(all || []).filter((f) => f.type === 'file' && f.path.startsWith(ROOT + '/')).map((f) => f.path), ...S.tabs.map((t) => t.path)])];
+    const path = await quickOpen(ctx, paths);
+    if (path) await openFile(path);
+  };
+
   const rename = async (f) => {
     const name = (await ctx.prompt('New name', { title: `Rename ${f.name}`, value: f.name, ok: 'Rename' }))?.trim();
     if (!name || name === f.name) return;
-    const to = `${parentOf(f.path)}/${name}`;
     if (name.includes('/')) { ctx.toast('A name cannot contain “/”.'); return; }
-    if (byPath.has(to)) { ctx.toast(`${name} already exists in this folder.`); return; }
-    try {
-      await saveUnder(f.path);
-      await ctx.fs.move(f.path, to);
-      for (const tab of S.tabs) if (tab.path === f.path || tab.path.startsWith(f.path + '/')) relocate(tab, to + tab.path.slice(f.path.length));
-      setOpen((old) => new Set([...old].map((p) => (p === f.path || p.startsWith(f.path + '/') ? to + p.slice(f.path.length) : p))));
-      setSelected(to);
-      await refresh();
-    } catch (e) { ctx.toast(e.message); }
+    await moveTo(f.path, `${parentOf(f.path)}/${name}`);
   };
   const remove = async (f) => {
     const what = f.type === 'dir' ? `the folder “${f.name}” and everything in it` : `“${f.name}”`;
@@ -501,6 +542,7 @@ function Code({ ctx }) {
   useEffect(() => {
     ctx.shortcut('ctrl+s', () => { saveNow(); });
     ctx.shortcut('ctrl+shift+f', () => { searchFiles(); });
+    ctx.shortcut('ctrl+p', () => { goToFile(); });
   });
 
   useEffect(() => {
@@ -548,6 +590,7 @@ function Code({ ctx }) {
       ${(previewTarget() || output.mode === 'preview') && html`<${Button} icon="eye" small title="Show or hide the live preview" active=${output.mode === 'preview'} onClick=${preview}>Preview<//>`}
       ${active && ext !== '.py' && html`<${Button} icon="wand-2" variant="ghost" small title=${ext === '.json' ? 'Check and format this JSON' : 'Re-indent the whole file'} onClick=${format}>${ext === '.json' ? 'Format JSON' : 'Indent'}<//>`}
       <span class="spacer"></span>
+      <${IconButton} icon="compass" title="Go to file (Ctrl+P)" onClick=${goToFile} />
       <${IconButton} icon="search" title="Find and replace (Ctrl+F)" disabled=${!active} onClick=${command(C.openSearchPanel)} />
       <${IconButton} icon="list-ordered" title="Go to line (Ctrl+G)" disabled=${!active} onClick=${() => active && C.gotoLine(view.current)} />
       <${IconButton} icon="hash" title="Comment or uncomment (Ctrl+/)" disabled=${!active || ext === '.json'} onClick=${command(C.toggleComment)} />
@@ -557,7 +600,7 @@ function Code({ ctx }) {
     <div class="app-row">
       ${showSide && html`<aside class="code-side">
         <div class="code-sidetop"><${Segmented} value=${side} onChange=${(v) => (v === 'search' ? searchFiles() : setSide(v))} options=${[{ value: 'files', label: 'Files', icon: 'folder' }, { value: 'search', label: 'Search', icon: 'search', title: 'Search in all files (Ctrl+Shift+F)' }]} /></div>
-        ${side === 'files' ? html`<div class="code-files" onContextMenu=${(e) => !e.target.closest('[data-path]') && treeMenu(e, null)}
+        ${side === 'files' ? html`<div class="code-files" onDragOver=${onDragOver} onDragLeave=${(e) => !e.currentTarget.contains(e.relatedTarget) && endDrag(e)} onDrop=${onDrop} onDragEnd=${endDrag} onContextMenu=${(e) => !e.target.closest('[data-path]') && treeMenu(e, null)}
             onClick=${(e) => e.target === e.currentTarget && setSelected(null)}>
           <div class="code-rootname"><${Icon} name="folder" size=${13} /> Projects</div>
           ${all && !rows.length && html`<div class="code-hint">No files yet. Start with a template, or make a file.

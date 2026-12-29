@@ -292,4 +292,20 @@ fetch('/api/fs/all').then(() => console.log('api: reached'), () => console.log('
   await win.locator('.code-tab.active', { hasText: 'main.py' }).waitFor();
   assert.equal(await win.locator('.code-side').count(), 0);
   await os.shot('code-500');
+
+  step('go to file by name; drag files into folders and in from the computer');
+  await win.evaluate((el) => { el.style.width = '1120px'; });
+  await win.locator('.code-side').waitFor({ state: 'attached' }).catch(() => {});
+  if (!(await win.locator('.code-side').count())) await button('Show or hide the sidebar').click();
+  await page.keyboard.press('Control+p');
+  await page.getByLabel('File name').pressSequentially('two', { delay: 40 });
+  await page.keyboard.press('Enter');
+  await win.locator('.code-tab.active[title="/Projects/site/two.html"]').waitFor();
+  await win.getByRole('tab', { name: 'Files' }).click();
+  await row('two.html').dragTo(row('js-program'));
+  await win.locator('.code-tab.active[title="/Projects/js-program/two.html"]').waitFor();
+  const drop = await page.evaluateHandle(() => { const d = new DataTransfer(); d.items.add(new File(['body { margin: 0 }'], 'dropped.css', { type: 'text/css' })); return d; });
+  await row('js-program').dispatchEvent('drop', { dataTransfer: drop });
+  await row('dropped.css').waitFor();
+  await onDisk('/Projects/js-program/dropped.css', (t) => t.includes('margin'), 'uploaded');
 });

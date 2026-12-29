@@ -17,6 +17,7 @@
 .code-row { display: flex; align-items: center; gap: 5px; width: 100%; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--text-2); font: 13px var(--font-ui); text-align: left; padding-top: 3px; padding-bottom: 3px; padding-right: 6px; cursor: pointer; flex: none; }
 .code-row:hover, .code-row.selected { background: var(--surface-3); color: var(--text); }
 .code-row.active { background: color-mix(in srgb, var(--accent) 24%, transparent); color: var(--text); font-weight: 600; }
+.code-row.drop { outline: 2px dashed var(--accent-line); outline-offset: -2px; }
 .code-twist { width: 12px; flex: none; display: inline-flex; }
 .code-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--warning); flex: none; }
 .code-hint { font-size: 12px; color: var(--muted); padding: 6px 8px; display: flex; flex-direction: column; align-items: flex-start; gap: 8px; }
@@ -88,6 +89,8 @@
 .code.narrow .code-path, .code.narrow .code-size { display: none; }
 
 /* ---- dialogs ---- */
+.code-quick { height: min(320px, 50vh); overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--bg); }
+.code-quick .list-item { padding: 6px 10px; }
 .code-templates { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 8px; max-height: 46vh; overflow: auto; }
 .code-template { display: flex; align-items: center; gap: 10px; border: 1px solid var(--border); border-radius: var(--radius); background: var(--surface-2); color: var(--text); font: 13px var(--font-ui); text-align: left; padding: 10px; cursor: pointer; }
 .code-template:hover { background: var(--surface-3); }
