@@ -13,7 +13,7 @@ const theme = C.EditorView.theme({
   '.cm-gutters': { backgroundColor: 'var(--surface-2)', color: 'var(--muted)', border: 'none', borderRight: '1px solid var(--border)' },
   '.cm-activeLine': { backgroundColor: 'color-mix(in srgb, var(--surface-3) 40%, transparent)' },
   '.cm-activeLineGutter': { backgroundColor: 'var(--surface-3)', color: 'var(--text)' },
-  '.cm-foldGutter span': { cursor: 'pointer', padding: '0 2px', display: 'inline-flex', height: '100%', alignItems: 'center' },
+  '.cm-foldGutter span': { cursor: 'pointer', padding: '0 2px', display: 'inline-flex', height: '1.55em', alignItems: 'center' },
   '.cm-foldPlaceholder': { background: 'var(--surface-3)', border: '1px solid var(--border)', color: 'var(--muted)', padding: '0 6px' },
   '.cm-panels': { backgroundColor: 'var(--surface-2)', color: 'var(--text)' },
   '.cm-panels-top': { borderBottom: '1px solid var(--border)' },
