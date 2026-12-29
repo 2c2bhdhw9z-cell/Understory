@@ -447,6 +447,7 @@ export function createController(ctx, redraw) {
     if (single) block = M.blockAround(s, a.r1, a.c1);
     else if (wholeColumn) { const end = M.extent(s); block = { r1: 0, c1: 0, r2: end.r, c2: end.c }; }
     if (block.r2 <= block.r1) { ctx.toast('Nothing to sort here yet.'); return focusGrid(); }
+    if (single || wholeColumn) block = M.withoutTotals(s, block);
     if (M.hasHeader(S.book, s.id, block)) block = { ...block, r1: block.r1 + 1 };
     const col = Math.max(block.c1, Math.min(block.c2, S.sel.c));
     apply(M.sortRange(S.book, s.id, block, col, desc));
@@ -488,7 +489,7 @@ export function createController(ctx, redraw) {
     S.chart = null;
     queueSave();
     redraw();
-    setTimeout(() => { dom.scroll?.scrollTo(place.left, place.top); focusGrid(); });
+    setTimeout(() => { dom.scroll?.scrollTo(place.left, place.top); if (!S.renaming) focusGrid(); });
     return undefined;
   }
   function addSheet() {
@@ -496,7 +497,7 @@ export function createController(ctx, redraw) {
     apply(M.addSheet(S.book));
     S.sel = { r: 0, c: 0, r2: 0, c2: 0 };
     redraw();
-    setTimeout(() => { dom.scroll?.scrollTo(0, 0); focusGrid(); });
+    setTimeout(() => { dom.scroll?.scrollTo(0, 0); if (!S.renaming) focusGrid(); });
   }
   function renameSheet(id, name) {
     name = name.trim();

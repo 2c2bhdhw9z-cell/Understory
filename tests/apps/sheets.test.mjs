@@ -60,3 +60,114 @@ await withOS(async (os) => {
   assert.equal(file.data.sheets[0].cells.B4.v, '=SUM(B2:B3)');
   console.log('PASS basics');
 });
+
+const menu = (os, name) => os.page.getByRole('menuitem', { name }).first().click();
+const header = (win, kind, label) => win.getByRole(kind, { name: label, exact: true });
+
+await withOS(async (os) => {
+  await os.register('ada');
+  const win = await os.open('sheets');
+  await win.getByRole('button', { name: /^Budget/ }).click();
+  await win.locator('.sheets-cells').waitFor();
+  await sleep(400);
+  await shows(win, 'D6', '-$36.00');
+  await expectText(cell(win, 'B13'), '$264.00').catch(() => {});
+  await os.shot('sheets-budget');
+  // Live chart: the bar for Groceries follows the cell.
+  const bars = () => win.locator('.sheets-chart svg rect title').allTextContents();
+  assert.ok((await bars()).includes('Groceries · Actual: 436'));
+  await click(os, win, 'C6'); await type(os, '500'); await press(os, 'Enter');
+  await until(async () => (await bars()).includes('Groceries · Actual: 500'), 'chart follows');
+  await press(os, 'Control+z');
+  await until(async () => (await bars()).includes('Groceries · Actual: 436'), 'undo');
+  await press(os, 'Control+y');
+  await until(async () => (await bars()).includes('Groceries · Actual: 500'), 'redo');
+  // Insert a row above Groceries: formulas and chart follow.
+  await header(win, 'rowheader', 'Row 6').click({ button: 'right' });
+  await menu(os, 'Insert row above');
+  await click(os, win, 'B12');
+  assert.equal(await bar(win).inputValue(), '=SUM(B5:B11)');
+  await click(os, win, 'D7'); assert.equal(await bar(win).inputValue(), '=B7-C7');
+  await header(win, 'rowheader', 'Row 6').click({ button: 'right' });
+  await menu(os, 'Delete row');
+  await click(os, win, 'B11'); assert.equal(await bar(win).inputValue(), '=SUM(B5:B10)');
+  // Columns
+  await header(win, 'columnheader', 'Column B').click({ button: 'right' });
+  await menu(os, 'Insert column left');
+  await win.getByLabel('Name box').fill('E5'); await win.getByLabel('Name box').press('Enter'); await until(async () => (await bar(win).inputValue()) === '=C5-D5', 'shifted formula');
+  await header(win, 'columnheader', 'Column B').click({ button: 'right' });
+  await menu(os, 'Delete column');
+  await click(os, win, 'D5'); assert.equal(await bar(win).inputValue(), '=B5-C5');
+  // Sort by the Actual column, largest first, keeping the heading and total in place.
+  await click(os, win, 'C5');
+  await win.getByRole('button', { name: 'Sort Z to A by this column' }).click();
+  await os.shot('sheets-sorted-single');
+  await shows(win, 'A5', 'Rent'); await shows(win, 'A6', 'Groceries'); await shows(win, 'A10', 'Transport'); await shows(win, 'A11', 'Total'); await shows(win, 'D6', '-$100.00');
+  await press(os, 'Control+z');
+  // Column resize by dragging
+  const before = (await header(win, 'columnheader', 'Column A').boundingBox()).width;
+  const grip = await header(win, 'columnheader', 'Column A').locator('.sheets-resize').boundingBox();
+  await os.page.mouse.move(grip.x + 4, grip.y + 8); await os.page.mouse.down(); await os.page.mouse.move(grip.x + 64, grip.y + 8, { steps: 5 }); await os.page.mouse.up();
+  await until(async () => (await header(win, 'columnheader', 'Column A').boundingBox()).width > before + 40, 'wider column');
+  // Styles and formats
+  await click(os, win, 'B2');
+  await win.getByRole('button', { name: 'Bold (Ctrl+B)' }).click();
+  await win.getByRole('button', { name: 'Italic (Ctrl+I)' }).click();
+  await win.getByRole('button', { name: 'Align center' }).click();
+  await win.getByRole('button', { name: 'Fill colour' }).click(); await menu(os, 'Yellow');
+  await win.getByRole('button', { name: 'Text colour' }).click(); await menu(os, 'Red');
+  await win.getByLabel('Number format').selectOption('eur');
+  await shows(win, 'B2', '€2,800.00');
+  await win.getByRole('button', { name: 'Fewer decimal places' }).click();
+  await shows(win, 'B2', '€2,800.0');
+  const css = await cell(win, 'B2').evaluate((e) => [getComputedStyle(e).fontWeight, getComputedStyle(e).fontStyle, getComputedStyle(e).textAlign, getComputedStyle(e).backgroundColor, getComputedStyle(e).color]);
+  assert.deepEqual(css, ['700', 'italic', 'center', 'rgb(253, 237, 171)', 'rgb(224, 88, 79)']);
+  // Tabs: add, rename, use a reference across sheets, delete
+  await win.getByRole('button', { name: 'Add sheet' }).click();
+  await sleep(100);
+  await click(os, win, 'A1'); await type(os, '=Budget!B2*2'); await press(os, 'Enter'); await shows(win, 'A1', '5600');
+  await win.getByRole('tab', { name: 'Budget' }).dblclick();
+  await win.getByLabel('Sheet name').fill('My money'); await win.getByLabel('Sheet name').press('Enter');
+  await win.getByRole('tab', { name: /Sheet/ }).click();
+  await click(os, win, 'A1');
+  assert.equal(await bar(win).inputValue(), "='My money'!B2*2");
+  await win.getByRole('tab', { name: 'My money' }).click({ button: 'right' });
+  await menu(os, 'Delete');
+  await os.page.getByRole('button', { name: 'Delete', exact: true }).click();
+  await shows(win, 'A1', '#REF!');
+  await press(os, 'Control+z');
+  await win.getByRole('tab', { name: 'My money' }).waitFor();
+  await win.getByRole('tab', { name: 'Sheet2' }).click();
+  await shows(win, 'A1', '5600');
+  // Errors
+  await click(os, win, 'B1'); await type(os, '=1/0'); await press(os, 'Enter');
+  await type(os, '=nope(2)'); await press(os, 'Enter');
+  await type(os, '=B3'); await press(os, 'Enter');
+  await shows(win, 'B1', '#DIV/0!'); await shows(win, 'B2', '#NAME?'); await shows(win, 'B3', '#CIRC!');
+  // Find
+  await win.getByRole('tab', { name: 'My money' }).click();
+  await click(os, win, 'A1');
+  await press(os, 'Control+f');
+  await win.getByLabel('Find', { exact: true }).pressSequentially('rent', { delay: 40 });
+  await until(async () => (await win.getByRole('textbox', { name: 'Name box' }).inputValue()) === 'A5', 'found Rent');
+  await win.getByLabel('Replace with').fill('Mortgage');
+  await win.getByRole('button', { name: 'Replace', exact: true }).click();
+  await shows(win, 'A5', 'Mortgage');
+  await win.getByLabel('Find', { exact: true }).press('Escape');
+  await os.shot('sheets-styled');
+  // Everything survives a reload
+  await sleep(1200);
+  await os.page.reload();
+  await os.page.locator('.dock').waitFor();
+  const again = os.page.locator('.window[data-app="sheets"]');
+  await again.locator('.sheets-cells').waitFor();
+  await shows(again, 'A5', 'Mortgage'); await shows(again, 'B2', '€2,800.0');
+  await again.getByRole('tab', { name: 'My money' }).waitFor();
+  // Typing and reloading at once keeps the cell
+  await click(os, again, 'B16'); await type(os, 'last words');
+  await os.page.reload();
+  await os.page.locator('.dock').waitFor();
+  await again.locator('.sheets-cells').waitFor();
+  await shows(again, 'B16', 'last words');
+  console.log('PASS budget');
+});

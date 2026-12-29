@@ -98,7 +98,7 @@ export function ChartSvg({ data, type, w, h }) {
   let lx = left;
   return html`<svg width=${w} height=${h} role="img" aria-label=${type === 'bar' ? 'Bar chart' : 'Line chart'}>
     ${ticks.map((v) => html`<line x1=${left} x2=${w - 10} y1=${y(v)} y2=${y(v)} class=${v === 0 ? 'sheets-zero' : 'sheets-gridline'} /><text x=${left - 6} y=${y(v) + 4} text-anchor="end">${short(v)}</text>`)}
-    ${labels.map((label, i) => i % every === 0 && html`<text x=${left + slot * (i + 0.5)} y=${h - 6} text-anchor="middle">${clip(label, Math.max(3, Math.floor((slot * every) / 7)))}</text>`)}
+    ${labels.map((label, i) => i % every === 0 && html`<text x=${left + slot * (i + 0.5)} y=${h - 6} text-anchor="middle">${clip(label, Math.max(3, Math.floor((slot * every) / 5.8)))}</text>`)}
     ${type === 'bar' && series.map((s, k) => s.values.map((v, i) => v !== null && html`<rect x=${left + slot * i + slot * 0.13 + bar * k} width=${Math.max(1, bar - 1)} rx="2"
       y=${Math.min(y(v), y(0))} height=${Math.abs(y(v) - y(0))} style=${{ fill: COLORS[k % COLORS.length] }}><title>${`${labels[i]} · ${s.name}: ${general(v)}`}</title></rect>`))}
     ${type === 'line' && series.map((s, k) => {

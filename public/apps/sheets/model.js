@@ -1,7 +1,7 @@
 // Workbook data and every edit that can be made to it. Pure functions: each returns a new workbook.
 import {
   Calc, Err, DateVal, MAX_ROWS, MAX_COLS, cellName, colName, parseName, parseNumber, literal, general, textOf, serialToIso,
-  mapRefs, shiftFormula, adjustFormula, adjustSpan, refText,
+  mapRefs, shiftFormula, adjustFormula, adjustSpan, refText, tokenize,
 } from './formula.js';
 
 export const COL_W = 104;
@@ -416,6 +416,23 @@ export function hasHeader(book, sheetId, area) {
     if (typeof calc.value(sheet, area.r1, c) === 'string' && second !== null && typeof second !== 'string') return true;
   }
   return false;
+}
+
+/** Drops totals from the bottom of a table, so sorting never mixes them in with the rows they add up. */
+export function withoutTotals(sheet, area) {
+  const out = { ...area };
+  const isTotal = (r) => {
+    for (let c = area.c1; c <= area.c2; c++) {
+      const raw = sheet.cells[cellName(r, c)]?.v || '';
+      if (raw[0] !== '=') continue;
+      for (const t of tokenize(raw.slice(1))) {
+        if (t.t === 'ref' && t.sheet === null && t.b && t.a.r >= area.r1 && t.b.r < r && t.a.c === c && t.b.c === c) return true;
+      }
+    }
+    return false;
+  };
+  while (out.r2 > out.r1 + 1 && isTotal(out.r2)) out.r2--;
+  return out;
 }
 
 /** The block of filled cells around a position, as Ctrl+A or "sort this table" understands it. */

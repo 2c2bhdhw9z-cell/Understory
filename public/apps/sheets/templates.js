@@ -37,7 +37,7 @@ function budget() {
     return money ? { fmt: 'currency' } : null;
   });
   sheet.cols = { 0: 170, 1: 110, 2: 110, 3: 110 };
-  sheet.charts = [{ id: 'budget1', type: 'bar', title: 'Planned and actual', range: { r1: 3, c1: 0, r2: last - 1, c2: 2 }, x: 520, y: 26, w: 460, h: 290 }];
+  sheet.charts = [{ id: 'budget1', type: 'bar', title: 'Planned and actual', range: { r1: 3, c1: 0, r2: last - 1, c2: 2 }, x: 612, y: 26, w: 420, h: 290 }];
   return { name: 'Budget', book: newBook([sheet]) };
 }
 
