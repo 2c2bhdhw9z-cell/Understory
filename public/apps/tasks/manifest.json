@@ -1,0 +1,10 @@
+{
+  "name": "Tasks",
+  "description": "To-dos in plain words, with lists, a board and reminders",
+  "category": "Plan",
+  "order": 3,
+  "icon": "icon.svg",
+  "window": { "width": 1080, "height": 680, "minWidth": 440, "minHeight": 380 },
+  "single": true,
+  "collections": [{ "name": "tasks", "label": "Task", "title": "title", "text": ["notes"] }]
+}
