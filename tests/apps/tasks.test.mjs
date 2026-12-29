@@ -180,8 +180,11 @@ await withOS(async (os) => {
   await sleep(5000);
   await title.pressSequentially(' lunch', { delay: 60 });
   await saved('Call mom about Sunday lunch', () => true, 'title autosaved');
-  await detail.getByLabel('Due date').fill(day(2));
-  await saved('Call mom about Sunday lunch', (t) => t.due === day(2), 'date saved');
+  const dateBox = await detail.getByLabel('Due date').boundingBox();
+  await page.mouse.click(dateBox.x + 12, dateBox.y + dateBox.height / 2); // the month part, then type like a person
+  const [y, m, d] = day(2).split('-');
+  await page.keyboard.type(m + d + y, { delay: 150 });
+  await saved('Call mom about Sunday lunch', (t) => t.due === day(2), 'typed date saved');
   await detail.getByRole('button', { name: 'Tomorrow', exact: true }).click();
   await os.type(detail.getByLabel('Due time'), '6.30pm'); // the old time is selected, so typing replaces it
   await detail.getByLabel('Due time').press('Enter');
@@ -407,6 +410,25 @@ await withOS(async (os) => {
   await saved(order[1], (t) => t.due === day(0));
   await win.getByRole('button', { name: 'Clear search' }).click();
   await clearToasts();
+  await win.locator('.tasks-row').first().click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Shift+ArrowDown');
+  await page.keyboard.press('Shift+ArrowDown');
+  await expectText(win.getByRole('toolbar', { name: 'Selected tasks' }), '3 selected');
+  await page.keyboard.press('x');
+  await expectText(win.getByRole('toolbar', { name: 'Selected tasks' }), '2 selected');
+  await page.keyboard.press('Escape');
+  await win.getByRole('toolbar', { name: 'Selected tasks' }).waitFor({ state: 'detached' });
+
+  step('a tag filter gives new tasks its tag');
+  await view('all');
+  await win.locator('.tasks-tagbtn', { hasText: '#home' }).click();
+  await os.type(add, 'Sweep the porch');
+  await expectText(win.locator('.tasks-chip.auto'), 'home');
+  await add.press('Enter');
+  await saved('Sweep the porch', (t) => t.tags.join() === 'home');
+  await row('Sweep the porch').waitFor();
+  await win.getByTitle('Stop filtering by this tag').click();
 
   step('search looks into notes and subtasks');
   await view('today');
@@ -446,6 +468,11 @@ await withOS(async (os) => {
   await until(async () => (await inbox())[0] === before[2], 'order survives reload');
   await inboxRow(before[2]).dragTo(win.locator('.tasks-side [data-view="list:Yard"]'));
   await saved(before[2], (t) => t.list === 'Yard');
+  const pair = (await inbox()).slice(0, 2);
+  for (const t of pair) await inboxRow(t).click({ modifiers: ['Control'] });
+  await inboxRow(pair[0]).dragTo(win.locator('.tasks-side [data-view="list:Work"]'));
+  for (const t of pair) await saved(t, (x) => x.list === 'Work', 'both dragged');
+  await page.keyboard.press('Escape');
   await row('Prune roses').dragTo(win.locator('.tasks-side [data-view="today"]'));
   await saved('Prune roses', (t) => t.due === day(0));
   await clearToasts();
@@ -512,6 +539,19 @@ await withOS(async (os) => {
   await card(moving).first().dragTo(column('High').locator('.tasks-colhead'));
   await saved(moving, (t) => t.priority === 3);
   await column('High').locator('.tasks-card', { hasText: moving }).waitFor();
+  const high = () => column('High').locator('.tasks-card .tasks-title').allInnerTexts();
+  const stack = await high();
+  assert.ok(stack.length >= 2, stack.join());
+  const cardIn = (col, t) => column(col).locator('.tasks-card', { hasText: t });
+  await cardIn('High', stack[1]).dragTo(cardIn('High', stack[0]), { targetPosition: { x: 40, y: 4 } });
+  await until(async () => (await high())[0] === stack[1], 'card moved up in its column');
+  await cardIn('High', stack[1]).click();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('ArrowRight'); // to the next column that has cards
+  await until(async () => (await page.evaluate(() => document.activeElement?.closest('.tasks-col')?.getAttribute('aria-label'))) !== 'High', 'arrow moved across columns');
+  await page.keyboard.press('ArrowLeft');
+  await until(async () => (await page.evaluate(() => document.activeElement?.closest('.tasks-col')?.getAttribute('aria-label'))) === 'High', 'and back');
+  await detail.getByRole('button', { name: 'Close details (Esc)' }).click().catch(() => {});
   const addHigh = column('Low').getByLabel('Add a task to Low');
   await os.type(addHigh, 'Sort the shed tomorrow');
   await addHigh.press('Enter');

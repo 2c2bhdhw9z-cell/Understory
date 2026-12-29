@@ -57,7 +57,9 @@ export function Field({ as = 'input', value, onType, onBlur, inputRef, ...rest }
   const grow = () => {
     const el = ref.current;
     if (as !== 'textarea' || !el) return;
-    el.style.height = 'auto';
+    // A one-line title fits its text. A larger box only grows, so the pane never jumps while you type.
+    if (rest.rows === '1') el.style.height = 'auto';
+    else if (el.scrollHeight <= el.clientHeight) return;
     el.style.height = el.scrollHeight + 2 + 'px';
   };
   const sync = () => {

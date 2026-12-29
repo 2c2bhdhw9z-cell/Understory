@@ -638,8 +638,19 @@ function Tasks({ ctx }) {
   </div>`;
 }
 
-export default function mount(el, ctx) {
-  if (!document.getElementById('css-tasks')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-tasks', rel: 'stylesheet', href: '/apps/tasks/style.css' }));
+/** Fields measure themselves when first drawn, so the styles must be in place before that. */
+function styles() {
+  let link = document.getElementById('css-tasks');
+  if (!link) document.head.append((link = Object.assign(document.createElement('link'), { id: 'css-tasks', rel: 'stylesheet', href: '/apps/tasks/style.css' })));
+  if (link.sheet) return null;
+  return new Promise((resolve) => {
+    for (const type of ['load', 'error']) link.addEventListener(type, resolve, { once: true });
+    setTimeout(resolve, 2000);
+  });
+}
+
+export default async function mount(el, ctx) {
+  await styles();
   render(html`<${Tasks} ctx=${ctx} />`, el);
   return () => render(null, el);
 }
