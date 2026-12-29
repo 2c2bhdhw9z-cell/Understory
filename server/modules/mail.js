@@ -83,7 +83,9 @@ export default function ({ route, store, auth, vfs, events, system, hooks, sendB
 
   route('PUT', '/api/mail/drafts/:id', async (c) => {
     const b = await c.json();
-    const m = draftOf(c.user.id, c.params.id);
+    const m = mine(c.user.id, c.params.id);
+    // A last autosave may land just after the draft was put in the trash; keep the words.
+    if (m.folder !== 'drafts' && !(m.folder === 'trash' && m.home === 'drafts')) throw new HttpError(409, 'That message is not a draft.');
     edit(m, b);
     save(c.user.id);
     return m;

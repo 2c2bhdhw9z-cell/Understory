@@ -177,7 +177,7 @@ function Chat({ ctx }) {
     const watch = new ResizeObserver(() => { if (stick.current && list.current) list.current.scrollTop = list.current.scrollHeight; });
     watch.observe(list.current);
     return () => watch.disconnect();
-  }, [!data]);
+  }, [!data, !query]);
 
   const rooms = data?.rooms || [];
   const people = new Map((data?.users || []).map((u) => [u.id, u]));

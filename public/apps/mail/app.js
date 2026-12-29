@@ -252,6 +252,7 @@ function Mail({ ctx }) {
       put(m);
       setQuery('');
       setSelected(m.id);
+      ctx.remember({ folder, id: m.id });
     } catch (e) { ctx.toast(e.message); }
   };
   const reply = (m, all) => {
@@ -270,7 +271,7 @@ function Mail({ ctx }) {
         setMessages(list);
         const m = list.find((x) => x.id === args.id);
         if (!m) return;
-        setFolder(m.folder);
+        setFolder(args.folder === 'starred' && m.starred ? 'starred' : m.folder);
         setQuery('');
         setSelected(m.id);
         if (!m.read) patch(m, { read: true });
@@ -278,7 +279,6 @@ function Mail({ ctx }) {
     }
   };
   useEffect(() => { startWith(ctx.args); return ctx.onArgs(startWith); }, []);
-  ctx.shortcut('ctrl+shift+m', () => compose());
 
   const pickFolder = (f) => { setFolder(f); setQuery(''); close(); };
   const menu = (e, m) => ctx.contextMenu(e, [

@@ -112,7 +112,7 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
     delete rooms()[r.id];
     saveRooms();
     store.remove(`shared/chat/messages/${r.id}.json`);
-    broadcast(r, { kind: 'room', gone: r.id, name: r.name });
+    broadcast(r, { kind: 'room', gone: r.id, name: r.name }, c.user.id);
     return { ok: true };
   });
 

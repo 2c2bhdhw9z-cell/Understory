@@ -81,7 +81,8 @@ export function Composer({ ctx, rid, label, editing, people, reply, replyName, o
     else delete all[rid];
     ctx.prefs.set('drafts', all);
   };
-  useEffect(() => { if (ctx.window.isFocused()) area.current.focus(); }, []);
+  // Take the keyboard when a conversation opens, but never from another box someone is typing in.
+  useEffect(() => { if (ctx.window.isFocused() && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) area.current.focus(); }, []);
   useEffect(() => { if (reply) area.current.focus(); }, [reply?.id]);
   useEffect(() => {
     if (!editing) return undefined;
