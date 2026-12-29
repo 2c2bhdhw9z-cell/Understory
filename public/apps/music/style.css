@@ -41,8 +41,8 @@
 
 .music-viz-button { background: transparent; border: 0; padding: 0; cursor: pointer; width: 100%; }
 .music-viz { display: block; }
-.music-viz.big { width: 100%; height: clamp(120px, 40vh, 280px); }
-.music-stage { display: flex; flex-direction: column; align-items: center; gap: 6px; padding-top: 12px; text-align: center; }
+.music-viz.big { width: 100%; flex: 1 1 0; min-height: 60px; max-height: 300px; }
+.music-stage { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 6px; text-align: center; }
 .music-stage h3 { margin: 6px 0 0; font: 600 22px var(--font-display); max-width: 100%; }
 .music-upnext { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 4px; margin-top: 8px; }
 .music-track.over { box-shadow: inset 0 2px 0 var(--accent); }
