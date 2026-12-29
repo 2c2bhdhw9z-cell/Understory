@@ -1,0 +1,42 @@
+## Terminal
+
+- A shell on your own files: open Terminal from the dock and start typing; the prompt shows your name and folder, and the input line keeps the keyboard.
+- Move around: type `cd Documents`, `pwd`, `cd ..`, `cd -`, and `cd` alone to go home.
+- List files: type `ls`, `ls -l` (size and date), `ls -a` (dot files), `ls -lh`, or `ls -R`.
+- Clickable names: type `ls`, click a folder to enter it or a file to open it; right-click a name for Open, Print, Copy path, Download and Move to Trash.
+- Folders and tree: type `mkdir -p Projects/garden/seeds`, then `tree` (also `tree -L 1`); `rmdir Projects/garden/seeds` removes an empty folder.
+- Write and read files: type `echo "moss grows" > a.txt`, `echo fern >> a.txt`, `cat a.txt`, `cat -n a.txt`, `touch b.txt`.
+- Copy and move: type `touch plan.txt; cp plan.txt copy.txt; mv copy.txt Documents; cp -r Documents Backup`, then `ls Backup`.
+- Remove to Trash: type `touch old.txt; rm old.txt`, then `trash` to see it and `restore old.txt` to bring it back (folders need `rm -r Backup`).
+- Find files: type `find . -name "*.txt"` or `find . -type d`.
+- Search inside files: type `echo -e "Moss\nfern" > g.txt`, then `grep -in moss g.txt`, `grep -v Moss g.txt`, `grep -c e g.txt` or `grep -r fern .` (matches are highlighted).
+- First and last lines, counting: type `seq 20 > n.txt`, then `head -n 3 n.txt`, `tail -n 3 n.txt`, `wc n.txt`.
+- Sort and columns: type `echo -e "b\na\nb" | sort | uniq -c`, `seq 5 | sort -r`, `echo ada,fern | cut -d , -f 2`, `echo moss | tr a-z A-Z`, `printf '%s!\n' one two`.
+- Sizes and details: type `du`, `du -s /Projects` or `stat /Documents`.
+- Pipes and redirects: type `ls / | wc -l`, `ls / > list.txt`, `cat < list.txt`, `cat nothing 2> errors.txt; cat errors.txt`.
+- Chaining and quoting: type `false && echo no ; echo yes`, `echo "two  spaces"`, `echo '$HOME' "$USER"`, `echo $(date +%A)`.
+- Variables and aliases: type `export PLACE=/Projects`, `cd $PLACE`, `alias hi='echo hello'`, `hi`; reload the page and both still work (`ll` and `la` are ready made).
+- Wildcards: type `touch {spring,summer}.md`, then `echo *.md` or `ls s*`.
+- Loops and conditions: type `for f in moss fern; do echo "$f"; done`, `if [ -d /Documents ]; then echo found; fi`, or `i=0; while [ $i -lt 3 ]; do i=$((i+1)); echo $i; done`.
+- History on the server: press Up and Down, type `history`, `!!` or `!echo`, or press Ctrl+R and type part of an old line; it is still there after signing in again.
+- Tab completion: type `cd /Doc` and press Tab; type `t` and press Tab to see every command starting with t.
+- Stop and clear: type `sleep 30` and press Ctrl+C; press Ctrl+L to clear the screen.
+- Open things: type `open /Documents`, `open settings`, `edit ideas.md`, `open ideas.md`, or `apps` and click an app name.
+- Calculator: type `calc (2+3)*4`, `calc sqrt(2)`, `calc 15% of 80` or `calc 10 km to mi`.
+- JavaScript: type `js [1,2,3].map(x => x * x)`; it runs walled off from your data and stops after 4 seconds.
+- Date and system facts: type `date`, `cal`, `cal 2027`, `whoami`, `uptime`.
+- Forest system info: type `moss` for a portrait of your Understory with a mushroom.
+- Manual: type `help` and click any command name, or type `man grep` (click an example to put it on the input line).
+- Tasks from the shell: type `task add Water the ferns tomorrow 9am #garden`, `task list`, `task done 1`; the task shows in the Tasks app.
+- Notes from the shell: type `note new Seed list -m "basil and mint"`, `note list` (click a title to open it), `note show 1`.
+- Reminders: type `remind "10s" stretch` and wait for the notification; also `remind 10m tea`, `remind list`, `remind cancel 1`.
+- Notifications: type `notify Tea is ready`.
+- Themes from the shell: type `theme mist`, `theme dusk`, `accent berry`, or `accent` and click a colour name.
+- Scripts: type `echo 'echo Hello $1' > hi.sh`, then `sh hi.sh moss` or `./hi.sh moss`; script files run line by line.
+- Download: type `download /Documents` to get the folder as a zip, or `download` with a file name to save that file.
+- Upload by dropping: drag a file from your computer onto the terminal to copy it into the current folder.
+- Drag from Files: drag a file from the Files window onto the terminal to type its path.
+- Tabs: click + (or press Alt+T) for another shell with its own folder; click a tab to switch, close it with its x or `exit`.
+- Text size: click A- or A+, or press Ctrl with + or -; the size is remembered.
+- Remembers where you were: reload the page and every tab comes back in its folder.
+- Clear errors: type `cat nothing`, `cd nowhere` or `sl` (it suggests `ls`).
