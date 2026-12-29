@@ -428,8 +428,12 @@ function Reader({ ctx }) {
     else if (args?.id) col.get(args.id).then(openRecord).catch(() => {});
   };
   useEffect(() => { go(ctx.args); return ctx.onArgs(go); }, []);
-  // Start at Home: that is where Files puts an upload, and Documents is one click away.
-  const pick = async () => { const p = await ctx.pickFile({ folder: '/' }); if (p) openPath(p); };
+  // Start in Documents; when it holds no file, start at Home, where Files puts an upload.
+  const pick = async () => {
+    const docs = await ctx.fs.list('/Documents').catch(() => []);
+    const p = await ctx.pickFile({ folder: docs.some((f) => f.type !== 'dir') ? '/Documents' : '/' });
+    if (p) openPath(p);
+  };
   const remove = async (b) => {
     const marks = (b.highlights || []).length + (b.bookmarks || []).length;
     if (marks && !(await ctx.confirm(`Its ${marks === 1 ? 'bookmark or highlight' : `${marks} bookmarks and highlights`} will be deleted too. The file itself stays.`, { title: 'Remove from shelf?', ok: 'Remove', danger: true }))) return;
