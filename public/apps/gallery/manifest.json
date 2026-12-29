@@ -1,0 +1,11 @@
+{
+  "name": "Gallery",
+  "description": "All your pictures, with a viewer, editing and slideshows",
+  "category": "Play",
+  "order": 1,
+  "icon": "icon.svg",
+  "window": { "width": 1080, "height": 700, "minWidth": 520, "minHeight": 400 },
+  "single": true,
+  "opens": [".png", ".jpg", ".jpeg", ".webp", ".gif"],
+  "openPriority": 10
+}

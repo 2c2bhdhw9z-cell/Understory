@@ -1,0 +1,332 @@
+// One picture at a time: zoom and pan, turn and flip, adjust, crop, slideshow, info.
+import { html, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, Icon, cls, fmt } from '@os/ui';
+import { ADJUST, NO_EDIT, isEdited, turned, rotate, flip, renderEdit } from './edit.js';
+
+const RATIOS = [['Free', 0], ['Square', 1], ['4:3', 4 / 3], ['16:9', 16 / 9]];
+export const srcOf = (ctx, f) => `${ctx.fs.url(f.path)}&v=${f.modified}-${f.size}`;
+
+export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash, onRename }) {
+  const [loaded, setLoaded] = useState(null);
+  const [edit, setEdit] = useState(NO_EDIT);
+  const [panel, setPanel] = useState(null); // 'adjust' | 'crop' | 'info'
+  const [zoom, setZoom] = useState(null); // null = fitted, else { z, x, y }
+  const [stage, setStage] = useState({ w: 800, h: 500 });
+  const [box, setBox] = useState(null);
+  const [ratio, setRatio] = useState(0);
+  const [show, setShow] = useState(null); // slideshow: { playing, secs }
+  const [busy, setBusy] = useState(false);
+  const stageRef = useRef();
+  const canvasRef = useRef();
+  const drag = useRef(null);
+  const index = Math.max(0, list.findIndex((f) => f.id === item.id));
+  const src = srcOf(ctx, item);
+
+  useEffect(() => {
+    let alive = true;
+    const i = new Image();
+    i.onload = () => alive && setLoaded({ src, el: i });
+    i.onerror = () => alive && ctx.toast(`${item.name} could not be shown.`);
+    i.src = src;
+    return () => { alive = false; };
+  }, [src]);
+  const img = loaded?.src === src ? loaded.el : null;
+  // Neighbours are fetched ahead, so paging through is instant.
+  useEffect(() => { for (const d of [1, -1]) { const f = list[(index + d + list.length) % list.length]; if (f) new Image().src = srcOf(ctx, f); } }, [item.id, list.length]);
+  useEffect(() => { setEdit(NO_EDIT); setZoom(null); setPanel((p) => (p === 'info' ? p : null)); setBox(null); }, [item.id]);
+  useEffect(() => {
+    const el = stageRef.current;
+    const r = new ResizeObserver(() => el.isConnected && setStage({ w: el.clientWidth, h: el.clientHeight }));
+    r.observe(el);
+    el.focus({ preventScroll: true });
+    return () => r.disconnect();
+  }, []);
+
+  const cropping = panel === 'crop';
+  const useCanvas = cropping || isEdited(edit);
+  const nw = img?.naturalWidth || 1;
+  const nh = img?.naturalHeight || 1;
+  const full = turned(nw, nh, edit.rot);
+  const shown = cropping || !edit.crop ? full : edit.crop;
+  const margin = show ? 0 : 56;
+  const fitZ = Math.min((stage.w - margin * 2) / shown.w, (stage.h - (show ? 0 : 32)) / shown.h, show ? 4 : 1) || 1;
+  const z = zoom && !show ? zoom.z : Math.max(0.01, fitZ);
+  const left = stage.w / 2 + (show ? 0 : zoom?.x || 0) - (shown.w * z) / 2;
+  const top = stage.h / 2 + (show ? 0 : zoom?.y || 0) - (shown.h * z) / 2;
+
+  useLayoutEffect(() => {
+    if (!img || !useCanvas || !canvasRef.current) return undefined;
+    const frame = requestAnimationFrame(() => {
+      const out = renderEdit(img, cropping ? { ...edit, crop: null } : edit, 1600);
+      const c = canvasRef.current;
+      if (!c) return;
+      c.width = out.width;
+      c.height = out.height;
+      c.getContext('2d').drawImage(out, 0, 0);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [img, edit, cropping, useCanvas]);
+
+  const saveCopy = async () => {
+    if (!img) return false;
+    setBusy(true);
+    try {
+      const jpg = /\.jpe?g$/i.test(item.name);
+      const ext = jpg ? '.jpg' : '.png';
+      const blob = await new Promise((r) => renderEdit(img, edit, 8000).toBlob(r, jpg ? 'image/jpeg' : 'image/png', 0.92));
+      const base = item.name.replace(/\.[^.]+$/, '').replace(/ \(edited( \d+)?\)$/, '');
+      const folder = ctx.paths.dirname(item.path);
+      let saved = null;
+      for (let n = 1; !saved; n++) {
+        try {
+          saved = await ctx.fs.write(ctx.paths.join(folder, `${base} (edited${n > 1 ? ' ' + n : ''})${ext}`), blob, { overwrite: false });
+        } catch (e) { if (e.status !== 409 || n > 99) throw e; }
+      }
+      setEdit(NO_EDIT);
+      setPanel(null);
+      ctx.toast(`Saved a copy as ${saved.name}`);
+      await onShow(saved.id, saved);
+      return true;
+    } catch (e) {
+      ctx.toast('Could not save the copy: ' + e.message);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  /** Runs fn, but first asks what to do with changes that are not saved. */
+  const leave = async (fn) => {
+    if (!isEdited(edit)) return fn();
+    const answer = await ctx.modal(({ close }) => html`<h3>Unsaved changes</h3>
+      <div>Keep your changes to ${item.name} as a copy?</div>
+      <div class="actions"><button class="btn" onClick=${() => close(null)}>Cancel</button>
+        <button class="btn btn-danger" onClick=${() => close('discard')}>Discard</button>
+        <button class="btn btn-primary" onClick=${() => close('save')}>Save a copy</button></div>`);
+    if (!answer) return undefined;
+    if (answer === 'save' && !(await saveCopy())) return undefined;
+    setEdit(NO_EDIT);
+    return fn();
+  };
+
+  const step = (dir) => {
+    if (list.length < 2) return;
+    const next = list[(index + dir + list.length) % list.length];
+    leave(() => onShow(next.id));
+  };
+  const zoomBy = (factor, cx = stage.w / 2, cy = stage.h / 2) => {
+    const nz = Math.min(16, Math.max(0.05, z * factor));
+    const ox = stage.w / 2 + (zoom?.x || 0);
+    const oy = stage.h / 2 + (zoom?.y || 0);
+    setZoom({ z: nz, x: cx - ((cx - ox) * nz) / z - stage.w / 2, y: cy - ((cy - oy) * nz) / z - stage.h / 2 });
+  };
+  const turn = (dir) => { setEdit((e) => rotate(e, dir, nw, nh)); setZoom(null); setBox(null); if (cropping) setPanel(null); };
+  const mirror = (axis) => { setEdit((e) => flip(e, axis, nw, nh)); if (cropping) setPanel(null); };
+
+  const startCrop = () => {
+    setBox(edit.crop || { x: full.w * 0.1, y: full.h * 0.1, w: full.w * 0.8, h: full.h * 0.8 });
+    setRatio(0);
+    setZoom(null);
+    setPanel('crop');
+  };
+  const applyCrop = () => {
+    const x = Math.round(box.x);
+    const y = Math.round(box.y);
+    setEdit({ ...edit, crop: { x, y, w: Math.max(1, Math.round(box.w)), h: Math.max(1, Math.round(box.h)) } });
+    setPanel(null);
+    setZoom(null);
+  };
+  /** A crop box from a fixed corner to the pointer, inside the picture and in the chosen shape. */
+  const span = (a, p, r) => {
+    const dx = p.x >= a.x ? 1 : -1;
+    const dy = p.y >= a.y ? 1 : -1;
+    let w = Math.min(Math.abs(p.x - a.x), dx > 0 ? full.w - a.x : a.x);
+    let h = Math.min(Math.abs(p.y - a.y), dy > 0 ? full.h - a.y : a.y);
+    if (r) {
+      if (w / r > h) w = h * r;
+      else h = w / r;
+    }
+    return { x: dx > 0 ? a.x : a.x - w, y: dy > 0 ? a.y : a.y - h, w, h };
+  };
+  const chooseRatio = (r) => {
+    setRatio(r);
+    if (!r) return;
+    let w = full.w * 0.8;
+    let h = w / r;
+    if (h > full.h * 0.8) { h = full.h * 0.8; w = h * r; }
+    setBox({ x: (full.w - w) / 2, y: (full.h - h) / 2, w, h });
+  };
+
+  const down = (e) => {
+    if (e.button !== 0 || e.target.closest('button, .gallery-slidebar')) return;
+    e.preventDefault();
+    stageRef.current.focus({ preventScroll: true });
+    if (show) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    const p = { x: (e.clientX - rect.left - left) / z, y: (e.clientY - rect.top - top) / z };
+    if (cropping) {
+      const near = 14 / z;
+      const corners = [[box.x, box.y], [box.x + box.w, box.y], [box.x, box.y + box.h], [box.x + box.w, box.y + box.h]];
+      const hit = corners.findIndex(([x, y]) => Math.abs(p.x - x) < near && Math.abs(p.y - y) < near);
+      if (hit >= 0) drag.current = { kind: 'crop', anchor: { x: corners[3 - hit][0], y: corners[3 - hit][1] } };
+      else if (p.x > box.x && p.x < box.x + box.w && p.y > box.y && p.y < box.y + box.h) drag.current = { kind: 'slide', p, box };
+      else drag.current = { kind: 'crop', anchor: { x: Math.min(full.w, Math.max(0, p.x)), y: Math.min(full.h, Math.max(0, p.y)) }, fresh: true };
+    } else drag.current = { kind: 'pan', x: e.clientX, y: e.clientY, from: { z, x: zoom?.x || 0, y: zoom?.y || 0 } };
+    try { stageRef.current.setPointerCapture(e.pointerId); } catch { /* synthetic pointer */ }
+  };
+  const move = (e) => {
+    const d = drag.current;
+    if (!d) return;
+    if (d.kind === 'pan') {
+      const dx = e.clientX - d.x;
+      const dy = e.clientY - d.y;
+      if (Math.abs(dx) + Math.abs(dy) > 2) setZoom({ z: d.from.z, x: d.from.x + dx, y: d.from.y + dy });
+      return;
+    }
+    const rect = stageRef.current.getBoundingClientRect();
+    const p = { x: (e.clientX - rect.left - left) / z, y: (e.clientY - rect.top - top) / z };
+    if (d.kind === 'slide') {
+      setBox({ ...d.box, x: Math.min(full.w - d.box.w, Math.max(0, d.box.x + p.x - d.p.x)), y: Math.min(full.h - d.box.h, Math.max(0, d.box.y + p.y - d.p.y)) });
+    } else {
+      const next = span(d.anchor, p, ratio);
+      if (!d.fresh || (next.w * z > 4 && next.h * z > 4)) setBox(next);
+    }
+  };
+  const up = () => { drag.current = null; };
+
+  const wheelRef = useRef();
+  wheelRef.current = (e) => {
+    e.preventDefault();
+    if (show || cropping) return;
+    const rect = stageRef.current.getBoundingClientRect();
+    zoomBy(Math.exp(-e.deltaY * 0.0016), e.clientX - rect.left, e.clientY - rect.top);
+  };
+  useEffect(() => {
+    const el = stageRef.current;
+    const wheel = (e) => wheelRef.current(e);
+    el.addEventListener('wheel', wheel, { passive: false });
+    return () => el.removeEventListener('wheel', wheel);
+  }, []);
+
+  useEffect(() => {
+    if (!show?.playing || list.length < 2) return undefined;
+    const t = setTimeout(() => onShow(list[(index + 1) % list.length].id), show.secs * 1000);
+    return () => clearTimeout(t);
+  }, [show?.playing, show?.secs, item.id, list.length]);
+
+  const startShow = () => leave(() => { setPanel(null); setZoom(null); setShow({ playing: true, secs: 4 }); stageRef.current.focus(); });
+
+  const keys = useRef();
+  keys.current = (e) => {
+    if (e.target.closest?.('input, textarea, select') || e.ctrlKey || e.metaKey || e.altKey) return;
+    const k = e.key;
+    if (k === 'ArrowLeft') step(-1);
+    else if (k === 'ArrowRight') step(1);
+    else if (k === 'Escape') {
+      if (show) setShow(null);
+      else if (panel) setPanel(null);
+      else leave(onClose);
+    } else if (k === ' ' && !e.target.closest('button')) { if (show) setShow({ ...show, playing: !show.playing }); else startShow(); }
+    else if (show) return;
+    else if (k === '+' || k === '=') zoomBy(1.25);
+    else if (k === '-') zoomBy(0.8);
+    else if (k === '0') setZoom(null);
+    else if (k === 'r') turn(1);
+    else if (k === 'f') onFavourite(item);
+    else if (k === 'i') setPanel(panel === 'info' ? null : 'info');
+    else if (k === 'Delete') onTrash(item);
+    else if (k === 'Enter' && cropping) applyCrop();
+    else return;
+    e.preventDefault();
+    e.stopPropagation();
+  };
+  useEffect(() => {
+    const el = ctx.window.el;
+    const onKey = (e) => keys.current(e);
+    el.addEventListener('keydown', onKey);
+    return () => el.removeEventListener('keydown', onKey);
+  }, []);
+
+  const pct = (v) => Math.round(v * 100) + '%';
+  return html`<div class=${cls('gallery-viewer', show && 'slides')}>
+    ${!show && html`<div class="toolbar gallery-vbar">
+      <${Button} icon="arrow-left" small onClick=${() => leave(onClose)} title="Back to the grid">Back<//>
+      <span class="title ellipsis" title=${item.path}>${item.name}</span>
+      <span class="muted small">${index + 1} of ${list.length}</span>
+      <div class="spacer"></div>
+      <${IconButton} icon="star" class=${item.starred ? 'gallery-starred' : ''} active=${!!item.starred} title=${item.starred ? 'Remove from favourites' : 'Add to favourites'} onClick=${() => onFavourite(item)} />
+      <${IconButton} icon="play" title="Start slideshow" onClick=${startShow} />
+      <${IconButton} icon="rotate-ccw" title="Rotate left" onClick=${() => turn(-1)} />
+      <${IconButton} icon="rotate-cw" title="Rotate right" onClick=${() => turn(1)} />
+      <${Button} small variant="ghost" title="Flip horizontally" aria-label="Flip horizontally" onClick=${() => mirror('h')}>Flip ↔<//>
+      <${Button} small variant="ghost" title="Flip vertically" aria-label="Flip vertically" onClick=${() => mirror('v')}>Flip ↕<//>
+      <${Button} icon="sliders-horizontal" small active=${panel === 'adjust'} onClick=${() => setPanel(panel === 'adjust' ? null : 'adjust')}>Adjust<//>
+      <${Button} icon="crop" small active=${cropping} onClick=${() => (cropping ? setPanel(null) : startCrop())}>Crop<//>
+      <${Button} icon="brush" small onClick=${() => leave(() => ctx.openApp('sketch', { path: item.path }))}>Edit in Sketch<//>
+      <${IconButton} icon="info" title="Info" active=${panel === 'info'} onClick=${() => setPanel(panel === 'info' ? null : 'info')} />
+      <${IconButton} icon="download" title="Download" onClick=${() => { const a = Object.assign(document.createElement('a'), { href: ctx.fs.url(item.path, { download: true }), download: item.name }); document.body.append(a); a.click(); a.remove(); }} />
+      <${IconButton} icon="trash-2" title="Move to Trash" onClick=${() => onTrash(item)} />
+    </div>`}
+    ${cropping && html`<div class="gallery-subbar">
+      <span class="muted small">Drag the box or its corners.</span>
+      ${RATIOS.map(([name, r]) => html`<${Button} small active=${ratio === r} onClick=${() => chooseRatio(r)}>${name}<//>`)}
+      <div class="spacer"></div>
+      <span class="muted small">${box ? `${Math.round(box.w)} × ${Math.round(box.h)}` : ''}</span>
+      <${Button} small onClick=${() => setPanel(null)}>Cancel<//>
+      <${Button} small variant="primary" onClick=${applyCrop}>Apply crop<//>
+    </div>`}
+    ${!show && !cropping && isEdited(edit) && html`<div class="gallery-subbar">
+      <span class="small">Changes are not saved yet. The original stays as it is.</span>
+      <div class="spacer"></div>
+      <${Button} small onClick=${() => { setEdit(NO_EDIT); setZoom(null); }}>Reset<//>
+      <${Button} small variant="primary" icon="save" disabled=${busy} onClick=${saveCopy}>Save a copy<//>
+    </div>`}
+    <div class="gallery-body">
+      <div class="gallery-stage" ref=${stageRef} tabindex="0" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
+        onDblClick=${(e) => { if (cropping || show || e.target.closest('button')) return; if (zoom) setZoom(null); else { const r = stageRef.current.getBoundingClientRect(); zoomBy(Math.max(2, 1 / z), e.clientX - r.left, e.clientY - r.top); } }}>
+        ${!img && html`<div class="gallery-loading muted">Loading…</div>`}
+        ${img && (useCanvas
+          ? html`<canvas key="edit" ref=${canvasRef} class="gallery-picture" aria-label=${item.name} style=${`left:${left}px;top:${top}px;width:${shown.w * z}px;height:${shown.h * z}px`}></canvas>`
+          : html`<img key=${item.id} class="gallery-picture" src=${src} alt=${item.name} draggable="false" style=${`left:${left}px;top:${top}px;width:${shown.w * z}px;height:${shown.h * z}px`} />`)}
+        ${img && cropping && box && html`<div class="gallery-crop" style=${`left:${left + box.x * z}px;top:${top + box.y * z}px;width:${box.w * z}px;height:${box.h * z}px`}><i></i><i></i><i></i><i></i></div>`}
+        ${!show && !cropping && list.length > 1 && html`
+          <button type="button" class="gallery-arrow left" title="Previous picture" aria-label="Previous picture" onClick=${() => step(-1)}><${Icon} name="chevron-left" size=${24} /></button>
+          <button type="button" class="gallery-arrow right" title="Next picture" aria-label="Next picture" onClick=${() => step(1)}><${Icon} name="chevron-right" size=${24} /></button>`}
+        ${!show && html`<div class="gallery-zoom">
+          <${IconButton} icon="zoom-out" title="Zoom out" onClick=${() => zoomBy(0.8)} />
+          <button type="button" class="btn btn-small btn-ghost" title="Actual size" onClick=${() => setZoom({ z: 1, x: 0, y: 0 })}>${pct(z)}</button>
+          <${IconButton} icon="zoom-in" title="Zoom in" onClick=${() => zoomBy(1.25)} />
+          <${IconButton} icon="maximize-2" title="Fit to window" onClick=${() => setZoom(null)} />
+        </div>`}
+        ${show && html`<div class="gallery-slidebar">
+          <${IconButton} icon="skip-back" title="Previous picture" onClick=${() => step(-1)} />
+          <${IconButton} icon=${show.playing ? 'pause' : 'play'} title=${show.playing ? 'Pause slideshow' : 'Resume slideshow'} onClick=${() => setShow({ ...show, playing: !show.playing })} />
+          <${IconButton} icon="skip-forward" title="Next picture" onClick=${() => step(1)} />
+          <select class="input" aria-label="Seconds per picture" value=${show.secs} onChange=${(e) => setShow({ ...show, secs: +e.target.value })}>${[2, 4, 8].map((s) => html`<option value=${s}>${s} s</option>`)}</select>
+          <span class="small ellipsis">${item.name} · ${index + 1}/${list.length}</span>
+          <${IconButton} icon="x" title="End slideshow" onClick=${() => setShow(null)} />
+        </div>`}
+      </div>
+      ${!show && panel === 'adjust' && html`<div class="gallery-panel">
+        <div class="side-title">Adjustments</div>
+        ${ADJUST.map((a) => html`<div class="gallery-slider" key=${a.key}><span>${a.label}<output>${edit[a.key]}${a.unit}</output></span>
+          <input type="range" aria-label=${a.label} min=${a.min} max=${a.max} value=${edit[a.key]} onInput=${(e) => setEdit({ ...edit, [a.key]: +e.target.value })} onDblClick=${() => setEdit({ ...edit, [a.key]: a.base })} /></div>`)}
+        <${Button} small onClick=${() => setEdit({ ...edit, ...Object.fromEntries(ADJUST.map((a) => [a.key, a.base])) })}>Reset adjustments<//>
+        <${Button} small variant="primary" icon="save" disabled=${busy || !isEdited(edit)} onClick=${saveCopy}>Save a copy<//>
+      </div>`}
+      ${!show && panel === 'info' && html`<div class="gallery-panel gallery-info">
+        <div class="side-title">Info</div>
+        <dl>
+          <dt>Name</dt><dd>${item.name}</dd>
+          <dt>Folder</dt><dd>${ctx.paths.dirname(item.path)}</dd>
+          <dt>Dimensions</dt><dd>${img ? `${img.naturalWidth} × ${img.naturalHeight} px` : '…'}</dd>
+          <dt>Size</dt><dd>${fmt.bytes(item.size)}</dd>
+          <dt>Type</dt><dd>${item.mime || ctx.paths.extname(item.name).slice(1).toUpperCase()}</dd>
+          <dt>Added</dt><dd>${fmt.date(item.created)}, ${fmt.time(item.created)}</dd>
+          <dt>Changed</dt><dd>${fmt.date(item.modified)}, ${fmt.time(item.modified)}</dd>
+          <dt>Favourite</dt><dd>${item.starred ? 'Yes' : 'No'}</dd>
+        </dl>
+        <${Button} small icon="pencil" onClick=${() => onRename(item)}>Rename<//>
+      </div>`}
+    </div>
+  </div>`;
+}

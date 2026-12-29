@@ -1,0 +1,16 @@
+## Gallery
+- Sample pictures: open Gallery on a new account and press "Add sample pictures"; five original forest scenes appear under Pictures.
+- Grid by folder: every PNG, JPEG, WebP and GIF in your files shows as a thumbnail, grouped by folder; click a folder on the left to see only that one.
+- Search and sort: type in "Search pictures" or change the sort menu to Newest, Oldest or By name.
+- Favourites: open a picture and press the star (or right-click a thumbnail), then click Favourites on the left.
+- Viewer: click a thumbnail, then use the big arrows or the Left/Right keys to page through; Back returns to the grid.
+- Zoom and pan: scroll over the picture or use the zoom buttons, drag to move it, and press "Fit to window" to reset.
+- Rotate and flip: press the rotate arrows or "Flip ↔" / "Flip ↕", then "Save a copy" to keep the result.
+- Adjustments: press Adjust and drag Brightness, Contrast, Saturation, Warmth or Blur; "Save a copy" writes a new file and leaves the original alone.
+- Crop: press Crop, drag the box or its corners (or pick Square, 4:3, 16:9), press "Apply crop", then "Save a copy".
+- Slideshow: press the play button; pictures advance on their own, with pause, speed and "End slideshow" controls at the bottom.
+- Info panel: press the i button to see name, folder, dimensions, size, type and dates, and to rename the picture.
+- Trash with undo: press the bin (or right-click a thumbnail, or press Delete on it), then Undo in the message; or click Trash on the left to Restore or Delete forever.
+- Upload: press Upload and choose picture files, or drag them from your computer onto the grid.
+- Edit in Sketch: open a picture and press "Edit in Sketch" to paint on it.
+- Download: press the download arrow in the viewer to save the picture to your computer.
