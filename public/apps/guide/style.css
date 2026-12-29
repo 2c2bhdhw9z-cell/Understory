@@ -1,0 +1,78 @@
+.guide-app-root{display:flex;flex-direction:row;height:100%;min-height:0;container-type:inline-size}
+.guide-nav{width:214px;flex:none;overflow-y:auto;background:var(--surface-2);border-right:1px solid var(--border);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
+.guide-progress{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:10px;font-family:var(--font-display)}
+.guide-ring{position:relative;width:84px;height:84px}
+.guide-ring .track{fill:none;stroke:var(--surface-3);stroke-width:7}
+.guide-ring .fill{fill:none;stroke:var(--accent-line);stroke-width:7;stroke-linecap:round;transition:stroke-dasharray .7s ease}
+.guide-ring div{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.05}
+.guide-ring strong{font-size:24px}.guide-ring small{color:var(--muted);font-size:11px;font-family:var(--font-ui)}
+.guide-link{display:flex;align-items:center;gap:8px;border:0;background:none;color:var(--text-2);font:inherit;text-align:left;padding:7px 8px;border-radius:var(--radius-s);cursor:pointer;flex:none}
+.guide-link:hover{background:var(--surface-3)}
+.guide-link.active{background:var(--surface-3);color:var(--text);font-weight:600}
+.guide-count{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+.guide-count.full{background:var(--accent);color:var(--on-accent);border-radius:999px;padding:0 6px}
+.guide-main{flex:1;overflow-y:auto;min-width:0;background:var(--surface)}
+.guide-main article{max-width:720px;margin:0 auto;padding:18px 24px 26px;line-height:1.6}
+.guide-main h2{font-family:var(--font-display);margin:0 0 8px;font-size:26px}
+.guide-main h3{font-family:var(--font-display);margin:22px 0 8px;font-size:17px}
+.guide-main h4{margin:10px 0 6px;font-size:13px}
+.guide-main p{margin:8px 0}
+.guide-intro{font-size:16px;color:var(--text)}
+.guide-row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.guide-tries{margin:14px 0}
+.guide-row .spacer{flex:1}
+.guide-turn{margin-top:26px;border-top:1px solid var(--border);padding-top:14px}
+.guide-box{border:1px solid var(--border);border-radius:var(--radius);padding:4px 14px 14px;margin:14px 0;background:var(--surface-2)}
+.guide-box select.input{flex:1;min-width:150px;max-width:260px}
+.guide-ok{color:var(--success);font-weight:600}
+.guide-card{background:var(--surface);border:1px dashed var(--border);border-radius:var(--radius-s);padding:10px 12px;font:13px/1.6 var(--font-mono);white-space:pre-wrap;overflow-wrap:anywhere;max-height:150px;overflow:auto;margin:10px 0 6px}
+.guide-card.old{border-color:var(--accent-line);border-style:solid}
+.guide-swatch{width:30px;height:30px;border-radius:50%;border:3px solid transparent;cursor:pointer}
+.guide-swatch.active{border-color:var(--text)}
+
+.guide-scene,.guide-grove{width:100%;height:auto;display:block;border-radius:var(--radius);border:1px solid var(--border)}
+.guide-scene{background:linear-gradient(#10202a,#1c3328);margin-bottom:12px}
+.guide-scene .hill{fill:#24432f}
+.guide-grove{margin:10px 0}
+.guide-grove .sky1{stop-color:#0c1a26}.guide-grove .sky2{stop-color:#22423a}
+.guide-grove .hill.far{fill:#1c3a30}.guide-grove .hill.near{fill:#2a4a30}
+:root[data-theme='light'] .guide-scene{background:linear-gradient(#cfe6ee,#eef6e4)}
+:root[data-theme='light'] .guide-scene .hill,:root[data-theme='light'] .guide-grove .hill.near{fill:#a9cb8c}
+:root[data-theme='light'] .guide-grove .sky1{stop-color:#a9d3e6}
+:root[data-theme='light'] .guide-grove .sky2{stop-color:#f2efd8}
+:root[data-theme='light'] .guide-grove .hill.far{fill:#c3dcae}
+.guide-plot{cursor:pointer;outline:none}
+.guide-plot.unfound .guide-grow{filter:brightness(0);opacity:.26}
+.guide-plot.unfound:hover .guide-grow,.guide-plot.unfound:focus-visible .guide-grow,.guide-plot.unfound.picked .guide-grow{opacity:.55}
+.guide-plot.found .guide-grow{animation:guide-grow .9s cubic-bezier(.3,1.5,.5,1) both;transform-origin:0 0}
+.guide-plot.found:hover .guide-grow{filter:brightness(1.18)}
+.guide-plot:focus-visible,.guide-plot.picked{filter:drop-shadow(0 0 6px #fff3a6)}
+@keyframes guide-grow{from{transform:scale(.1)}}
+.guide-fly{animation:guide-fly 3s ease-in-out infinite}
+@keyframes guide-fly{50%{transform:translate(4px,-7px);opacity:.55}}
+@media (prefers-reduced-motion:reduce){.guide-plot.found .guide-grow,.guide-fly{animation:none}}
+
+.guide-finds ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:6px}
+.guide-finds li{display:flex;align-items:center;gap:10px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);background:var(--surface-2)}
+.guide-finds li>.grow{flex:1;display:flex;flex-direction:column;line-height:1.4;min-width:0}
+.guide-finds li.done{border-color:color-mix(in srgb,var(--accent-line),transparent 55%)}
+.guide-tick{width:22px;height:22px;flex:none;border-radius:50%;border:2px solid var(--border);display:flex;align-items:center;justify-content:center}
+.done .guide-tick{background:var(--accent);border-color:var(--accent);color:var(--on-accent)}
+.guide-when{flex:none}
+.guide-apps{display:grid;grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:8px;margin:12px 0}
+.guide-app{display:flex;gap:10px;align-items:center;text-align:left;font:inherit;color:var(--text);background:var(--surface-2);border:1px solid var(--border);border-radius:var(--radius);padding:8px 10px;cursor:pointer;min-width:0}
+.guide-app:hover{border-color:var(--accent-line)}
+.guide-app>span{display:flex;flex-direction:column;line-height:1.35;min-width:0}
+.guide-keys{border-collapse:collapse;margin:10px 0}
+.guide-keys th{text-align:left;padding:4px 16px 4px 0;white-space:nowrap}
+.guide-keys td{padding:4px 0}
+
+@container (max-width:660px){
+  .guide-app-root{flex-direction:column}
+  .guide-nav{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--border);padding:6px;align-items:center}
+  .guide-progress{flex-direction:row;margin:0 6px 0 0;flex:none}
+  .guide-progress>strong{display:none}
+  .guide-ring,.guide-ring svg{width:52px;height:52px}.guide-ring strong{font-size:15px}.guide-ring small{font-size:9px}
+  .guide-link{white-space:nowrap}
+  .guide-main article{padding:14px}
+}

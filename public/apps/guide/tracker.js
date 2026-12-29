@@ -1,0 +1,117 @@
+// Watches what the person does and ticks discoveries off; progress is stored on the server.
+// Module state lives as long as the page, so after the guide has been opened once it keeps
+// watching with its window closed.
+import { api } from '/core/api.js';
+import { bus } from '/core/bus.js';
+import { toast } from '/core/dialogs.js';
+import { prefsFor } from '/core/state.js';
+import { apps } from '/core/apps.js';
+import { DISCOVERIES } from './discoveries.js';
+
+const prefs = prefsFor('guide');
+const listeners = new Set();
+let started = false;
+let timer = null;
+let scanning = false;
+let again = false;
+let wasLocked = false;
+let news = [];
+let newsTimer = null;
+
+export const found = () => prefs.get('found', {});
+export const available = () => DISCOVERIES.filter((d) => !d.app || apps.get(d.app));
+export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
+const tell = () => { for (const fn of listeners) fn(); };
+
+function announce() {
+  const list = news.splice(0);
+  if (!list.length) return;
+  const all = available();
+  const count = all.filter((d) => found()[d.id]).length;
+  toast(`${list.length === 1 ? list[0].title : `${list[0].title}, and ${list.length - 1} more`} (${count} of ${all.length})`, {
+    title: 'Field Guide · discovered', action: 'See your grove', onAction: () => apps.open('guide', { page: 'grove' }),
+  });
+}
+
+export function mark(id) {
+  const d = available().find((x) => x.id === id);
+  if (!d || found()[id]) return;
+  prefs.set('found', { ...found(), [id]: Date.now() });
+  news.push(d);
+  clearTimeout(newsTimer);
+  newsTimer = setTimeout(announce, 500);
+  tell();
+}
+
+const LOADERS = {
+  files: () => api.get('/api/fs/all'),
+  trash: () => api.get('/api/fs/trash'),
+  links: async () => (await api.get('/api/links')).links,
+  settings: () => api.get('/api/settings'),
+};
+const load = (key) => (key.startsWith('db:') ? api.get(`/api/db/${key.slice(3)}`) : LOADERS[key]());
+const locked = () => document.body.classList.contains('locked');
+
+export async function scan() {
+  if (locked()) return;
+  if (scanning) { again = true; return; }
+  scanning = true;
+  try {
+    const need = available().filter((d) => d.test && !found()[d.id]);
+    const state = {};
+    await Promise.all([...new Set(need.flatMap((d) => d.needs))].map(async (key) => { state[key] = await load(key).catch(() => null); }));
+    for (const d of need) if (d.test(state)) mark(d.id);
+    if (!found().version) await lookForRings();
+  } finally {
+    scanning = false;
+    if (again) { again = false; schedule(); }
+  }
+}
+
+/** A file has a ring once an older version of it is kept. Only recently changed files are asked about. */
+async function lookForRings() {
+  const files = (await api.get('/api/fs/all').catch(() => []))
+    .filter((f) => f.type === 'file' && f.modified > f.created).sort((a, b) => b.modified - a.modified).slice(0, 6);
+  for (const f of files) {
+    const versions = await api.get(`/api/fs/versions?path=${encodeURIComponent(f.path)}`).catch(() => []);
+    if (versions.length) return mark('version');
+  }
+}
+
+function schedule() {
+  if (timer) return;
+  timer = setTimeout(() => { timer = null; scan(); }, 700);
+}
+
+/** Things that only show on screen: panels, clearings, snapped windows, open apps. */
+function look() {
+  if (locked()) { wasLocked = true; return; }
+  if (wasLocked) { wasLocked = false; mark('lock'); }
+  const on = (selector) => document.querySelector(selector);
+  if (on('.chrome .palette')) mark('forage');
+  if (on('.chrome .canopy')) mark('canopy');
+  if (on('.chrome .sheet-back')) mark('shortcuts');
+  if (on('.chrome .launcher')) mark('launcher');
+  const clearing = on('.chrome .clearing.active');
+  if (clearing && clearing.dataset.clearing !== '1') mark('clearing');
+  if (on('.window.snapped')) mark('snap');
+  for (const d of DISCOVERIES) if (d.window && on(`.window[data-app="${d.window}"]`)) mark(d.id);
+}
+
+export function start() {
+  if (started) return;
+  started = true;
+  for (const c of ['notes', 'tasks', 'events', 'contacts', 'habits', 'journal']) bus.on(`db:${c}`, schedule);
+  for (const topic of ['fs', 'links', 'settings:changed', 'unlocked']) bus.on(topic, schedule);
+  bus.on('apps', () => { schedule(); tell(); });
+  const watcher = new MutationObserver(look);
+  const chrome = document.querySelector('.chrome');
+  if (chrome) watcher.observe(chrome, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+  watcher.observe(document.body, { attributes: true, attributeFilter: ['class'] });
+  setInterval(look, 1000);
+  document.addEventListener('click', (e) => { if (e.target.closest?.('.garden-plant')) mark('plant'); }, true);
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && e.target.closest?.('.window[data-app="terminal"]') && String(e.target.value ?? e.target.textContent ?? '').trim()) mark('terminal');
+  }, true);
+  look();
+}

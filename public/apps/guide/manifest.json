@@ -1,0 +1,9 @@
+{
+  "name": "Field Guide",
+  "description": "Explore Understory; your grove grows with everything you discover",
+  "category": "System",
+  "order": 9,
+  "icon": "icon.svg",
+  "window": { "width": 940, "height": 660, "minWidth": 480, "minHeight": 400 },
+  "single": true
+}

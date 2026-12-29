@@ -1,0 +1,12 @@
+## Field Guide
+- Illustrated chapters: open Field Guide and click through Garden, Forage, Clearings and Canopy, Roots, Rings, Make it yours, Apps and Shortcuts, or use the Next button at the foot of each page.
+- Self-ticking discoveries: 27 things tick off on their own as you do them (in any app); a message says which one, and the progress ring counts them.
+- Your grove: the first page is a picture that grows a plant or animal for every discovery; click a shadow to see how to find it, then Try it.
+- Progress is kept: ranks run from Bare soil to Keeper of the forest and stay after a reload or on another browser.
+- Garden buttons: Plant a note and Set a task make real items (Forage, Notes and Tasks show them), and Show me the desktop tucks all windows away.
+- Forage buttons: Open Forage, or try a sum, a unit conversion or a command with the text already typed for you.
+- Clearings buttons: carry the guide to another clearing, open the Canopy view, snap it left, maximize and restore it.
+- Tie a root: in Roots and Mycelium pick two of your own things in the lists and press Tie them.
+- Grow a ring: in the Rings chapter save a line to the postcard twice, then press Ring 1 to read the older version.
+- Make it yours: switch Dusk or Mist, accent colour and desktop weather, or lock the screen, from inside the guide.
+- App directory and shortcut list: The apps opens any app; Shortcuts shows the keys and can replay the welcome tour.
