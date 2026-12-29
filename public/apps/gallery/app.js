@@ -280,6 +280,7 @@ function Gallery({ ctx }) {
       <${Button} small variant="primary" icon="upload" onClick=${() => input.current.click()}>Upload<//>
     </div>
     <div class="app-row">
+      ${narrow && drawer && html`<div class="gallery-scrim" onClick=${() => setDrawer(false)}></div>`}
       ${(!narrow || drawer) && html`<div class=${cls('gallery-side', narrow && 'floating')}>${side}</div>`}
       <div class=${cls('app-main', dropping && 'gallery-dropping')}
         onDragOver=${(e) => { if (![...e.dataTransfer.types].includes('Files')) return; e.preventDefault(); e.stopPropagation(); setDropping(true); }}

@@ -57,3 +57,28 @@
 .gallery .toolbar .title { min-width: 0; flex: 0 1 auto; }
 .gallery .toolbar .search { flex: 1 1 80px; min-width: 0; }
 .gallery .gallery-sort { font-size: 13px; padding-block: 4px; }
+
+/* ---------------------------------------------------------------- touch */
+.gallery-scrim { display: none; }
+html.touch .gallery-scrim { display: block; position: absolute; inset: 0; z-index: 9; background: rgb(0 0 0 / 0.35); }
+html.touch .gallery-side .side-item { min-height: 42px; }
+html.touch .gallery .segmented button { min-width: 36px; min-height: 34px; }
+html.touch .gallery-zoom .iconbtn, html.touch .gallery-zoom .btn, html.touch .gallery-slidebar .iconbtn { min-width: 40px; min-height: 40px; justify-content: center; }
+html.touch .gallery-subbar .btn, html.touch .gallery-panel .btn, html.touch .gallery-gone .btn { min-height: 38px; }
+html.touch .gallery-slider input { height: 34px; }
+html.touch .gallery-crop i { width: 22px; height: 22px; }
+html.touch .gallery-crop i:nth-child(1) { left: -12px; top: -12px; }
+html.touch .gallery-crop i:nth-child(2) { right: -12px; top: -12px; }
+html.touch .gallery-crop i:nth-child(3) { left: -12px; bottom: -12px; }
+html.touch .gallery-crop i:nth-child(4) { right: -12px; bottom: -12px; }
+html.phone .gallery-vbar { flex-wrap: nowrap; gap: 4px; }
+html.phone .gallery-vbar .title { min-width: 0; flex: 0 1 auto; }
+html.phone .gallery-vbar .muted { white-space: nowrap; }
+html.phone .gallery-vbar .iconbtn { width: 40px; height: 40px; flex: none; }
+html.phone .gallery-vbar .btn { flex: none; min-height: 38px; font-size: 0; gap: 0; min-width: 40px; justify-content: center; }
+/* Panels sit under the picture, not beside it. */
+html.phone .gallery-body { flex-direction: column; }
+html.phone .gallery-panel { width: auto; max-height: 46%; border-left: 0; border-top: 1px solid var(--border); }
+html.phone .gallery-panel .side-title { display: flex; justify-content: space-between; align-items: center; }
+html.phone .gallery-closepanel { width: 36px; height: 36px; }
+@media (max-height: 500px) { html.phone .gallery-body { flex-direction: row; } html.phone .gallery-panel { width: 240px; max-height: none; border-top: 0; border-left: 1px solid var(--border); } }

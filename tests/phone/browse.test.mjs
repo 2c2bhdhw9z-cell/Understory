@@ -1,15 +1,27 @@
 /** One finger-only flow through each browsing app. Typing uses the keyboard; everything else is a tap. */
 import { withOS, PHONE, assert, until, sleep } from '../harness.mjs';
 
-/** Touch and hold, sent through the browser's own input pipeline. */
-async function holder(page) {
+/** Touch and hold, and a sideways swipe, sent through the browser's own input pipeline. */
+async function finger(page) {
   const cdp = await page.context().newCDPSession(page);
-  return async (locator) => {
+  const send = (type, ...points) => cdp.send('Input.dispatchTouchEvent', { type, touchPoints: points });
+  const centre = async (locator) => {
     await locator.scrollIntoViewIfNeeded();
     const b = await locator.boundingBox();
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
-    await sleep(750);
-    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    return { x: b.x + b.width / 2, y: b.y + b.height / 2 };
+  };
+  return {
+    async hold(locator) {
+      await send('touchStart', await centre(locator));
+      await sleep(750);
+      await send('touchEnd');
+    },
+    async swipeLeft(locator) {
+      const { x, y } = await centre(locator);
+      await send('touchStart', { x: x + 100, y });
+      for (let dx = 70; dx >= -100; dx -= 30) await send('touchMove', { x: x + dx, y });
+      await send('touchEnd');
+    },
   };
 }
 
@@ -17,7 +29,7 @@ await withOS(async (os) => {
   const { page } = os;
   await os.register('pia');
   const step = (name) => console.log('  ·', name);
-  const hold = await holder(page);
+  const { hold, swipeLeft } = await finger(page);
   const close = (app) => page.locator(`.window[data-app="${app}"] [data-act="close"]`).tap();
 
   step('files: tap opens, Select picks, Trash can be undone');
@@ -93,5 +105,22 @@ await withOS(async (os) => {
   await back.tap(); // undo reopens the card
   await person.waitFor();
   await close('contacts');
+
+  step('gallery: tap a picture, swipe to the next, go back');
+  const gallery = await os.open('gallery');
+  await gallery.getByRole('button', { name: 'Add sample pictures' }).first().tap();
+  await gallery.locator('.gallery-thumb').nth(1).waitFor({ timeout: 20000 });
+  await gallery.locator('.gallery-thumb').first().tap();
+  const name = gallery.locator('.gallery-vbar .title');
+  const first = await name.innerText();
+  await gallery.locator('.gallery-picture').waitFor();
+  await swipeLeft(gallery.locator('.gallery-stage'));
+  await until(async () => (await name.innerText()) !== first, 'the next picture');
+  await gallery.getByRole('button', { name: 'More actions' }).tap();
+  await page.getByRole('menuitem', { name: 'Info' }).tap();
+  await gallery.getByRole('button', { name: 'Close panel' }).tap();
+  await gallery.getByTitle('Back to the grid').tap();
+  await gallery.locator('.gallery-thumb').first().waitFor();
+  await close('gallery');
 }, PHONE);
 console.log('phone browse ok');
