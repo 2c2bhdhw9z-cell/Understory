@@ -1,5 +1,6 @@
 // Pieces of the Chat window: the emoji picker, one message, and the box you write in.
 import { html, useState, useEffect, useRef, useLayoutEffect, IconButton, Icon, fmt, cls } from '@os/ui';
+import { isTouch } from '/core/device.js'; // on a touch screen, focus would push the keyboard up unasked
 
 export const QUICK = ['👍', '❤️', '😂', '🎉', '😮', '😢'];
 const EMOJI = [
@@ -83,7 +84,7 @@ export function Composer({ ctx, rid, label, editing, people, reply, replyName, o
   };
   // Take the keyboard when a conversation opens, but never from another box someone is typing in.
   // Layout effects run before paint, so a late focus() never pulls the keyboard from a field already clicked.
-  useLayoutEffect(() => { if (ctx.window.isFocused() && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) area.current.focus(); }, []);
+  useLayoutEffect(() => { if (!isTouch() && ctx.window.isFocused() && !/^(INPUT|TEXTAREA)$/.test(document.activeElement?.tagName)) area.current.focus(); }, []);
   useLayoutEffect(() => { if (reply) area.current.focus(); }, [reply?.id]);
   useLayoutEffect(() => {
     if (!editing) return undefined;

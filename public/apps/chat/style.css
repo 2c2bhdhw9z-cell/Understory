@@ -73,3 +73,23 @@
 .chat-mentions { display: flex; flex-direction: column; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 3px; margin-bottom: 4px; max-width: 320px; }
 .chat-mentions button { display: flex; align-items: center; gap: 6px; border: 0; background: transparent; color: var(--text); font: 13px var(--font-ui); padding: 4px 6px; border-radius: var(--radius-s); cursor: pointer; text-align: left; }
 .chat-mentions button.active, .chat-mentions button:hover { background: color-mix(in srgb, var(--accent) 25%, transparent); }
+
+/* ---------------------------------------------------------------- touch: the list and the conversation take turns */
+.chat .chat-back { display: none; }
+html.phone .chat .chat-back { display: inline-flex; flex: none; margin-left: -4px; }
+html.phone .chat .sidebar { width: 100%; border-right: 0; padding: 8px; }
+html.phone .chat.list:not(.searching) .chat-main, html.phone .chat.convo:not(.searching) .sidebar { display: none; }
+html.phone .chat .chat-side { min-height: 48px; gap: 10px; padding: 0 10px; font-size: 15px; }
+html.phone .chat .sidebar .side-title { font-size: 12px; }
+html.phone .chat .chat-side-head .iconbtn { width: 40px; height: 40px; }
+/* Searching: the box stays on top and the results take the rest. */
+html.phone .chat.searching .app-row { flex-direction: column; }
+html.phone .chat.searching .sidebar { flex: none; overflow: visible; }
+html.phone .chat.searching .sidebar > :not(.search) { display: none; }
+html.phone .chat .sidebar .search { min-height: 40px; }
+/* Hover does not exist for a finger: touch and hold a message instead. */
+html.touch .chat .chat-tools { display: none; }
+html.touch .chat .chat-text { user-select: none; -webkit-user-select: none; }
+html.touch .chat-reactions button { min-height: 32px; min-width: 40px; }
+html.touch .chat-input .iconbtn, html.touch .chat-header .iconbtn, html.touch .chat-header .btn { min-width: 40px; min-height: 40px; justify-content: center; }
+html.touch .chat-input textarea { min-height: 40px; }

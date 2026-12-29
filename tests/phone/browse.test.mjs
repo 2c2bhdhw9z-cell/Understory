@@ -1,10 +1,22 @@
 /** One finger-only flow through each browsing app. Typing uses the keyboard; everything else is a tap. */
-import { withOS, PHONE, assert, until } from '../harness.mjs';
+import { withOS, PHONE, assert, until, sleep } from '../harness.mjs';
+
+/** Touch and hold, sent through the browser's own input pipeline. */
+async function holder(page) {
+  const cdp = await page.context().newCDPSession(page);
+  return async (locator) => {
+    const b = await locator.boundingBox();
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
+    await sleep(750);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+  };
+}
 
 await withOS(async (os) => {
   const { page } = os;
   await os.register('pia');
   const step = (name) => console.log('  ·', name);
+  const hold = await holder(page);
   const close = (app) => page.locator(`.window[data-app="${app}"] [data-act="close"]`).tap();
 
   step('files: tap opens, Select picks, Trash can be undone');
@@ -27,5 +39,21 @@ await withOS(async (os) => {
   await entry('Walks').tap();
   await inFolder('Walks');
   await close('files');
+
+  step('chat: the list, then one conversation with a way back');
+  const chat = await os.open('chat');
+  await chat.locator('.chat-side', { hasText: 'general' }).tap();
+  assert.equal(await chat.locator('.sidebar').isVisible(), false);
+  await chat.getByRole('textbox', { name: 'Message #general' }).fill('Gate is open');
+  await chat.getByRole('button', { name: 'Send' }).tap();
+  const said = chat.locator('.chat-msg', { hasText: 'Gate is open' });
+  await hold(said.locator('.chat-text'));
+  await page.getByRole('menuitem', { name: 'Delete' }).tap();
+  await page.locator('.modal').getByRole('button', { name: 'Delete' }).tap();
+  await chat.getByText('Message deleted').waitFor();
+  await chat.getByRole('button', { name: 'Back to conversations' }).tap();
+  await chat.locator('.sidebar').waitFor();
+  assert.equal(await chat.locator('.chat-main').isVisible(), false);
+  await close('chat');
 }, PHONE);
 console.log('phone browse ok');
