@@ -270,7 +270,6 @@ function Music({ ctx }) {
     const ext = file.name.slice(file.name.lastIndexOf('.'));
     const name = (await ctx.prompt('Song name', { title: 'Rename file', value: title(file), ok: 'Rename' }))?.trim();
     if (!name || name === title(file)) return;
-    if (name.includes('/')) return ctx.toast('A song name cannot contain “/”.');
     if (name.includes('/')) { ctx.toast('A name cannot contain “/”.'); return; }
     ctx.fs.move(file.path, ctx.paths.join(ctx.paths.dirname(file.path), name + ext)).catch((e) => ctx.toast(e.message));
   };
