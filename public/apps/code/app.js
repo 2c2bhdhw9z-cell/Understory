@@ -648,7 +648,7 @@ function Code({ ctx }) {
             const name = nameOf(tab.path);
             const twin = names.filter((n) => n === name).length > 1;
             return html`<div key=${tab.id} class=${cls('code-tab', tab === active && 'active', tab.dirty && 'dirty')} role="tab" tabindex="0" aria-selected=${tab === active} title=${tab.path}
-              onClick=${() => activate(tab)} onMouseDown=${(e) => e.button === 1 && e.preventDefault()} onAuxClick=${(e) => e.button === 1 && closeTab(tab)}
+              onClick=${() => activate(tab)} onMouseDown=${(e) => e.button === 1 && e.preventDefault()} onMouseUp=${(e) => e.button === 1 && e.preventDefault()} onAuxClick=${(e) => e.button === 1 && closeTab(tab)}
               onKeyDown=${(e) => (e.key === 'Enter' || e.key === ' ') && e.target === e.currentTarget && (e.preventDefault(), activate(tab))}
               onContextMenu=${(e) => tabMenu(e, tab)}>
               <${Icon} name=${iconFor(tab.path)} size=${13} /><span class="ellipsis">${name}</span>
