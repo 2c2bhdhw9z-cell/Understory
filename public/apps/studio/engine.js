@@ -12,6 +12,7 @@ export function createEngine(getSong, onPosition) {
   let next = { time: 0, step: 0, slot: 0 };
   let queue = [];
   let heard = null; // the step that is sounding now
+  let metronome = false;
   const state = { openHat: null, skip: new Set() };
   const held = new Set();
 
@@ -25,6 +26,19 @@ export function createEngine(getSong, onPosition) {
     return ctx;
   }
 
+  /** The metronome goes straight to the speakers: it is never part of the song or the export. */
+  function click(at, accent) {
+    const o = ctx.createOscillator();
+    const g = ctx.createGain();
+    o.frequency.value = accent ? 1760 : 1175;
+    g.gain.setValueAtTime(0.18, at);
+    g.gain.exponentialRampToValueAtTime(0.0001, at + 0.04);
+    o.connect(g);
+    g.connect(ctx.destination);
+    o.start(at);
+    o.stop(at + 0.05);
+  }
+
   const idFor = (song) => (follow.songMode ? song.arrangement[next.slot % song.arrangement.length] : follow.pattern);
 
   function tick() {
@@ -36,6 +50,7 @@ export function createEngine(getSong, onPosition) {
       const pattern = song.patterns[id];
       if (next.step >= pattern.steps) next.step = 0;
       scheduleStep(ctx, mix, song, pattern, next.step, next.time, state);
+      if (metronome && next.step % 4 === 0) click(next.time, next.step % 16 === 0);
       queue.push({ time: next.time, step: next.step, slot: follow.songMode ? next.slot % song.arrangement.length : null, pattern: id });
       next.time += stepSeconds(song);
       next.step += 1;
@@ -52,6 +67,7 @@ export function createEngine(getSong, onPosition) {
   const engine = {
     ensure,
     get playing() { return !!timer; },
+    metronome(on) { metronome = on; },
     now: () => ctx?.currentTime || 0,
 
     play(opts) {

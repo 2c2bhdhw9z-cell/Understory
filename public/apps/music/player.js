@@ -32,7 +32,7 @@ export function createPlayer({ urlOf, onChange, onError }) {
     if (!actx) {
       actx = new AudioContext();
       analyser = actx.createAnalyser();
-      analyser.fftSize = 128;
+      analyser.fftSize = 1024;
       analyser.smoothingTimeConstant = 0.75;
       actx.createMediaElementSource(audio).connect(analyser);
       analyser.connect(actx.destination);

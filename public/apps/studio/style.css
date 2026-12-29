@@ -103,3 +103,9 @@
   .studio-pad span { display: none; }
   .studio-field input[type='range'] { width: 60px; }
 }
+
+/* Piano keys stay pale with dark sharps in the light theme too. */
+:root[data-theme='light'] .studio-key { background: var(--surface); color: var(--text); }
+:root[data-theme='light'] .studio-key.black { background: var(--text); color: var(--surface); }
+:root[data-theme='light'] .studio-key.down, :root[data-theme='light'] .studio-key:active { background: var(--accent); color: var(--on-accent); }
+:root[data-theme='light'] .studio-key.black kbd { color: var(--surface); background: transparent; }

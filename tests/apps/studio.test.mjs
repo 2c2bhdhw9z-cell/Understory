@@ -134,6 +134,38 @@ await withOS(async (os) => {
   await songWhere((s) => !s.patterns.B.notes.length && !s.patterns.B.drums.kick.length, 'cleared');
   await btn('Undo (Ctrl+Z)').click();
 
+  step('right-click menus, metronome, tap tempo');
+  const menuItem = (name) => page.getByRole('menuitem', { name, exact: true });
+  await tab('Drums');
+  await btn('Pattern D').click();
+  await cell('Tom step 3').click({ button: 'right' });
+  await menuItem('Tom: on every beat').click();
+  await songWhere((s) => s.patterns.D.drums.tom.join() === '0,4,8,12', 'filled');
+  await cell('Tom step 1').click({ button: 'right' });
+  await menuItem('Shift one step later').click();
+  await songWhere((s) => s.patterns.D.drums.tom.join() === '1,5,9,13', 'shifted');
+  await tab('Melody');
+  await cell('A4 step 1').click();
+  await cell('A4 step 1').click({ button: 'right' });
+  await menuItem('Longer').click();
+  await cell('A4 step 1').click({ button: 'right' });
+  await menuItem('Up to B4').click();
+  await songWhere((s) => JSON.stringify(s.patterns.D.notes) === JSON.stringify([{ step: 0, midi: 71, len: 2 }]), 'note edited from its menu');
+  await tab('Drums');
+  await btn('Pattern D').click({ button: 'right' });
+  await menuItem('Clear D').click();
+  await songWhere((s) => !s.patterns.D.notes.length && !s.patterns.D.drums.tom.length, 'cleared from the menu');
+  await btn('Metronome').click();
+  assert.equal(await btn('Metronome').getAttribute('aria-pressed'), 'true');
+  before = await starts();
+  await btn('Play').click();
+  await until(async () => (await starts()) >= before + 2, 'clicks on an empty pattern');
+  await btn('Stop').click();
+  await btn('Metronome').click();
+  for (let i = 0; i < 4; i++) { await btn('Tap').click(); await sleep(440); }
+  await songWhere((s) => s.tempo >= 100 && s.tempo <= 135, 'tapped tempo');
+  await btn('Pattern B').click();
+
   step('synth presets, envelope, filter, delay and reverb');
   await tab('Sound');
   await btn('Owl Bass').click();

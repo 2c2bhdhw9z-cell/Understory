@@ -2,7 +2,7 @@
 import { html, render, useState, useEffect, useRef, useAutosave, usePref, cls, Button, IconButton, Icon, Segmented, SaveState } from '@os/ui';
 import { createEngine } from './engine.js';
 import { DRUMS, PRESETS } from './synth.js';
-import { NOTE_NAMES, SCALES, PATTERNS, emptyPattern, isEmptyPattern, newSong, starterSong, normalizeSong, parseSong, lengthOf } from './model.js';
+import { NOTE_NAMES, SCALES, PATTERNS, MAX_SLOTS, inScale, noteName, emptyPattern, isEmptyPattern, newSong, starterSong, normalizeSong, parseSong, lengthOf } from './model.js';
 import { renderSong, encodeWav } from './render.js';
 import { DrumGrid, MelodyGrid, Mixer, Keys, keyToMidi } from './grids.js';
 import { SoundPanel, SongPanel, ForestPanel, duration } from './panels.js';
@@ -21,6 +21,7 @@ function Studio({ ctx }) {
   const [patternId, setPatternId] = useState('A');
   const [songMode, setSongMode] = useState(false);
   const [recording, setRecording] = useState(false);
+  const [metronome, setMetronome] = useState(false);
   const [pos, setPos] = useState(null);
   const [octave, setOctave] = useState(4);
   const [gridOctave, setGridOctave] = useState(4);
@@ -136,7 +137,7 @@ function Studio({ ctx }) {
 
   const saveAs = async () => {
     const d = docRef.current;
-    const path = await ctx.saveFile({ defaultName: `${d.song.name.replace(/\//g, '-')}.song`, extensions: ['.song'], folder: '/Music' });
+    const path = await ctx.saveFile({ defaultName: `${d.song.name.replace(/\//g, '-').trim() || 'Untitled'}.song`, extensions: ['.song'], folder: '/Music' });
     if (!path) return;
     const song = { ...docRef.current.song, name: stem(path) };
     try {
@@ -319,7 +320,7 @@ function Studio({ ctx }) {
     if (!choice) return;
     const list = choice === 'song' ? ids : [patternId, patternId];
     if (list.every((id) => isEmptyPattern(song.patterns[id])) && !song.ambience.on) { ctx.toast('Nothing to export yet: add some notes or drum hits first.'); return; }
-    const path = await ctx.saveFile({ defaultName: `${song.name.replace(/\//g, '-')}.wav`, extensions: ['.wav'], folder: '/Music' });
+    const path = await ctx.saveFile({ defaultName: `${song.name.replace(/\//g, '-').trim() || 'Untitled'}.wav`, extensions: ['.wav'], folder: '/Music' });
     if (!path) return;
     setBusy(true);
     try {
@@ -383,6 +384,62 @@ function Studio({ ctx }) {
     p.notes = p.notes.filter((n) => !(n.midi === note.midi && n.step === note.step));
   });
 
+  const drumMenu = (e, drum) => {
+    const steps = pattern.steps;
+    const put = (make) => () => change((s) => {
+      const p = s.patterns[patternId];
+      // Steps past the current length are kept as they were.
+      const later = p.drums[drum.id].filter((i) => i >= steps);
+      p.drums[drum.id] = [...make(p.drums[drum.id].filter((i) => i < steps)), ...later].sort((a, b) => a - b);
+    });
+    const every = (from, gap) => () => Array.from({ length: Math.ceil((steps - from) / gap) }, (_, i) => from + i * gap);
+    ctx.contextMenu(e, [
+      { label: `${drum.name}: on every beat`, onClick: put(every(0, 4)) },
+      { label: 'Between the beats', onClick: put(every(2, 4)) },
+      { label: 'Every other step', onClick: put(every(0, 2)) },
+      { label: 'Every step', onClick: put(every(0, 1)) },
+      'separator',
+      { label: 'Shift one step later', icon: 'arrow-right', onClick: put((hits) => hits.map((i) => (i + 1) % steps)) },
+      { label: 'Shift one step earlier', icon: 'arrow-left', onClick: put((hits) => hits.map((i) => (i + steps - 1) % steps)) },
+      { label: `Clear ${drum.name}`, icon: 'eraser', danger: true, onClick: put(() => []) },
+    ]);
+  };
+  const noteMenu = (e, note) => {
+    const edit = (fn) => () => change((s) => {
+      const p = s.patterns[patternId];
+      const n = p.notes.find((x) => x.midi === note.midi && x.step === note.step);
+      if (n) fn(n, p);
+    });
+    // Up and down move through the scale when it is locked, by semitones otherwise.
+    const near = (d) => { let m = note.midi + d; while (song.lock && !inScale(m, song.root, song.scale)) m += d; return m; };
+    ctx.contextMenu(e, [
+      { label: 'Longer', icon: 'arrow-right', disabled: note.step + note.len >= pattern.steps, onClick: () => noteLength(note.midi, note.step, note.len + 1) },
+      { label: 'Shorter', icon: 'arrow-left', disabled: note.len <= 1, onClick: edit((n) => { n.len -= 1; }) },
+      { label: `Up to ${noteName(near(1))}`, icon: 'arrow-up', onClick: edit((n) => { n.midi = near(1); }) },
+      { label: `Down to ${noteName(near(-1))}`, icon: 'arrow-down', onClick: edit((n) => { n.midi = near(-1); }) },
+      { label: 'Delete note', icon: 'trash-2', danger: true, onClick: () => removeNote(note) },
+    ]);
+  };
+  const patternMenu = (e, id) => {
+    e.preventDefault();
+    const empty = isEmptyPattern(song.patterns[id]);
+    ctx.contextMenu(e, [
+      ...PATTERNS.filter((x) => x !== id).map((to) => ({ label: `Copy ${id} into ${to}`, icon: 'copy', disabled: empty, onClick: () => { change((s) => { s.patterns[to] = structuredClone(s.patterns[id]); }); setPatternId(to); } })),
+      { label: 'Add to the song', icon: 'plus', disabled: song.arrangement.length >= MAX_SLOTS, onClick: () => { change((s) => { s.arrangement.push(id); }); ctx.toast(`Pattern ${id} added to the end of the song`); } },
+      { label: `Clear ${id}`, icon: 'eraser', danger: true, disabled: empty, onClick: () => change((s) => { s.patterns[id] = emptyPattern(s.patterns[id].steps); }) },
+    ]);
+  };
+  const taps = useRef([]);
+  const tap = () => {
+    const now = performance.now();
+    if (taps.current.length && now - taps.current.at(-1) > 2000) taps.current = [];
+    taps.current = [...taps.current.slice(-4), now];
+    if (taps.current.length < 2) return;
+    const gap = (now - taps.current[0]) / (taps.current.length - 1);
+    change((s) => { s.tempo = Math.round(Math.min(220, Math.max(50, 60000 / gap))); }, 'tap');
+    setTempoDraft(null);
+  };
+
   const copy = () => { clipboard.current = structuredClone(pattern); setTick((n) => n + 1); ctx.toast(`Copied pattern ${patternId}`); };
   const paste = () => change((s) => { s.patterns[patternId] = structuredClone(clipboard.current); });
   const clear = () => {
@@ -412,10 +469,12 @@ function Studio({ ctx }) {
     <div class="toolbar studio-transport">
       <${Button} variant="primary" small icon=${playing ? 'square' : 'play'} onClick=${toggle} title="Play or stop (Space)">${playing ? 'Stop' : 'Play'}<//>
       <${Button} small class=${cls('studio-rec', recording && 'on')} icon="circle" aria-pressed=${recording} onClick=${record} title="Record what you play into the pattern">${recording ? 'Recording' : 'Record'}<//>
+      <${IconButton} icon="timer" title="Metronome" active=${metronome} onClick=${() => { engine.metronome(!metronome); setMetronome(!metronome); }} />
       <${Segmented} value=${songMode ? 'song' : 'pattern'} onChange=${(v) => setSongMode(v === 'song')} options=${[{ value: 'pattern', label: 'Loop pattern', title: 'Play repeats the pattern you see' }, { value: 'song', label: 'Play song', title: 'Play follows the arrangement' }]} />
       <label class="studio-field" title="Beats per minute">Tempo
         <input class="input studio-tempo" type="number" min="50" max="220" aria-label="Tempo" value=${tempoDraft ?? song.tempo} onInput=${tempoInput} onBlur=${() => setTempoDraft(null)} onKeyDown=${(e) => { if (e.key === 'Enter') e.target.blur(); }} />
       </label>
+      <${Button} small onClick=${tap} title="Tap this in time to set the tempo">Tap<//>
       <label class="studio-field">Swing
         <input type="range" min="0" max="0.6" step="0.01" value=${song.swing} aria-label="Swing" onInput=${(e) => change((s) => { s.swing = Number(e.target.value); }, 'swing')} />
         <span class="studio-read">${Math.round(song.swing * 100)}%</span>
@@ -426,7 +485,7 @@ function Studio({ ctx }) {
     </div>
     <div class="studio-bar">
       <div class="studio-patterns" role="group" aria-label="Patterns">
-        ${PATTERNS.map((id) => html`<button type="button" class=${cls('studio-pattern', id === patternId && 'active', pos?.pattern === id && 'play', !isEmptyPattern(song.patterns[id]) && 'full')} aria-pressed=${id === patternId} aria-label=${`Pattern ${id}`} onClick=${() => setPatternId(id)}>${id}</button>`)}
+        ${PATTERNS.map((id) => html`<button type="button" class=${cls('studio-pattern', id === patternId && 'active', pos?.pattern === id && 'play', !isEmptyPattern(song.patterns[id]) && 'full')} aria-pressed=${id === patternId} aria-label=${`Pattern ${id}`} title=${`Pattern ${id} (right-click to copy or clear)`} onClick=${() => setPatternId(id)} onContextMenu=${(e) => patternMenu(e, id)}>${id}</button>`)}
       </div>
       <${Segmented} value=${pattern.steps} onChange=${setSteps} options=${[{ value: 16, label: '16 steps' }, { value: 32, label: '32 steps' }]} />
       <${IconButton} icon="copy" title="Copy pattern" onClick=${copy} />
@@ -434,14 +493,14 @@ function Studio({ ctx }) {
       <${IconButton} icon="eraser" title="Clear pattern" disabled=${isEmptyPattern(pattern)} onClick=${clear} />
       <div class="spacer"></div>
       <div class="studio-tabs" role="tablist">
-        ${TABS.map(([id, label, icon]) => html`<button type="button" role="tab" aria-selected=${tab === id} class=${cls(tab === id && 'active')} onClick=${() => setTab(id)}><${Icon} name=${icon} size=${14} /><span>${label}</span></button>`)}
+        ${TABS.map(([id, label, icon]) => html`<button type="button" role="tab" aria-selected=${tab === id} aria-label=${label} title=${label} class=${cls(tab === id && 'active')} onClick=${() => setTab(id)}><${Icon} name=${icon} size=${14} /><span>${label}</span></button>`)}
       </div>
     </div>
     <div class="app-main studio-main">
       ${tab === 'drums' && html`
         ${!hasContent(song) && html`<div class="studio-hint">Click the squares to place sounds, then press Play.
           <${Button} small icon="sparkles" onClick=${() => { change((s) => Object.assign(s, starterSong(s))); setSongMode(true); }}>Load a starter groove<//></div>`}
-        <${DrumGrid} song=${song} pattern=${pattern} playStep=${playStep} onStep=${onStep} onTrack=${onTrack} onAudition=${hit} />`}
+        <${DrumGrid} song=${song} pattern=${pattern} playStep=${playStep} onStep=${onStep} onTrack=${onTrack} onAudition=${hit} onMenu=${drumMenu} />`}
       ${tab === 'melody' && html`
         <div class="studio-melody-bar">
           <label class="studio-field">Key
@@ -461,7 +520,7 @@ function Studio({ ctx }) {
           <span class="studio-sound muted small">${song.preset} · drag right for long notes</span>
           <${Mixer} id="synth" name="Synth" track=${song.tracks.synth} onTrack=${onTrack} />
         </div>
-        <${MelodyGrid} song=${song} pattern=${pattern} octave=${gridOctave} playStep=${playStep} onAdd=${addNote} onLength=${noteLength} onRemove=${removeNote} />`}
+        <${MelodyGrid} song=${song} pattern=${pattern} octave=${gridOctave} playStep=${playStep} onAdd=${addNote} onLength=${noteLength} onRemove=${removeNote} onMenu=${noteMenu} />`}
       ${tab === 'sound' && html`<${SoundPanel} song=${song}
         onPreset=${(name) => { change((s) => { s.preset = name; s.synth = { ...PRESETS[name] }; }); setTimeout(() => engine.ping(60 + song.root, 0.4), 0); }}
         onSynth=${(key, v) => change((s) => { s.synth[key] = v; }, 'synth-' + key)}

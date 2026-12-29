@@ -1,5 +1,5 @@
 // Music: plays the audio files in your Understory folders, with playlists, a queue and a visualiser.
-import { html, render, useState, useEffect, useRef, useMemo, useCollection, usePref, cls, fmt, Button, IconButton, Icon, EmptyState, SearchBox } from '@os/ui';
+import { html, render, useState, useEffect, useRef, useMemo, useCollection, usePref, cls, fmt, Button, IconButton, Icon, EmptyState, SearchBox, Segmented } from '@os/ui';
 import { createPlayer } from './player.js';
 import { SAMPLES, renderSample } from './samples.js';
 
@@ -57,41 +57,54 @@ function useDurations(ctx, files) {
   return (f) => known[f.id]?.[1] ?? NaN;
 }
 
-function Visualiser({ player, playing, hidden }) {
+/** Spectrum bars or the wave itself, drawn in the accent colour. */
+function Visualiser({ player, playing, hidden, mode = 'bars', bars = 32, big = false }) {
   const ref = useRef();
   useEffect(() => {
     const canvas = ref.current;
     const g = canvas.getContext('2d');
     let frame = 0;
+    let timer = 0;
     let data = null;
     const draw = () => {
       const a = player.analyser;
       const w = (canvas.width = canvas.clientWidth || 160);
       const h = (canvas.height = canvas.clientHeight || 36);
       g.clearRect(0, 0, w, h);
-      g.fillStyle = getComputedStyle(canvas).color;
-      const bars = 32;
-      // Most of the sound sits low, so the bars spread the low bins wider.
-      const bin = (i) => Math.floor((i / bars) ** 1.5 * 44) + (i > 0 ? 1 : 0);
+      g.fillStyle = g.strokeStyle = getComputedStyle(canvas).color;
       let level = 0;
-      if (a) {
-        data ||= new Uint8Array(a.frequencyBinCount);
-        a.getByteFrequencyData(data);
+      if (a) data ||= new Uint8Array(a.fftSize);
+      if (mode === 'wave') {
+        if (a) a.getByteTimeDomainData(data);
+        g.lineWidth = 2;
+        g.beginPath();
+        for (let x = 0; x <= w; x += 2) {
+          const v = data && playing ? (data[Math.floor((x / w) * (data.length - 1))] - 128) / 128 : 0;
+          level = Math.max(level, Math.abs(v));
+          g[x ? 'lineTo' : 'moveTo'](x, h / 2 - v * h * 0.48);
+        }
+        g.stroke();
+      } else {
+        if (a) a.getByteFrequencyData(data);
+        // Most of the sound sits low, so the bars give the low frequencies more room.
+        const bin = (i) => Math.floor((i / bars) ** 1.7 * 230) + i;
+        for (let i = 0; i < bars; i++) {
+          let v = 0;
+          if (data && playing) for (let k = bin(i); k < bin(i + 1); k++) v = Math.max(v, data[k] / 255);
+          level += v / bars;
+          const bh = Math.max(2, v * h);
+          g.fillRect((i * w) / bars, h - bh, w / bars - 2, bh);
+        }
       }
-      for (let i = 0; i < bars; i++) {
-        const v = data && playing ? data[bin(i)] / 255 : 0;
-        level += v;
-        const bh = Math.max(2, v * h);
-        g.fillRect((i * w) / bars, h - bh, w / bars - 2, bh);
-      }
-      canvas.dataset.level = (level / bars).toFixed(3);
-      if (playing && !hidden()) frame = requestAnimationFrame(draw);
-      else if (playing) frame = setTimeout(draw, 500);
+      canvas.dataset.level = level.toFixed(3);
+      if (!playing) return;
+      if (hidden()) timer = setTimeout(draw, 500);
+      else frame = requestAnimationFrame(draw);
     };
     draw();
-    return () => { cancelAnimationFrame(frame); clearTimeout(frame); };
-  }, [playing]);
-  return html`<canvas class="music-viz" ref=${ref} role="img" aria-label="Visualiser"></canvas>`;
+    return () => { cancelAnimationFrame(frame); clearTimeout(timer); };
+  }, [playing, mode, bars]);
+  return html`<canvas class=${cls('music-viz', big && 'big')} ref=${ref} role="img" aria-label=${big ? 'Large visualiser' : 'Visualiser'}></canvas>`;
 }
 
 function Music({ ctx }) {
@@ -103,6 +116,9 @@ function Music({ ctx }) {
   const [, setTick] = useState(0);
   const [working, setWorking] = useState('');
   const [dropping, setDropping] = useState(false);
+  const [vizMode, setVizMode] = usePref(ctx, 'viz', 'bars');
+  const [over_, setOver] = useState(null); // where a dragged song would land
+  const dragged = useRef(null);
   const [seeking, setSeeking] = useState(null);
   const [volume, setVolume] = useState(() => ctx.prefs.get('volume', 0.8));
   const [muted, setMuted] = useState(() => ctx.prefs.get('muted', false));
@@ -399,7 +415,45 @@ function Music({ ctx }) {
   const time = seeking ?? player.time;
   const sampleButton = html`<${Button} small icon="sparkles" disabled=${!!working} onClick=${addSamples}>Add sample tracks<//>`;
   const uploadButton = html`<${Button} small icon="upload" disabled=${!!working} onClick=${() => upload.current.click()}>Upload<//>`;
-  const heading = shownView === 'queue' ? 'Queue' : playlist ? playlist.name : 'Library';
+  const heading = shownView === 'now' ? 'Now playing' : shownView === 'queue' ? 'Queue' : playlist ? playlist.name : 'Library';
+  const isHidden = () => ctx.window.el.classList.contains('hidden');
+  const upNext = st.order.slice(st.order.indexOf(st.index) + 1, st.order.indexOf(st.index) + 4).map((i) => [i, byId.current.get(st.queue[i])]).filter(([, f]) => f);
+
+  // Songs can be dragged onto a playlist, or up and down inside the queue and playlists.
+  const sortable = !query && (shownView === 'queue' || !!playlist);
+  const TRACK = 'application/x-understory-track';
+  const carries = (e) => e.dataTransfer.types.includes(TRACK) && dragged.current;
+  const dragRow = (e, file, i) => {
+    dragged.current = { id: file.id, i };
+    e.dataTransfer.setData(TRACK, file.id);
+    e.dataTransfer.effectAllowed = 'copyMove';
+  };
+  const endDrag = () => { dragged.current = null; setOver(null); };
+  const dropRow = (e, i) => {
+    if (!sortable || !carries(e)) return;
+    e.preventDefault();
+    const { i: from, id } = dragged.current;
+    endDrag();
+    if (shownView === 'queue') player.move(from, i);
+    else {
+      const next = playlist.tracks.filter((x) => x !== id);
+      next.splice(playlist.tracks.indexOf(tracks[i].id), 0, id);
+      setTracks(playlist, next);
+    }
+  };
+  const dropOnList = (e, list) => {
+    if (!carries(e)) return;
+    e.preventDefault();
+    const { id } = dragged.current;
+    endDrag();
+    addTo(list, id);
+  };
+  const rowKey = (e, file, i) => {
+    if (e.key !== 'Delete' || !sortable) return;
+    e.preventDefault();
+    if (shownView === 'queue') player.remove(i);
+    else setTracks(playlist, playlist.tracks.filter((id) => id !== file.id));
+  };
 
   return html`<div class=${cls('app music', dropping && 'dropping')} data-state=${player.playing ? 'playing' : current ? 'paused' : 'idle'} data-track=${current ? title(current) : ''} data-time=${player.time.toFixed(2)}
     onDragOver=${over} onDragLeave=${(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setDropping(false); }} onDrop=${drop}>
@@ -407,8 +461,10 @@ function Music({ ctx }) {
       <nav class="sidebar music-side">
         <button type="button" class=${cls('side-item', shownView === 'library' && 'active')} onClick=${() => setView('library')}><${Icon} name="music" size=${15} /><span class="grow ellipsis">Library</span><span class="count">${files?.length ?? ''}</span></button>
         <button type="button" class=${cls('side-item', shownView === 'queue' && 'active')} onClick=${() => setView('queue')}><${Icon} name="list" size=${15} /><span class="grow ellipsis">Queue</span><span class="count">${st.queue.length}</span></button>
+        <button type="button" class=${cls('side-item', shownView === 'now' && 'active')} onClick=${() => setView('now')}><${Icon} name="activity" size=${15} /><span class="grow ellipsis">Now playing</span></button>
         <div class="side-title">Playlists</div>
-        ${(playlists || []).slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => html`<button type="button" key=${p.id} class=${cls('side-item', shownView === 'list:' + p.id && 'active')} onClick=${() => setView('list:' + p.id)}
+        ${(playlists || []).slice().sort((a, b) => a.name.localeCompare(b.name)).map((p) => html`<button type="button" key=${p.id} class=${cls('side-item', shownView === 'list:' + p.id && 'active', over_ === p.id && 'over')} onClick=${() => setView('list:' + p.id)} title=${`${p.name} (drop songs here, right-click for more)`}
+          onDragOver=${(e) => { if (carries(e)) { e.preventDefault(); setOver(p.id); } }} onDragLeave=${() => setOver(null)} onDrop=${(e) => dropOnList(e, p)}
           onContextMenu=${(e) => { e.preventDefault(); ctx.contextMenu(e, [{ label: 'Play', icon: 'play', disabled: !p.tracks.length, onClick: () => player.playList(p.tracks.filter((id) => byId.current.has(id))) }, { label: 'Rename…', icon: 'pencil', onClick: () => renamePlaylist(p) }, { label: 'Delete', icon: 'trash-2', danger: true, onClick: () => deletePlaylist(p) }]); }}>
           <${Icon} name="heart" size=${14} /><span class="grow ellipsis">${p.name}</span><span class="count">${p.tracks.filter((id) => byId.current.has(id)).length}</span></button>`)}
         <button type="button" class="side-item" onClick=${() => newPlaylist()}><${Icon} name="plus" size=${15} /><span class="grow ellipsis">New playlist</span></button>
@@ -419,24 +475,33 @@ function Music({ ctx }) {
           ${playlist && html`<${IconButton} icon="pencil" title="Rename playlist" size=${15} onClick=${() => renamePlaylist(playlist)} />
             <${IconButton} icon="trash-2" title="Delete playlist" size=${15} onClick=${() => deletePlaylist(playlist)} />`}
           <div class="spacer"></div>
-          ${shownView === 'queue' ? html`
+          ${shownView === 'now' ? html`
+            <${Segmented} value=${vizMode} onChange=${setVizMode} options=${[{ value: 'bars', label: 'Bars' }, { value: 'wave', label: 'Wave' }]} />` : shownView === 'queue' ? html`
             <${Button} small icon="list" disabled=${!st.queue.length} onClick=${() => newPlaylist(st.queue.slice())}>Save as playlist<//>
             <${Button} small icon="x" disabled=${!st.queue.length} onClick=${() => player.clear()}>Clear queue<//>` : html`
             <${Button} small variant="primary" icon="play" disabled=${!tracks.length} onClick=${() => player.playList(tracks.map((f) => f.id), st.shuffle ? Math.floor(Math.random() * tracks.length) : 0)}>Play all<//>
             <${Button} small icon="shuffle" disabled=${!tracks.length} onClick=${() => { if (!st.shuffle) toggleShuffle(); player.playList(tracks.map((f) => f.id), Math.floor(Math.random() * tracks.length)); }}>Shuffle<//>`}
-          ${uploadButton}
-          ${sampleButton}
+          ${shownView !== 'now' && uploadButton}
+          ${shownView !== 'now' && sampleButton}
         </div>
-        ${(files?.length > 6 || query) && html`<${SearchBox} value=${query} onInput=${setQuery} placeholder="Search songs" />`}
+        ${shownView === 'now' && html`<div class="music-stage">
+          <${Visualiser} player=${player} playing=${player.playing} hidden=${isHidden} mode=${vizMode} bars=${64} big=${true} />
+          <h3 class="ellipsis">${current ? title(current) : 'Nothing playing'}</h3>
+          <div class="muted small">${current ? `${ctx.paths.dirname(current.path)} · ${clock(duration || NaN)}` : 'Pick a song in the Library.'}</div>
+          ${upNext.length > 0 && html`<div class="music-upnext"><span class="muted small">Up next</span>
+            ${upNext.map(([i, f]) => html`<${Button} small variant="ghost" icon="play" onClick=${() => player.jump(i)}>${title(f)}<//>`)}</div>`}
+        </div>`}
+        ${shownView !== 'now' && (files?.length > 6 || query) && html`<${SearchBox} value=${query} onInput=${setQuery} placeholder="Search songs" />`}
         <input type="file" ref=${upload} class="hidden" multiple accept=${AUDIO.join(',')} aria-label="Choose audio files" onChange=${(e) => { if (e.target.files.length) addFiles([...e.target.files]); e.target.value = ''; }} />
         ${working && html`<div class="music-working" role="status">${working}</div>`}
-        ${files && !tracks.length && html`<${EmptyState} icon="music"
+        ${shownView !== 'now' && files && !tracks.length && html`<${EmptyState} icon="music"
           title=${query ? 'No songs match' : shownView === 'queue' ? 'The queue is empty' : playlist ? 'This playlist is empty' : 'No music yet'}
           hint=${query ? '' : shownView === 'queue' ? 'Play something from the Library.' : playlist ? 'Right-click a song in the Library and choose “Add to” this playlist.' : 'Drop audio files here, upload them, or let the forest compose some.'} />`}
-        ${tracks.length > 0 && html`<ul class="music-list" aria-label=${heading}>
+        ${shownView !== 'now' && tracks.length > 0 && html`<ul class="music-list" aria-label=${heading}>
           ${tracks.map((f, i) => {
             const isNow = shownView === 'queue' && !query ? i === st.index : f.id === player.id;
-            return html`<li key=${shownView === 'queue' ? i + f.id : f.id} class=${cls('music-track', isNow && 'now')} onContextMenu=${(e) => menu(e, f, i)}>
+            return html`<li key=${shownView === 'queue' ? i + f.id : f.id} class=${cls('music-track', isNow && 'now', over_ === i && 'over')} draggable="true" onContextMenu=${(e) => menu(e, f, i)}
+              onDragStart=${(e) => dragRow(e, f, i)} onDragEnd=${endDrag} onDragOver=${(e) => { if (sortable && carries(e)) { e.preventDefault(); setOver(i); } }} onDrop=${(e) => dropRow(e, i)} onKeyDown=${(e) => rowKey(e, f, i)}>
               <button type="button" class="music-play" aria-label=${`Play ${title(f)}`} onClick=${() => (isNow ? player.toggle() : playTrack(i))}>
                 <span class="music-num">${isNow ? html`<${Icon} name=${player.playing ? 'pause' : 'play'} size=${14} />` : i + 1}</span>
                 <span class="music-what"><span class="ellipsis">${title(f)}</span><span class="muted small ellipsis">${ctx.paths.dirname(f.path)} · ${ctx.paths.extname(f.name).slice(1).toUpperCase()} · ${fmt.bytes(f.size)}</span></span>
@@ -450,7 +515,7 @@ function Music({ ctx }) {
     </div>
     <div class="music-bar">
       <div class="music-now">
-        <${Visualiser} player=${player} playing=${player.playing} hidden=${() => ctx.window.el.classList.contains('hidden')} />
+        <button type="button" class="music-viz-button" title="Open Now playing" aria-label="Open Now playing" onClick=${() => setView('now')}><${Visualiser} player=${player} playing=${player.playing} hidden=${isHidden} /></button>
         <div class="ellipsis music-title">${current ? title(current) : 'Nothing playing'}</div>
       </div>
       <div class="music-controls">

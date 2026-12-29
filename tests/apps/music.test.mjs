@@ -17,6 +17,8 @@ await withOS(async (os) => {
   const audio = () => page.evaluate(() => { const a = window.__audios.at(-1); return a && { paused: a.paused, time: a.currentTime, volume: a.volume, muted: a.muted, src: a.getAttribute('src') }; });
   const btn = (name, exact = true) => win.getByRole('button', { name, exact });
   const rows = () => win.locator('.music-track .music-what > span:first-child').allInnerTexts();
+  // The queue moves on by itself, so the wanted song may already be the current one.
+  const start = async (title) => { const d = await data(); if (d.track !== title || d.state !== 'playing') await btn(`Play ${title}`).click(); };
   const playing = (title) => until(async () => { const d = await data(); return d.track === title && d.state === 'playing'; }, `playing ${title}`);
   const menuItem = (name) => page.getByRole('menuitem', { name, exact: true });
   const more = (title) => btn(`More for ${title}`).click();
@@ -42,7 +44,7 @@ await withOS(async (os) => {
   await page.getByText('The sample tracks are already in Music').waitFor();
 
   step('play, pause, space, next, previous');
-  await btn('Play Morning Dew').click();
+  await start('Morning Dew');
   await playing('Morning Dew');
   await until(async () => (await audio()).time > 0.5, 'time advances');
   await until(async () => Number(await win.locator('.music-viz').getAttribute('data-level')) > 0.02, 'visualiser moves');
@@ -73,7 +75,7 @@ await withOS(async (os) => {
   await win.getByLabel('Seek').fill('16.8');
   await until(async () => (await audio()).time < 3 && (await data()).track === 'Morning Dew', 'repeat one starts over', 8000);
   await btn('Repeat: one (R)').click();
-  await btn('Play Rain on Ferns').click();
+  await start('Rain on Ferns');
   await playing('Rain on Ferns');
   await until(async () => await btn('Next (Ctrl+Right)').isDisabled(), 'end of the queue');
   await win.getByLabel('Seek').fill('14');
@@ -92,7 +94,7 @@ await withOS(async (os) => {
   await btn('Shuffle (S)').click();
 
   step('queue: play next, add, reorder, remove');
-  await btn('Play Firefly Waltz').click();
+  await start('Firefly Waltz');
   await playing('Firefly Waltz');
   await more('Rain on Ferns');
   await menuItem('Play next').click();
@@ -135,6 +137,28 @@ await withOS(async (os) => {
   const saved = (await os.api('GET', '/api/db/playlists')).data;
   assert.deepEqual([saved.length, saved[0].name, saved[0].tracks.length], [1, 'Night', 1]);
 
+  step('drag songs onto playlists and to reorder; Delete removes');
+  await side('Library').click();
+  await win.locator('.music-track', { hasText: 'Rain on Ferns' }).dragTo(side('Night'));
+  await side('Night').click();
+  await until(async () => (await rows()).join() === 'Morning Dew,Rain on Ferns', 'dropped on the playlist');
+  await win.locator('.music-track', { hasText: 'Rain on Ferns' }).dragTo(win.locator('.music-track', { hasText: 'Morning Dew' }));
+  await until(async () => (await rows()).join() === 'Rain on Ferns,Morning Dew', 'dragged up');
+  await btn('More for Morning Dew').focus();
+  await page.keyboard.press('Delete');
+  await until(async () => (await rows()).join() === 'Rain on Ferns', 'Delete removes');
+
+  step('now playing view with bars and wave');
+  await side('Library').click();
+  await start('Firefly Waltz');
+  await playing('Firefly Waltz');
+  await btn('Open Now playing').click();
+  const big = win.getByRole('img', { name: 'Large visualiser' });
+  await until(async () => Number(await big.getAttribute('data-level')) > 0.02, 'bars move');
+  await win.getByRole('tab', { name: 'Wave' }).click();
+  await until(async () => Number(await big.getAttribute('data-level')) > 0.02, 'wave moves');
+  await os.shot('music-now');
+
   step('upload by drop keeps both copies on a name clash');
   await side('Library').click();
   const dropFile = () => page.evaluate(async () => {
@@ -160,7 +184,7 @@ await withOS(async (os) => {
   await until(async () => (await rows()).includes('Picked'), 'restored');
 
   step('keeps playing when minimised, stops when closed');
-  await btn('Play Morning Dew').click();
+  await start('Morning Dew');
   await playing('Morning Dew');
   await os.shot('music-main');
   await win.getByRole('button', { name: 'Minimize', exact: true }).click();

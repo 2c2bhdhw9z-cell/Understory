@@ -28,7 +28,7 @@ export function Mixer({ id, name, track, onTrack }) {
   </div>`;
 }
 
-export function DrumGrid({ song, pattern, playStep, onStep, onTrack, onAudition }) {
+export function DrumGrid({ song, pattern, playStep, onStep, onTrack, onAudition, onMenu }) {
   const paint = useRef(null);
   useDragEnd(paint);
   const anySolo = Object.values(song.tracks).some((t) => t.solo);
@@ -37,7 +37,7 @@ export function DrumGrid({ song, pattern, playStep, onStep, onTrack, onAudition 
     ${DRUMS.map((d, i) => {
       const t = song.tracks[d.id];
       const quiet = t.mute || (anySolo && !t.solo);
-      return html`<div class=${cls('studio-row', quiet && 'quiet')} key=${d.id} data-track=${d.id}>
+      return html`<div class=${cls('studio-row', quiet && 'quiet')} key=${d.id} data-track=${d.id} onContextMenu=${(e) => onMenu(e, d)}>
         <div class="studio-head">
           <button type="button" class="studio-name" title=${`Hear ${d.name} (key ${i + 1})`} onClick=${() => onAudition(d.id)}><kbd>${i + 1}</kbd><span class="ellipsis">${d.name}</span></button>
           <${Mixer} id=${d.id} name=${d.name} track=${t} onTrack=${onTrack} />
@@ -59,7 +59,7 @@ export function DrumGrid({ song, pattern, playStep, onStep, onTrack, onAudition 
   </div>`;
 }
 
-export function MelodyGrid({ song, pattern, octave, playStep, onAdd, onLength, onRemove }) {
+export function MelodyGrid({ song, pattern, octave, playStep, onAdd, onLength, onRemove, onMenu }) {
   const drag = useRef(null);
   useDragEnd(drag);
   const scroller = useRef();
@@ -88,7 +88,8 @@ export function MelodyGrid({ song, pattern, octave, playStep, onAdd, onLength, o
               const d = drag.current;
               if (d && e.buttons & 1 && d.midi === midi) onLength(midi, d.step, Math.max(1, s - d.step + 1), d.key);
             }}
-            onClick=${(e) => { if (e.detail === 0) (n ? onRemove(n) : onAdd(midi, s)); }}></button>`;
+            onClick=${(e) => { if (e.detail === 0) (n ? onRemove(n) : onAdd(midi, s)); }}
+            onContextMenu=${(e) => { e.preventDefault(); if (n) onMenu(e, n); }}></button>`;
         })}
       </div>`;
     })}
