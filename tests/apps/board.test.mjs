@@ -381,3 +381,20 @@ await withOS(async (os) => {
   await until(async () => (await els()).at(-1).color === 'amber', 'yellow highlighter');
 });
 console.log('board connectors ok');
+
+// closing the window in the middle of typing keeps the words
+await withOS(async (os) => {
+  await os.register('ivy');
+  const win = await os.open('board');
+  await win.locator('.board-hint').waitFor();
+  const bb = await win.locator('.board-stage').boundingBox();
+  await win.getByRole('button', { name: 'Sticky note', exact: true }).click();
+  await os.page.mouse.click(bb.x + 300, bb.y + 250);
+  await os.page.keyboard.type('closing early', { delay: 30 });
+  await win.getByRole('button', { name: /^Close/ }).last().click();
+  await win.waitFor({ state: 'detached' });
+  await until(async () => (await os.api('GET', '/api/db/boards')).data[0].elements[0]?.text === 'closing early', 'kept on close');
+  const again = await os.open('board');
+  await again.locator('[data-type="note"]').waitFor();
+});
+console.log('board close ok');
