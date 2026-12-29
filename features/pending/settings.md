@@ -1,6 +1,6 @@
 ## Settings
 
-- Themes: click Settings in the dock and, under Appearance, click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto takes your device's light or dark mode).
+- Themes: click Settings in the dock and, under Appearance, click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto follows your device's light or dark mode).
 - Accent colour: in Appearance click Moss, Amber, Berry, Lake, Clay or Violet; buttons, highlights and the dock dot take that colour at once.
 - 24-hour clock: in Appearance turn "24-hour clock" off and the top-bar clock shows AM/PM at once, also after a reload.
 - Sounds switch: in Appearance turn "Sounds" off and on again; switching it on plays a short chime, and so does "Send a test notification" while it is on.

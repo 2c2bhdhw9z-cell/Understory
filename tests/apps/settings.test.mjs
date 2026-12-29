@@ -266,6 +266,7 @@ async function uiTests(tmp) {
     await page.reload();
     await until(async () => (await page.locator('html').getAttribute('data-theme')) === 'light', 'auto follows the device');
     await page.emulateMedia({ colorScheme: 'dark' });
+    await until(async () => (await page.locator('html').getAttribute('data-theme')) === 'dark', 'auto follows a change at once');
     await win.getByRole('radio', { name: 'Dusk' }).click();
     await win.getByRole('radio', { name: 'Moss' }).click();
     await win.getByRole('radio', { name: 'Forest' }).click();
