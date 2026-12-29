@@ -5,7 +5,7 @@ import { bus } from './bus.js';
 import { apps } from './apps.js';
 import { createWindowManager, CLEARINGS } from './wm.js';
 import { contextMenu, toast } from './dialogs.js';
-import { settings, session, applyTheme } from './state.js';
+import { settings, session, applyTheme, loadPrefs } from './state.js';
 import { mountWallpaper } from './wallpaper.js';
 import { showLock } from './auth-ui.js';
 import { Palette } from './palette.js';
@@ -85,6 +85,8 @@ export async function startShell(root) {
   });
 
   render(html`<${Chrome} wm=${wm} lock=${lock} logout=${logout} />`, root.querySelector('.chrome'));
+  // The Field Guide watches from sign-in, so Canopy, shortcuts, lock, Terminal and the like count with it closed.
+  if (apps.get('guide')) loadPrefs('guide').then(() => import('/apps/guide/tracker.js')).then((t) => t.start()).catch((e) => console.warn(e.message));
 
   layer.addEventListener('contextmenu', (e) => { if (e.target === layer) desktopMenu(e); });
   root.querySelector('.desktop-surface').addEventListener('contextmenu', desktopMenu);

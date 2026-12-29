@@ -183,6 +183,7 @@ function Guide({ ctx }) {
   const main = useRef();
   useEffect(() => {
     start();
+    if (!ctx.prefs.get('opened')) ctx.prefs.set('opened', true);
     const off = subscribe(() => bump((n) => n + 1));
     scan();
     bump((n) => n + 1);

@@ -1,6 +1,5 @@
 // Watches what the person does and ticks discoveries off; progress is stored on the server.
-// Module state lives as long as the page, so after the guide has been opened once it keeps
-// watching with its window closed.
+// The shell starts this at sign-in, so things count with the guide closed.
 import { api } from '/core/api.js';
 import { bus } from '/core/bus.js';
 import { toast } from '/core/dialogs.js';
@@ -28,7 +27,8 @@ export const rankOf = (fraction) => RANKS.filter(([at]) => fraction >= at).pop()
 
 function announce() {
   const list = news.splice(0);
-  if (!list.length) return;
+  // Someone who has never opened the guide is not interrupted; the discovery is still kept.
+  if (!list.length || !prefs.get('opened')) return;
   const all = available();
   const count = all.filter((d) => found()[d.id]).length;
   const rank = rankOf(count / all.length);
