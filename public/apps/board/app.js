@@ -811,7 +811,8 @@ function Board({ ctx }) {
           <${IconButton} icon="more-horizontal" size=${14} title=${`Board actions for ${b.name}`} onClick=${(e) => { const r = e.currentTarget.getBoundingClientRect(); boardMenu({ clientX: r.left, clientY: r.bottom, preventDefault() {}, stopPropagation() {} }, b); }} />
         </div>`)}
       </div>
-      ${s.id && html`<div class="board-roots"><${Roots} key=${s.id} ctx=${ctx} item=${docRef('boards', s.id)} /></div>`}
+      ${s.id && html`<div class="board-roots"><${Roots} key=${s.id} ctx=${ctx} item=${docRef('boards', s.id)} />
+        <button type="button" class="btn btn-small btn-ghost" title="Show this board in the web of links" onClick=${() => ctx.openApp('mycelium', { ref: docRef('boards', s.id) })}><${Icon} name="waypoints" size=${13} /> See in Mycelium</button></div>`}
     </aside>`}
     <div class="board-wrap">
       <div ref=${stage} class=${cls('board-stage', 'board-tool-' + s.tool, (s.space || d?.kind === 'pan') && 'board-panning')} tabindex="0" role="application" aria-label="Whiteboard"

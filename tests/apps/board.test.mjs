@@ -298,6 +298,12 @@ await withOS(async (os) => {
   await sleep(300);
   await os.shot('board-cards');
 
+  await win.getByRole('button', { name: 'See in Mycelium' }).click();
+  const web = os.page.locator('.window[data-app="mycelium"]');
+  await web.getByRole('heading', { name: 'My first board' }).waitFor();
+  await web.getByRole('button', { name: /Close/ }).first().click();
+  await web.waitFor({ state: 'detached' });
+
   // a card opens its item
   const card = win.locator('[data-type="card"]');
   await card.dblclick();
