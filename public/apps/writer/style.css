@@ -92,3 +92,8 @@
   body.writer-printing > *:not(.writer-print-root) { display: none !important; }
   body.writer-printing > .writer-print-root { display: block !important; }
 }
+/* Narrow: all six starting points stay on one row. */
+@container (max-width: 600px) {
+  .writer-templates { gap: 6px; }
+  .writer-sheet { width: 68px; height: 88px; }
+}

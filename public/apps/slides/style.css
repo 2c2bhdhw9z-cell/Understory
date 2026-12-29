@@ -104,3 +104,5 @@
 .slides-chooser .slides-mini{width:168px;height:94.5px}.slides-chooser .slides-mini>.sl{transform:scale(.13125)}
 .slides-choice{display:flex;flex-direction:column;align-items:center;gap:6px;padding:6px;border:2px solid var(--border);border-radius:var(--radius);background:var(--surface);color:var(--text);cursor:pointer;font:inherit}
 .slides-choice:hover,.slides-choice.active{border-color:var(--accent-line)}
+/* Cards hug their 192px previews instead of stretching past them. */
+.slides-cards{grid-template-columns:repeat(auto-fill,210px)}

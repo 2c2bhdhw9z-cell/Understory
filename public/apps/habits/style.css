@@ -60,3 +60,8 @@ button.habits-namecell { cursor: pointer; }
 .habits-overall { margin-top: 14px; }
 .habits-overall h3 { margin: 0; }
 .habits-heatgrid.plain { grid-template-rows: repeat(7, 12px); margin-top: 8px; }
+/* Narrow: the name box gives way so the whole toolbar stays on one row. */
+@container (max-width: 700px) {
+  .habits-add { flex: 1 1 190px; max-width: none; min-width: 0; }
+  .habits-add .input { min-width: 0; width: 100%; }
+}

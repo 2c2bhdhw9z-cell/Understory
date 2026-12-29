@@ -85,3 +85,7 @@ table.grid .settings-keys { text-align: right; white-space: nowrap; }
   .settings-profile { flex-direction: column; align-items: stretch; }
   .settings-profile .avatar.big { align-self: center; }
 }
+/* Narrow: the six section tabs fit one row. */
+@container (max-width: 600px) {
+  .settings-nav .side-item { padding: 5px 6px; gap: 5px; }
+}

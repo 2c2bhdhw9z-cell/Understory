@@ -53,3 +53,7 @@
 .thumbs-s .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); }
 .thumbs-l .gallery-grid { grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); }
 .gallery-emptyrow .btn .icon { color: inherit; }
+/* The search box flexes so sorting and Upload never drop to a second row. */
+.gallery .toolbar .title { min-width: 0; flex: 0 1 auto; }
+.gallery .toolbar .search { flex: 1 1 80px; min-width: 0; }
+.gallery .gallery-sort { font-size: 13px; padding-block: 4px; }
