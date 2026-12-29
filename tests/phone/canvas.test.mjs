@@ -160,6 +160,56 @@ const flows = {
     await win.locator('.mycelium-card h3', { hasText: 'Birch' }).waitFor();
     await os.shot('phone-mycelium-flow');
   },
+
+  async studio(os, hand) {
+    const { page } = os;
+    const win = await os.open('studio');
+    const cell = (name) => win.getByRole('button', { name, exact: true });
+    const pressed = async (name) => (await cell(name).getAttribute('aria-pressed')) === 'true';
+    const mid = async (locator) => { const b = await locator.boundingBox(); return [b.x + b.width / 2, b.y + b.height / 2]; };
+    const size = await cell('Kick step 1').boundingBox();
+    assert.ok(size.width >= 35 && size.height >= 38, `step ${size.width}x${size.height}`);
+    await cell('Kick step 1').tap();
+    await until(() => pressed('Kick step 1'), 'a tap sets a step');
+
+    // A swipe across the grid scrolls it and sets nothing.
+    const grid = win.getByRole('group', { name: 'Drum steps' });
+    const count = () => grid.locator('[aria-pressed="true"]').count();
+    const [sx, sy] = await mid(cell('Snare step 5'));
+    await hand.drag([sx, sy], [sx - 130, sy]);
+    await until(() => win.locator('.studio-main').evaluate((e) => e.scrollLeft > 40), 'the grid scrolls');
+    assert.equal(await count(), 1, 'scrolling painted steps');
+    await sleep(600);
+
+    // Two fingers hold two keys at once.
+    const keys = win.locator('.studio-key');
+    assert.ok((await keys.first().boundingBox()).width >= 35, 'keys wide enough');
+    await hand.send('touchStart', [await mid(keys.nth(0))]);
+    await hand.send('touchStart', [await mid(keys.nth(0)), await mid(keys.nth(2))]);
+    await until(async () => (await win.locator('.studio-key.down').count()) === 2, 'a chord');
+    await hand.send('touchEnd');
+    await until(async () => (await win.locator('.studio-key.down').count()) === 0, 'keys let go');
+
+    await win.getByRole('button', { name: 'Play', exact: true }).tap();
+    await until(async () => (await win.locator('.studio').getAttribute('data-playing')) === '1', 'playing');
+    await win.getByRole('button', { name: 'Stop', exact: true }).tap();
+
+    // Holding a track offers what a phone has no room for.
+    await hand.hold(...(await mid(win.getByRole('button', { name: 'Kick', exact: true }).or(win.locator('[data-track="kick"] .studio-name')).first())));
+    await page.getByRole('menuitem', { name: 'Mute Kick' }).tap();
+    await until(async () => (await win.locator('[data-track="kick"].quiet').count()) === 1, 'muted');
+
+    await win.getByRole('tab', { name: 'Melody', exact: true }).tap();
+    const note = win.getByRole('group', { name: 'Melody notes' }).getByRole('button', { name: /step 2$/ }).nth(3);
+    await note.tap();
+    await until(async () => (await note.getAttribute('aria-pressed')) === 'true', 'a note');
+    await hand.hold(...(await mid(note)));
+    await page.getByRole('menuitem', { name: 'Longer' }).tap();
+    await until(async () => (await win.getByRole('group', { name: 'Melody notes' }).locator('[aria-pressed="true"]').count()) === 2, 'a longer note');
+    await os.shot('phone-studio-flow');
+    await win.getByRole('tab', { name: 'Drums', exact: true }).tap();
+    await os.shot('phone-studio-drums');
+  },
 };
 
 const only = process.argv.slice(2);
