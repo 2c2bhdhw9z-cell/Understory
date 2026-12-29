@@ -113,9 +113,25 @@ const flows = {
     const from = await at();
     await hand.drag([x, y - 120], [x, y - 40]);
     await until(async () => (await at()).y > from.y + 40, 'the note follows the finger');
+    // Double-tap edits; a corner handle resizes.
+    await sleep(500);
+    await hand.tapAt(x, y - 40);
+    await sleep(90);
+    await hand.tapAt(x, y - 40);
+    await win.getByLabel('Text on the board').fill('Edited by finger');
+    await hand.tapAt(x, y + 120);
+    await until(async () => (await board()).some((e) => e.text === 'Edited by finger'), 'edited after a double-tap');
+    const edited = async () => (await board()).find((e) => e.text === 'Edited by finger');
+    await sleep(500);
+    await hand.tapAt(x, y - 40);
+    const grip = await win.locator('[data-handle="se"]').boundingBox();
+    const [gx, gy] = [grip.x + grip.width / 2, grip.y + grip.height / 2];
+    const wide = (await edited()).w;
+    await hand.drag([gx, gy], [gx + 60, gy + 40]);
+    await until(async () => (await edited()).w > wide + 20, 'resized by its handle');
     await hand.hold(x, y - 40);
     await page.getByRole('menuitem', { name: 'Delete' }).tap();
-    await until(async () => !(await at()), 'deleted from the menu');
+    await until(async () => !(await edited()), 'deleted from the menu');
     await os.shot('phone-board-flow');
   },
 
@@ -207,6 +223,17 @@ const flows = {
     await page.getByRole('menuitem', { name: 'Longer' }).tap();
     await until(async () => (await win.getByRole('group', { name: 'Melody notes' }).locator('[aria-pressed="true"]').count()) === 2, 'a longer note');
     await os.shot('phone-studio-flow');
+    // Record, then play a key with a finger: the note lands in the pattern.
+    const notes = () => win.getByRole('group', { name: 'Melody notes' }).locator('.studio-cell.first').count();
+    const had = await notes();
+    await win.getByRole('button', { name: 'Record', exact: true }).tap();
+    await until(async () => (await win.locator('.studio').getAttribute('data-playing')) === '1', 'recording plays');
+    await hand.hold(...(await mid(keys.nth(1))), 200);
+    await until(async () => (await notes()) > had, 'the played key is recorded');
+    await win.getByRole('button', { name: 'Stop', exact: true }).tap();
+    await win.getByRole('tab', { name: 'Arrange', exact: true }).tap();
+    await win.getByRole('button', { name: 'Add pattern B' }).tap();
+    await until(async () => (await win.getByRole('list', { name: 'Arrangement' }).locator('li').count()) >= 2, 'arranged');
     await win.getByRole('tab', { name: 'Drums', exact: true }).tap();
     await os.shot('phone-studio-drums');
   },

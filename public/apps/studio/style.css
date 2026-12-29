@@ -175,3 +175,4 @@ html.touch .studio-presets .btn, html.touch .studio-line .btn { min-height: 36px
   html.phone .studio-keys-bar { flex-direction: column; margin: 0; }
   html.phone .studio-board { flex: 1; height: 64px; }
 }
+html.touch .studio-cell:hover:not(.on) { border-color: var(--border); }
