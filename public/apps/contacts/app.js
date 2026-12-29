@@ -165,6 +165,8 @@ function Contacts({ ctx }) {
     const t = setTimeout(() => syncReminders(ctx, docs).catch(() => {}), 500);
     return () => clearTimeout(t);
   }, [docs]);
+  // The window may close before that timer fires: once the last edits are saved, match the reminders again.
+  useEffect(() => () => { saver.flush().then(async () => syncReminders(ctx, await col.list())).catch(() => {}); }, []);
 
   const tags = useMemo(() => {
     const out = new Map();

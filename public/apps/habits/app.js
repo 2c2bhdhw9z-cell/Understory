@@ -156,6 +156,10 @@ function Habits({ ctx }) {
     const t = setTimeout(() => syncReminders(ctx, docs, daysOf, today).catch(() => {}), 500);
     return () => clearTimeout(t);
   }, [docs, today]);
+  // The window may close before that timer fires: once the last edits are saved, match the reminders again.
+  useEffect(() => () => {
+    saver.flush().then(() => chain.current).then(async () => syncReminders(ctx, await col.list(), (h) => h.days || {}, M.iso())).catch(() => {});
+  }, []);
 
   const select = (id) => { saver.flush(); setOpenId(id); ctx.remember(id ? { id } : {}); };
   // Each tick is applied at once and written in order, so quick clicks never undo each other.
