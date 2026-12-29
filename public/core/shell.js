@@ -40,6 +40,7 @@ export async function startShell(root) {
   /** Takes the desktop off the screen, including what hiding it does not reach. */
   const conceal = () => {
     bus.emit('shell:close');
+    bus.emit('shell:conceal'); // apps stop whatever would go on showing or saying private things
     desktop.classList.add('hidden');
     document.body.classList.add('locked'); // dialogs, menus and toasts live outside the desktop
     // So do a full-screen or floating video, and the system's media controls.

@@ -277,6 +277,7 @@ function Book({ ctx, book, col, back, openPath }) {
   };
   const pause = () => { if (speech.paused) synth.resume(); else synth.pause(); setSpeech({ ...speech, paused: !speech.paused }); };
   useEffect(() => () => { generation.current++; synth?.cancel(); }, []);
+  useEffect(() => ctx.on('shell:conceal', stop), []); // reading aloud must not carry on over the lock screen
 
   useEffect(() => {
     const offs = [
