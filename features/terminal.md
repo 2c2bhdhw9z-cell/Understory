@@ -3,7 +3,7 @@
 - A shell on your own files: open Terminal from the dock and start typing; the prompt shows your name and folder, and the input line keeps the keyboard.
 - Move around: type `cd Documents`, `pwd`, `cd ..`, `cd -`, and `cd` alone to go home.
 - List files: type `ls`, `ls -l` (size and date), `ls -a` (dot files), `ls -lh`, or `ls -R`.
-- Clickable names: type `ls`, click a folder to enter it or a file to open it; right-click a name for Open, Print, Copy path, Download and Move to Trash.
+- Clickable names: type `ls`, click a folder to enter it or a file to open it; right-click a file name for Open, Print, Copy path, Download and Move to Trash.
 - Folders and tree: type `mkdir -p Projects/garden/seeds`, then `tree` (also `tree -L 1`); `rmdir Projects/garden/seeds` removes an empty folder.
 - Write and read files: type `echo "moss grows" > a.txt`, `echo fern >> a.txt`, `cat a.txt`, `cat -n a.txt`, `touch b.txt`.
 - Copy and move: type `touch plan.txt; cp plan.txt copy.txt; mv copy.txt Documents; cp -r Documents Backup`, then `ls Backup`.
