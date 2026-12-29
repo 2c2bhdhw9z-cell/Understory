@@ -22,3 +22,11 @@
 - Templates: on the start screen or with the new-document button choose Letter, Report, CV, Minutes or Story.
 - Rename and Save as: edit the name at the top and press Enter, or use the “…” menu and “Save as…”.
 - Open and recent documents: press the home button to see recent documents and click one, or press “Open…”.
+- Open from Files: double-click a .page file in Files and it opens in Writer.
+- Import: use “…” → “Import from this computer…” or “Import from Files…” and pick a .md, .txt or .html file; it becomes a new document.
+- Export: use “…” → “Download as HTML”, “Download as Markdown” or “Download as plain text”, or “Save a copy to Files…”.
+- Print: press the printer button or Ctrl+P; only the document is printed.
+- Version history: press the clock button, click an earlier time to preview it, then “Restore this version”; “Keep this version” (or Ctrl+S) saves one on demand.
+- Focus mode: press the arrows button or Ctrl+Shift+F to leave only the page; Esc returns.
+- Whole-document style: in the “…” menu tick “Serif document font” or “Larger document text”.
+- Follows Files: rename the open document in Files and Writer keeps up; move it to the Trash and press “Restore it”.

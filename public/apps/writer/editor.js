@@ -207,6 +207,29 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
     restoreMarks(m);
   }
 
+  /** Chrome writes computed styles onto text it copies or moves between blocks. The toolbar never produces these. */
+  function dropArtifacts(root) {
+    const page = getComputedStyle(el);
+    const flat = (f) => f.replace(/["'\s]/g, '').toLowerCase();
+    const marked = [...root.querySelectorAll('[style]')];
+    if (!marked.length) return;
+    const m = root === el ? markSel() : null;
+    for (const n of marked) {
+      const st = n.style;
+      if (/(px|em)$/.test(st.fontSize) || /^(400|normal)$/.test(st.fontWeight)) { st.fontSize = ''; st.fontWeight = ''; }
+      if (st.fontFamily && flat(st.fontFamily) === flat(page.fontFamily)) st.fontFamily = '';
+      if (st.color === page.color) st.color = '';
+      if (['transparent', 'rgba(0, 0, 0, 0)', page.backgroundColor].includes(st.backgroundColor)) st.backgroundColor = '';
+      if (st.fontStyle === 'normal') st.fontStyle = '';
+      if (st.textAlign === 'start' || st.textAlign === 'left') st.textAlign = '';
+      if (!n.getAttribute('style')) {
+        n.removeAttribute('style');
+        if (n.tagName === 'SPAN') n.replaceWith(...n.childNodes);
+      }
+    }
+    restoreMarks(m);
+  }
+
   // ---------------------------------------------------------------- blocks and lists
 
   function selectedBlocks() {
@@ -659,6 +682,7 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
         for (const item of [li, li.previousElementSibling]) if (item && !item.textContent) item.dataset.checked = 'false';
       }
     }
+    if (e.inputType?.startsWith('delete')) dropArtifacts(el);
     fixSizes();
     changed();
   });
@@ -684,6 +708,7 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
     const holder = document.createElement('div');
     holder.append(sanitize(htmlText));
     tidy(holder);
+    dropArtifacts(holder);
     // A single paragraph pastes into the current line instead of starting a new one.
     const only = holder.children.length === 1 && holder.firstElementChild.tagName === 'P';
     document.execCommand('insertHTML', false, only ? holder.firstElementChild.innerHTML : holder.innerHTML);
@@ -698,6 +723,7 @@ export function createEditor(host, { onChange, onState, onLink, onImageFile, onC
     if (rich && !closest('pre')) insertClean(rich);
     else document.execCommand('insertText', false, data.getData('text/plain'));
     fixRoot();
+    dropArtifacts(el);
     changed();
   });
   let dragging = false;

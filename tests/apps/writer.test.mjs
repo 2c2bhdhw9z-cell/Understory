@@ -325,7 +325,33 @@ await withOS(async (os) => {
   await btn('Undo (Ctrl+Z)').click();
   await saved(two, /<th>corner<\/th>/, 'and brought back with undo');
 
+  // ---- a heading on an empty line, joining lines, copy and paste, whole-document style
+  await menu('New blank document');
+  await until(async () => (await win.getByLabel('Document name').inputValue()) === 'Untitled 3', 'third blank');
+  await sleep(200);
+  const three = '/Documents/Untitled 3.page';
+  await win.getByLabel('Paragraph style').selectOption('h1'); await type('Head'); await enter(); await type('body text');
+  await saved(three, /<h1>Head<\/h1><p>body text<\/p>/, 'heading chosen on an empty line');
+  await press('Home'); await press('Backspace');
+  await saved(three, /<h1>Headbody text<\/h1>/, 'joined lines carry no copied styles');
+  await press('Control+z');
+  await saved(three, /<h1>Head<\/h1><p>body text<\/p>/, 'undo the join');
+  await body.locator('p').first().click(); await press('Home'); await press('Shift+End'); await press('Control+c'); await press('End'); await enter(); await press('Control+v');
+  await saved(three, /<p>body text<\/p><p>body text<\/p>/, 'copy and paste stays plain');
+  await menu('Serif document font');
+  await menu('Larger document text');
+  await saved(three, /data-font="Fraunces" data-size="13"/, 'whole document font and size');
+
+  // ---- a .page file opens in Writer from Files
+  const files = await os.open('files', { path: '/Documents' });
+  await files.getByText('Report.page', { exact: true }).first().dblclick();
+  await expectText(body, 'Next steps');
+  await until(async () => (await win.getByLabel('Document name').inputValue()) === 'Report', 'opened from Files');
+  await files.getByRole('button', { name: 'Close', exact: true }).first().dispatchEvent('click'); // Writer is on top of it now
+
   // ---- nothing is lost when switching documents or closing at once
+  await os.open('writer', { path: two });
+  await expectText(body, 'corner');
   await body.locator('td').last().click(); await type('quick');
   await os.open('writer', { path: '/Documents/Letter.page' });
   await expectText(body, 'Yours sincerely');
