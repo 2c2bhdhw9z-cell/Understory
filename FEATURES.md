@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 117 features in 3 sections.
+Every line was tried in a real browser by someone other than its builder. 151 features in 4 sections.
 
 ## Files
 
@@ -128,3 +128,40 @@ Every line was tried in a real browser by someone other than its builder. 117 fe
 - Web links in notes: write a web address in a task's notes; a clickable link appears under the notes.
 - Catch up on overdue: press "Move to today" beside the Overdue heading in Today, or "Move all to today" in the Overdue view (with Undo).
 - Week chart: the Done view shows how many tasks you finished on each of the last 7 days.
+
+## Calendar
+
+- Month view: open Calendar from the dock and see the month with today circled (click "Month" or press M).
+- Week view: click "Week" (or press W) to see seven days on an hourly grid, with all-day things in a strip on top.
+- Day view: click "Day" (or press D, or click a day number in Month view) to see one day hour by hour.
+- Agenda view: click "Agenda" (or press A) to see coming events and due tasks listed by day, and "Show 8 more weeks" to look further.
+- Mini month navigator: click a day in the small calendar on the left (its arrows change its month) and the main view jumps there.
+- Today, arrows and keys: page with the arrow buttons or the ← and → keys, and come back with "Today" or T.
+- Click a day to create: in Month view click the empty part of a day, type a title and press Enter.
+- Drag across days: in Month view press on a day and drag to a later one to make a multi-day all-day event.
+- Drag across time slots: in Week or Day view drag down a column from 09:00 to 10:30 to make an event of exactly that time, or click once for one hour.
+- Sensible new events: click "New event" (or press N); for today it suggests the next full hour, for any other selected day 09:00.
+- Event editor: set title, all day, start and end date and time (type "14:30" or "2pm"), reminder, colour, place and notes, then click "Save"; the end moves with the start and an end before the start is refused.
+- Nothing typed is lost: press Escape in a half-written event and it asks before discarding, or reload the page or close the window and the draft comes back.
+- Delete with Undo: open an event and click the bin icon at the top (or click an event, press Escape, then Delete), then click "Undo" in the message (Ctrl+Z works too).
+- Right-click menus: right-click an event to recolour, duplicate (change the copy's date and click "Save"), download or delete it, or right-click an empty day or time slot for "New event" right there.
+- Drag to move: drag an event to another day in Month view, or to another day and time in Week view ("Undo" in the message puts it back).
+- Drag to resize: in Week or Day view drag the bottom or top edge of an event.
+- Overlapping events side by side: make two events at the same time and look at Week or Day view.
+- Now line: in Week or Day view of today a red line marks the current time.
+- Repeating events: in "Repeat" choose Daily, Weekly, Monthly or Yearly, set "Every" 2 or more, pick weekdays for weekly ones, or choose "Until" and a date.
+- This one, later ones or all: open a later date of a repeating event, change or delete it (or drag it), and choose "Only this one", "This and all later ones" or "Every one".
+- Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter.
+- Quick add ranges and repeats: try "Trip 5-8 jan", "Gym every mon and wed 7-8am" or "Dentist tomorrow 9am for 30 min" in the quick add line.
+- Due tasks in the calendar: give a task a due date in Tasks, then tick its box in Month, Week, Day or Agenda, or drag it to another day to change the date.
+- Show or hide due tasks: the "Due tasks" switch on the left hides and shows them.
+- Busy days: when a day holds more than fits, click "+N more" to see everything on it.
+- Next up: the left panel lists the next five events; click one to open it.
+- Search events: type in "Search events" (or press /) to find events by title, place or notes, then click a result to go to it.
+- Reminders: make an event that starts two minutes from now with reminder "At the start time", close Calendar, wait for the notification and click "Open" to see the event.
+- Export to .ics: choose "Calendar options" (…) and "Export to Files…" to save calendar.ics in Documents, or "Download .ics" to save it on your computer.
+- Import .ics: open an .ics file in Files, choose "Import from this computer…" in the Calendar … menu, or drop the file on the Calendar window, then click "Import"; events you already have are skipped.
+- Roots links: open a saved event and click "+ Link" to connect it to a note, task or file.
+- Calendar options: the … menu sets Monday or Sunday as the first day, shows week numbers and sets the default reminder of new events.
+- Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
+- Keyboard help: press ? to see all calendar keys.
