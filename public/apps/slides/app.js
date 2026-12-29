@@ -6,6 +6,8 @@ import { slideHTML, readList, readText, ensureSlideCss, imageUrls, fitStyle, the
 import { present } from './present.js';
 import { deckHTML, printDeck } from './export.js';
 
+// Text a template wrote, not the person.
+const WORDING = new Set(TEMPLATES.flatMap((t) => t.slides().flatMap((s) => [s.subtitle, s.author, s.head1, s.head2, s.body, s.body2, s.title])).filter(Boolean));
 const DIR = '/Documents';
 const PICTURES = ['.png', '.jpg', '.jpeg', '.gif', '.webp', '.svg'];
 const deckName = (path) => path.split('/').pop().replace(/\.deck$/i, '');
@@ -652,7 +654,7 @@ function Canvas({ ctx, slide, theme, rev, number, stageRef, onField, onPick, onU
       if (next) {
         next.focus();
         getSelection().selectAllChildren(next.dataset.list ? next.lastElementChild || next : next);
-        getSelection().collapseToEnd();
+        if (!WORDING.has(next.textContent)) getSelection().collapseToEnd(); // template wording stays selected, so typing replaces it
       } else el.blur();
     }
   };

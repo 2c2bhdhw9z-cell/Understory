@@ -4,7 +4,11 @@ import { CATEGORIES, convert } from './units.js';
 import { evaluate, format, grouped } from './engine.js';
 
 // Mid-sentence "Kilometres" reads as "kilometres"; Celsius and Fahrenheit are names and stay.
-const said = (category, name) => (category === 'temperature' ? name : name[0].toLowerCase() + name.slice(1));
+const said = (category, name, n) => {
+  if (category === 'temperature') return name;
+  const lower = name[0].toLowerCase() + name.slice(1);
+  return n === '1' ? lower.replace('feet', 'foot').replace('inches', 'inch').replace(/s(?= per | \(|$)/, '') : lower;
+};
 
 const read = (text) => {
   if (!text.trim()) return null;
@@ -51,7 +55,7 @@ export function Convert({ ctx }) {
     </div>
     <div class="calc-conv-note">
       ${bad ? html`<span class="calc-error">That is not a number. Sums like 5*12 work too.</span>`
-        : typed !== null ? html`<span>${grouped(fromText)} ${said(category, cat.units[from][0])} = <strong>${grouped(toText)}</strong> ${said(category, cat.units[to][0])}</span>
+        : typed !== null ? html`<span>${grouped(fromText)} ${said(category, cat.units[from][0], fromText)} = <strong>${grouped(toText)}</strong> ${said(category, cat.units[to][0], toText)}</span>
           <${Button} small icon="copy" onClick=${copy}>Copy result<//>` : html`<span class="muted">Type a value on either side.</span>`}
     </div>
     ${typed !== null && !bad && html`<table class="grid calc-all"><thead><tr><th>Unit</th><th>Value</th></tr></thead><tbody>

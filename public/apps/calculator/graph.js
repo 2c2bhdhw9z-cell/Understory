@@ -203,11 +203,14 @@ export function Graph({ ctx }) {
     e.stopPropagation();
   };
 
+  const funcs = useRef(null);
   const edit = (id, patch) => setList(list.map((f) => (f.id === id ? { ...f, ...patch } : f)));
   const add = () => {
     const used = new Set(list.map((f) => f.color));
     const free = COLORS.findIndex((_, i) => !used.has(i));
-    setList([...list, { id: Date.now(), expr: '', on: true, color: free < 0 ? list.length : free }]);
+    const id = Date.now();
+    setList([...list, { id, expr: '', on: true, color: free < 0 ? list.length : free }]);
+    requestAnimationFrame(() => funcs.current?.querySelector(`[data-fn="${id}"]`)?.focus());
   };
   const remove = (f) => {
     const old = list;
@@ -217,12 +220,12 @@ export function Graph({ ctx }) {
 
   return html`<div class="calc-graph">
     <span ref=${probe} class="calc-probe"></span>
-    <div class="calc-funcs">
+    <div class="calc-funcs" ref=${funcs}>
       ${curves.map((f, i) => html`<div class="calc-func" key=${f.id}>
         <button type="button" class=${cls('calc-swatch', !f.on && 'off')} style=${`--curve: var(${COLORS[f.color % COLORS.length]})`} aria-pressed=${f.on}
           title=${f.on ? 'Hide this curve' : 'Show this curve'} aria-label=${`${f.on ? 'Hide' : 'Show'} curve ${i + 1}`} onClick=${() => edit(f.id, { on: !f.on })}></button>
         <span class="mono">y =</span>
-        <input class="input mono" type="text" spellcheck="false" autocomplete="off" aria-label=${`Function ${i + 1}`} placeholder="x^2 - 4" value=${f.expr}
+        <input class="input mono" type="text" spellcheck="false" autocomplete="off" data-fn=${f.id} aria-label=${`Function ${i + 1}`} placeholder="x^2 - 4" value=${f.expr}
           onInput=${(e) => edit(f.id, { expr: e.target.value })} />
         <${IconButton} icon="x" title="Remove function" onClick=${() => remove(f)} />
         ${f.error && html`<div class="calc-error small">${f.error}</div>`}

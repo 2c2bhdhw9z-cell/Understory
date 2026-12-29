@@ -25,7 +25,7 @@ export function Alarms({ ctx, actions, alarms, highlight }) {
   useEffect(() => {
     // The alarm being edited was deleted: leave edit mode, keeping anything newly typed.
     const gone = editing && alarms && !alarms.some((a) => a.id === editing);
-    if (gone) setEditing(null);
+    if (gone) { setEditing(null); setForm(blank()); }
   }, [alarms, editing]);
   useEffect(() => {
     if (highlight) document.querySelector(`[data-alarm="${CSS.escape(highlight)}"]`)?.scrollIntoView({ block: 'nearest' });
