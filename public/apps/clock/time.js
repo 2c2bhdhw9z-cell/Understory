@@ -75,7 +75,7 @@ export function offsetText(minutes) {
 /** 'Today', 'Tomorrow' or 'Yesterday' for a zone's calendar day compared with ours. */
 export function dayWord(there, here) {
   const diff = Math.round((Date.UTC(there.year, there.month - 1, there.day) - Date.UTC(here.year, here.month - 1, here.day)) / 86400000);
-  return diff > 0 ? 'Tomorrow' : diff < 0 ? 'Yesterday' : 'Today';
+  return diff > 1 ? `In ${diff} days` : diff > 0 ? 'Tomorrow' : diff < 0 ? 'Yesterday' : 'Today';
 }
 
 export const CITIES = [

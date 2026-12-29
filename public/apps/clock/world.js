@@ -16,7 +16,9 @@ export function World({ ctx }) {
   const now = useTick(1000);
   const at = now + shift * 60000;
   const h24 = ctx.settings.get('clock24', true);
-  const here = zoneTime(Intl.DateTimeFormat().resolvedOptions().timeZone, at);
+  const zone = Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const here = zoneTime(zone, at);
+  const today = zoneTime(zone, now); // the day words count from the real today, not from the slider
   const matches = findCities(query);
 
   const add = ({ name, zone }) => {
@@ -74,7 +76,7 @@ export function World({ ctx }) {
         ])}>
         <span class="clock-sky" title=${night ? 'Night (18:00–06:00)' : 'Day'} aria-label=${night ? 'Night' : 'Day'} role="img"><${Icon} name=${night ? 'moon' : 'sun'} size=${20} /></span>
         <div class="grow"><strong class="ellipsis">${c.name}</strong>
-          <div class="small muted">${dayWord(t, here)}, ${fmt.shortDate(new Date(t.year, t.month - 1, t.day))} · ${offsetText(t.offset - here.offset)}</div></div>
+          <div class="small muted">${dayWord(t, today)}, ${fmt.shortDate(new Date(t.year, t.month - 1, t.day))} · ${offsetText(t.offset - here.offset)}</div></div>
         <span class="clock-city-time">${clockText(t.hour, t.minute, h24)}</span>
         <span class="clock-city-tools">
           <${IconButton} icon="chevron-up" title=${`Move ${c.name} up`} disabled=${i === 0} onClick=${() => move(i, -1)} />

@@ -313,6 +313,13 @@ function Editor({ ctx, initialPath, onClose }) {
     }, { select: to });
   };
 
+  /** Keeps a slide to paste. Its words go to the system clipboard, so an older picture there cannot win the next Ctrl+V. */
+  const copy = (i) => {
+    const s = deckRef.current.slides[i];
+    clip.current = s;
+    navigator.clipboard?.writeText(s.title || s.quote || 'Slide').catch(() => {});
+  };
+
   // ---- pictures
 
   const setPicture = (file) => {
@@ -380,6 +387,18 @@ function Editor({ ctx, initialPath, onClose }) {
     ]);
   };
 
+  // Ctrl+V works wherever the focus is in this window, the thumbnails included.
+  useEffect(() => {
+    const onPaste = (e) => {
+      if (!ctx.window.isFocused() || !(e.target === document.body || ctx.window.el.contains(e.target))) return;
+      const picture = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
+      if (picture) { e.preventDefault(); uploadPicture(picture); }
+      else if (clip.current && strip.current?.contains(document.activeElement)) { e.preventDefault(); insert({ ...clip.current, id: uid() }); }
+    };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
+  }, []);
+
   useEffect(() => {
     const offs = [
       ctx.shortcut('ctrl+z', undo), ctx.shortcut('ctrl+shift+z', redo), ctx.shortcut('ctrl+y', redo),
@@ -428,7 +447,7 @@ function Editor({ ctx, initialPath, onClose }) {
     ctx.contextMenu(e, [
       { label: 'New slide after this', icon: 'plus', hint: 'Ctrl+M', onClick: () => add() },
       { label: 'Duplicate', icon: 'layers', hint: 'Ctrl+D', onClick: () => duplicate(i) },
-      { label: 'Copy', icon: 'copy', hint: 'Ctrl+C', onClick: () => { clip.current = s; } },
+      { label: 'Copy', icon: 'copy', hint: 'Ctrl+C', onClick: () => copy(i) },
       { label: 'Paste after', icon: 'clipboard', hint: 'Ctrl+V', disabled: !clip.current, onClick: () => insert({ ...clip.current, id: uid() }, i) },
       { label: 'Move up', icon: 'arrow-up', disabled: i === 0, onClick: () => move(i, i - 1) },
       { label: 'Move down', icon: 'arrow-down', disabled: i === deck.slides.length - 1, onClick: () => move(i, i + 1) },
@@ -444,8 +463,8 @@ function Editor({ ctx, initialPath, onClose }) {
     const mod = e.ctrlKey || e.metaKey;
     if (e.altKey) return;
     if (mod && e.shiftKey && (k === 'ArrowUp' || k === 'ArrowDown')) move(i, i + (k === 'ArrowUp' ? -1 : 1));
-    else if (mod && k.toLowerCase() === 'c') clip.current = deckRef.current.slides[i];
-    else if (mod && k.toLowerCase() === 'v') { if (clip.current) insert({ ...clip.current, id: uid() }, i); }
+    else if (mod && k.toLowerCase() === 'c') copy(i);
+    else if (mod && k.toLowerCase() === 'v') return; // the paste event decides: a picture, or the copied slide
     else if (mod) return;
     else if (k === 'ArrowUp' || k === 'ArrowLeft') select(i - 1);
     else if (k === 'ArrowDown' || k === 'ArrowRight') select(i + 1);
@@ -638,8 +657,7 @@ function Canvas({ ctx, slide, theme, rev, number, stageRef, onField, onPick, onU
     }
   };
   const paste = (e) => {
-    const picture = [...(e.clipboardData?.files || [])].find((f) => f.type.startsWith('image/'));
-    if (picture) { e.preventDefault(); onUpload(picture); return; }
+    if ([...(e.clipboardData?.files || [])].some((f) => f.type.startsWith('image/'))) return; // the editor takes pictures
     if (!fieldOf(e)) return;
     e.preventDefault();
     const text = e.clipboardData.getData('text/plain').replace(/\r\n?/g, '\n');
