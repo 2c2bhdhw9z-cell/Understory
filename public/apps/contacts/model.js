@@ -33,7 +33,7 @@ export function nextBirthday(value, now = new Date()) {
   let when = inYear(b, today.getFullYear());
   if (isoDate(when) < isoDate(today)) when = inYear(b, today.getFullYear() + 1);
   const days = Math.round((new Date(when.getFullYear(), when.getMonth(), when.getDate()) - today) / 86400000);
-  const age = b.y && when.getFullYear() > b.y ? when.getFullYear() - b.y : null;
+  const age = b.y >= 1900 && when.getFullYear() > b.y ? when.getFullYear() - b.y : null; // a year typed as "90" is not 1,900 years old
   return { date: isoDate(when), days, age };
 }
 /** When the yearly reminder next rings: 09:00 on the next birthday still ahead of us. */
