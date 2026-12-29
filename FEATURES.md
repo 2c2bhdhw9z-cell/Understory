@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 260 features in 10 sections.
+Every line was tried in a real browser by someone other than its builder. 363 features in 14 sections.
 
 ## Accounts and security
 
@@ -227,6 +227,27 @@ Every line was tried in a real browser by someone other than its builder. 260 fe
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
 - Keyboard help: press ? to see all calendar keys.
 
+## Gallery
+- Sample pictures: open Gallery and press "Add sample pictures" (in the middle of an empty Gallery, otherwise at the bottom of the left sidebar); five original forest scenes appear under Pictures.
+- Grid by folder: every PNG, JPEG, WebP and GIF in your files shows as a thumbnail, grouped by folder; click a folder on the left to see only that one.
+- Search and sort: type in "Search pictures" or change the sort menu to Newest, Oldest or By name.
+- Favourites: open a picture and press the star (or right-click a thumbnail), then click Favourites on the left.
+- Viewer: click a thumbnail, then use the big arrows or the Left/Right keys to page through; Back returns to the grid.
+- Zoom and pan: scroll over the picture or use the zoom buttons, drag to move it, and press "Fit to window" to reset.
+- Rotate and flip: press the two rotate arrows or the two flip buttons (next to them), then "Save a copy" to keep the result.
+- Adjustments: press Adjust and drag Brightness, Contrast, Saturation, Warmth or Blur; "Save a copy" writes a new file and leaves the original alone.
+- Crop: press Crop, drag the box or its corners (or pick Square, 4:3, 16:9), press "Apply crop", then "Save a copy".
+- Slideshow: press the play button; pictures advance on their own, with pause, speed and "End slideshow" controls at the bottom.
+- Info panel: press the i button to see name, folder, dimensions, size, type and dates, and to rename the picture.
+- Trash with undo: press the bin in the viewer (or right-click a thumbnail and choose "Move to Trash"), then press Undo in the message; or click Trash on the left to Restore or Delete forever.
+- Upload: press Upload and choose picture files, or drag them from your computer onto the grid.
+- Edit in Sketch: open a picture and press "Edit in Sketch" to paint on it.
+- Download: press the download arrow in the viewer to save the picture to your computer.
+- Move to folder: right-click a thumbnail (or open Info) and pick "Move to folder", choose a folder and press Choose.
+- Thumbnail size: press S, M or L at the top to change how large the thumbnails are.
+- Viewer menu: right-click an open picture for favourite, slideshow, Edit in Sketch, Rename, Move to folder and Move to Trash.
+- Link a picture (Roots): open Info, press "+ Link", search for a note, task or file and pick it; its chip opens it, and the x removes the link.
+
 ## Settings
 
 - Themes: click Settings in the dock and, under Appearance, click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto follows your device's light or dark mode).
@@ -239,7 +260,7 @@ Every line was tried in a real browser by someone other than its builder. 260 fe
 - Storage chart: Settings > Storage shows a ring chart and list of your files by kind (documents, images, audio, video, other) with sizes and percentages.
 - Items per app: Settings > Storage, under "Items in your apps", lists how many notes, tasks, events and other app items you have and how much space they take.
 - Empty trash: delete a file in Files (right-click > Move to Trash and confirm), open Settings > Storage to see the trash size, then click "Empty trash" and confirm.
-- Export your data: Settings > Your data > "Download export (.zip)" saves a zip with your files and folders, app items such as notes and tasks as JSON, reminders and settings (Mail and Chat are not included).
+- Export your data: Settings > Your data > "Download export (.zip)" saves a zip with your files and folders, app items such as notes and tasks, your mail (with attachments) and chat messages as JSON, reminders and settings.
 - Import an export: Your data > "Choose export file…" shows what is new, already here or different; click "Import".
 - Import never overwrites: change a note after exporting, then import; with "Keep both" the old version arrives as a copy marked "(imported)", with "Keep mine" it is left out.
 - Restore appearance from an export: tick "Also use its appearance settings" before clicking "Import".
@@ -247,6 +268,65 @@ Every line was tried in a real browser by someone other than its builder. 260 fe
 - Reminder in a minute: click "Remind me in a minute"; it is listed under "Coming up" and arrives after a minute even if you close Settings.
 - Delete a reminder: under "Coming up" click the bin icon on a reminder; "Undo" in the message brings it back.
 - About: Settings > About shows the name, version, how long the server has been running and the main keyboard shortcuts; "All shortcuts" opens the full list.
+
+## Sheets
+
+- Workbooks are files: open Sheets and press "Blank workbook"; "Untitled.sheet" appears in your Documents folder and saves itself as you work.
+- Type into cells: click a cell and type; Enter goes down, Tab goes right and the arrow keys move.
+- Edit in place: press F2 or double-click a cell; Escape cancels only that edit.
+- Formula bar: click a cell to see its formula in the bar at the top, change it there and press Enter.
+- Live formulas: type =SUM(B2:B3) into another cell and press Enter; change B2 and the total follows.
+- Point while writing a formula: type =SUM( then drag across cells, or pick them with the arrow keys (Shift stretches), and press Enter.
+- Functions with name suggestions: start typing =av in a cell and click AVERAGE; SUM, IF, ROUND, MEDIAN, SUMIF, COUNTIF, VLOOKUP, TODAY and more work.
+- Clear error codes: type =1/0, =nope(2) or a formula that uses its own cell to get #DIV/0!, #NAME? or #CIRC!.
+- Copy and paste formulas: press Ctrl+C on a formula, click another cell and press Ctrl+V; relative references move with it.
+- Cut and move: select cells, press Ctrl+X, click elsewhere and press Ctrl+V; formulas that used them follow to the new place.
+- Fill a whole range: select cells with Shift+arrows, type =B1*2 and press Ctrl+Enter.
+- Fill series: select 1 and 2 and drag the small corner square down to get 3, 4, 5; "Item 1", Jan, weekdays and dates continue too, and double-clicking the square fills beside a filled column.
+- Select ranges: drag, Shift+click or use Shift+arrows; click a column letter, a row number or the top-left corner to select all of it.
+- Selection totals: drag across numbers and read Sum, Average and Count at the bottom right.
+- Undo and redo: press Ctrl+Z and Ctrl+Y or the two curved arrows in the toolbar.
+- Sheet tabs: press + at the bottom to add a sheet, double-click a tab to rename it and right-click it to duplicate or delete.
+- Formulas across sheets: rename a tab to Budget, then on another tab =Budget!B2 reads its cell B2.
+- Insert and delete rows or columns: right-click a row number or column letter (or press "Rows & columns"); formulas adjust.
+- Column width: drag the right edge of a column letter, or double-click that edge to fit the contents.
+- Cell styling: select cells and use B, I, the three align buttons, "Text colour" and "Fill colour".
+- Number formats: pick Dollar, Euro, Percent, Date and so on in the format list, then use .0− and .0+ for decimal places.
+- Dates, percentages and money: type 2026-12-30, 25% or $5 and calculate with them; =SUM of $5 and $10 shows $15.00 and =TODAY() shows today.
+- Sort a table: click a cell in it and press the "Sort A to Z" or "Sort Z to A" toolbar button; headings and totals stay put.
+- Charts: select labels and numbers, press "Chart" and pick Bar, Line or Pie; it redraws as cells change and can be dragged, resized and renamed (double-click its title), and it is saved in the file.
+- Find and replace: press Ctrl+F, type a word and step through matches with Enter, or fill "Replace with" and press "Replace all".
+- Budget and gradebook templates: press "Budget" or "Gradebook" on the Sheets start screen (or "New budget"/"New gradebook" under File) for a working table with formulas and a chart.
+- CSV files: double-click a .csv in Files to edit it in place; under File you can import a CSV from this computer, download as CSV or export to your files.
+- Paste from other programs: copy a table elsewhere, click a cell and press Ctrl+V to get one cell per value.
+- Save as and Open: File → "Save as…" makes a copy under a new name; File → "Open…" picks any .sheet or .csv.
+- Nothing lost on reload: type into a cell and reload the page without pressing Enter; the text is still there.
+- Follows Files: rename the open workbook in Files and Sheets keeps saving under the new name; move it to the Trash and a banner offers "Restore".
+
+## Sketch
+- Brush, pencil and marker: pick Brush, Pencil or Marker in the left tool rail (or press B, P, M) and drag on the picture; each leaves its own kind of line.
+- Eraser: pick Eraser (E) and drag over paint to remove it.
+- Fill bucket: draw a closed rectangle, pick Fill bucket (F), choose a colour and click inside it; the Tolerance slider widens or narrows what gets filled.
+- Line, rectangle and ellipse: pick Line, Rectangle or Ellipse and drag; hold Shift for straight angles, squares and circles, or tick "Filled shape" for solid rectangles and ellipses.
+- Text: pick Text (T), click the picture, type, and press Enter to place it (Text size and Font: Sans serif, Serif or Monospace, are in the right panel).
+- Eyedropper: pick Eyedropper (I) and click a colour in the picture to paint with it.
+- Select and move: pick "Select and move" (S), drag a box, then drag inside the box to move those pixels; Delete clears them and Esc sets them down.
+- Size and opacity: drag the Size and Opacity sliders in the right panel before drawing ([ and ] also change the size).
+- Colours: click a palette dot, use the custom colour square or type a hex code; colours you have painted with appear under Recent.
+- Layers: in the right panel press Add layer, draw, then use the eye to hide it, the Layer slider for opacity, the arrows to reorder, "Merge down", Duplicate or Delete layer; double-click a name to rename.
+- Undo and redo: press the curved arrows in the toolbar or Ctrl+Z / Ctrl+Shift+Z.
+- Zoom and pan: use the zoom buttons or Ctrl+scroll, scroll or pick Pan (H) to move around, and press "Fit to window" to reset.
+- Leaf symmetry: choose "Leaf (mirror)" in the Symmetry menu and draw on one side; the stroke is mirrored on the other.
+- Mandala symmetry: choose "Mandala (radial)" and a petal count (or "Cross (4-way)") in the toolbar menus, then draw; the stroke repeats around the centre, and the fill bucket fills all matching petals at once.
+- Canvas size: press New to choose the size of a fresh picture, or the "Canvas size" button to resize the current one.
+- Save to Pictures: press Save, keep or change the name, and the PNG appears in Files under Pictures (Ctrl+S saves again to the same file).
+- Open a picture: press Open and pick a PNG, JPEG, WebP or GIF from your files.
+- Download: press the download arrow to get the picture as a PNG on your computer.
+- Draft: draw something, close the window or reload the page, open Sketch again and the unsaved drawing with its layers is still there.
+- Copy and paste: with "Select and move", drag a box and press Ctrl+C then Ctrl+V; the copy lands on a new layer, ready to drag (Ctrl+X cuts, Ctrl+A selects everything; a picture copied on your computer can be pasted too).
+- Add picture as layer: press "Add picture" under the layer buttons and pick a file, or drag an image file from your computer onto the canvas; drag it into place and press Esc.
+- Clear layer: press "Clear layer" to erase just the current layer (Undo brings it back).
+- Right-click menus: right-click the picture for Undo, Cut, Copy, Paste, Select all and Clear layer, or right-click a layer for Rename, Duplicate, Hide, Move, Merge down and Delete.
 
 ## Terminal
 
@@ -292,3 +372,36 @@ Every line was tried in a real browser by someone other than its builder. 260 fe
 - Text size: click A- or A+, or press Ctrl with + or -; the size is remembered.
 - Remembers where you were: reload the page and every tab comes back in its folder.
 - Clear errors: type `cat nothing`, `cd nowhere` or `sl` (it suggests `ls`).
+
+## Writer
+
+- Page view and autosave: open Writer, click "Blank" and type on the paper sheet; the top bar says "Saved" and the words survive an immediate reload.
+- Bold, italic, underline, strikethrough: select text and press the B, I, U or S button (or Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X).
+- Headings: choose "Heading 1" to "Heading 3" in the style box, or type # and a space at the start of a line.
+- Bulleted and numbered lists: press a list button or type "- " or "1. "; Tab and Shift+Tab change the level.
+- Checklists: press the checklist button, type items with Enter, then click a box to tick or untick it.
+- Quote and code block: press the quote or code button; Enter on an empty last line leaves the block.
+- Alignment: press the left, centre, right or justify button.
+- Text colour and highlight: select words, press the "A" or paint bucket button and pick a colour.
+- Fonts and sizes: select words and choose from the Font and Font size boxes.
+- Links: select words, press Ctrl+K or the link button, enter an address and press "Save link"; click a link to Open, Edit or Remove it.
+- Horizontal rule: press the line button at the end of the formatting bar.
+- Undo and redo: press the arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
+- Tables: press the table button, set rows and columns and press "Insert"; Tab moves between cells and adds a row at the end.
+- Table editing: with the caret in a table, use the bar at the bottom (or right-click) to add or delete rows, columns or the whole table.
+- Pictures: press the picture button and choose "Upload from this computer…" or "Picture from Files…", or paste or drop an image file into the page.
+- Picture size and placing: click a picture and choose 25%, 50%, 75% or Full, an alignment, or "Remove picture".
+- Find and replace: press Ctrl+F, type a word, step through matches with Enter, tick "Match case", or use "Replace" and "Replace all".
+- Outline: press the panel button in the top bar and click a heading to jump to it.
+- Word count and goal: read the counts in the bottom bar, then press "Set word goal" and watch the progress bar as you type.
+- Templates: on the start screen or with the new-document button choose Letter, Report, CV, Minutes or Story.
+- Rename and Save as: edit the name at the top and press Enter, or use "…" → "Save as…" and keep typing in the copy.
+- Recent documents: press the home button and click a document or "Open…"; right-click one to move it to the Trash (with Undo).
+- Open from Files: double-click a .page file in Files and it opens in Writer.
+- Import: use "…" → "Import from this computer…" or "Import from Files…" and pick a .md, .txt or .html file; it becomes a new document.
+- Export: use "…" → "Download as HTML", "Download as Markdown", "Download as plain text" or "Save a copy to Files…".
+- Print: press the printer button or Ctrl+P; only the document is printed.
+- Version history: press Ctrl+S to keep a version, type more, press the clock button, click the earlier time to preview it and press "Restore this version".
+- Focus mode: press the arrows button or Ctrl+Shift+F to leave only the page; Esc brings the toolbars back.
+- Whole-document style: in the "…" menu tick "Serif document font" or "Larger document text".
+- Follows Files: rename the open document in Files and Writer picks up the new name; move it to the Trash and press "Restore it".
