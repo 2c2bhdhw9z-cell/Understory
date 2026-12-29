@@ -198,7 +198,8 @@ export function enter(v, s, e) {
         return renumbered(splice(v, from, end, quote), from + quote.length);
       }
       const insert = `\n${quote}${pad}${num ? `${Number(num) + 1}${delim}` : marker}${space}${box ? '[ ] ' : ''}`;
-      return renumbered(splice(v, s, s, insert), s + insert.length);
+      // Splitting an item: the space at the split point would double up after the new marker.
+      return renumbered(splice(v, s, s + /^[ \t]*/.exec(after)[0].length, insert), s + insert.length);
     }
     const q = /^((?:\s*>[ \t]?)+)/.exec(before);
     if (q) {

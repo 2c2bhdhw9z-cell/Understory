@@ -88,6 +88,15 @@ export function renderPreview(body, { titles = new Set(), terms = [], fileUrl, r
     }).replaceAll(MARK, '');
   }
 
+  // Strike through the words of a ticked item only, not the items nested under it.
+  for (const box of root.querySelectorAll('input[data-line][checked]')) {
+    const done = document.createElement('span');
+    done.className = 'notes-done';
+    while (box.nextSibling && !/^(UL|OL|P|PRE|BLOCKQUOTE)$/.test(box.nextSibling.nodeName)) done.append(box.nextSibling);
+    if (done.firstChild?.nodeType === Node.TEXT_NODE) done.firstChild.data = done.firstChild.data.trimStart();
+    box.after(' ', done);
+  }
+
   for (const a of root.querySelectorAll('a[href]')) {
     if (a.dataset.wiki !== undefined) {
       const exists = titles.has(a.dataset.wiki.toLowerCase());

@@ -17,17 +17,18 @@ const VIEWS = [
   { value: 'split', label: 'Split', icon: 'columns-2' },
   { value: 'preview', label: 'Preview', icon: 'eye' },
 ];
+const SMALL_VIEWS = VIEWS.map((v) => ({ ...v, label: '', title: v.label }));
 
 const tagCache = new WeakMap();
 const tagsFor = (note) => { let t = tagCache.get(note); if (!t) tagCache.set(note, (t = tagsOf(note.body))); return t; };
 const sameText = (a, b) => (a?.title || '') === (b?.title || '') && (a?.body || '') === (b?.body || '');
 const cleanText = (s) => s.replace(/^\uFEFF/, '').replace(/\r\n?/g, '\n');
 
-/** At most 60 versions and about 1.5 MB per note. */
+/** At most 60 versions and about 600,000 characters per note. */
 function trimHistory(list) {
   const out = list.slice(-60);
   let size = out.reduce((n, h) => n + h.body.length, 0);
-  while (out.length > 1 && size > 1_500_000) size -= out.shift().body.length;
+  while (out.length > 1 && size > 600_000) size -= out.shift().body.length;
   return out;
 }
 
@@ -178,11 +179,23 @@ function Notes({ ctx }) {
     if (!linking.length) return;
     await saver.flush();
     const before = linking.map((n) => ({ id: n.id, body: n.body }));
-    for (const n of linking) known.set(n.id, await col.update(n.id, { body: renameLinks(n.body, old, name) }));
+    const failed = (e) => ctx.toast('Could not update links: ' + e.message);
+    try {
+      for (const n of linking) await rewrite(n.id, (body) => renameLinks(body, old, name));
+    } catch (e) {
+      return void failed(e);
+    }
     ctx.toast(`Updated links in ${linking.length} ${linking.length === 1 ? 'note' : 'notes'}`, {
       action: 'Undo',
-      onAction: async () => { for (const b of before) known.set(b.id, await col.update(b.id, { body: b.body })); },
+      onAction: async () => { for (const b of before) await rewrite(b.id, () => b.body).catch(failed); },
     });
+  }
+
+  /** Changes the text of any note, including one that is open (or gets opened meanwhile). */
+  async function rewrite(id, edit) {
+    if (docRef.current?.id === id) return replaceText({ body: edit(docRef.current.body) });
+    known.set(id, await col.update(id, { body: edit(latest(id)?.body || '') }));
+    if (docRef.current?.id === id) await replaceText({ body: edit(docRef.current.body) });
   }
 
   async function openNote(id, opts = {}) {
@@ -455,6 +468,13 @@ function Notes({ ctx }) {
     present({ ...now, body, modified: info.modified });
   }), []);
 
+  // Very long notes are too big to send while the page closes: ask before leaving with unsaved text.
+  useEffect(() => {
+    const warn = (e) => { if (saver.dirty && new Blob([docRef.current?.body || '']).size > 55_000) { saver.flush(); e.preventDefault(); } };
+    addEventListener('beforeunload', warn);
+    return () => removeEventListener('beforeunload', warn);
+  }, []);
+
   useEffect(() => {
     const offs = [
       ctx.shortcut('ctrl+s', () => { saver.flush().then(() => ctx.toast('Saved')); }),
@@ -507,6 +527,7 @@ function Notes({ ctx }) {
   }, [active, doc?.id, doc?.type, doc?.title]);
 
   const showList = !focusMode && (!narrow || drawer || !doc);
+  const shownView = focusMode && view === 'split' ? 'edit' : view; // focus is one column
   const showPanel = !focusMode && !!doc && (medium ? overlay : panel);
 
   // ---------------------------------------------------------------- menus
@@ -516,6 +537,10 @@ function Notes({ ctx }) {
     ctx.contextMenu({ x: right ? r.right - 220 : r.left, y: r.bottom + 4 }, items);
   };
   const templateMenu = (e) => below(e, TEMPLATES.map((t) => ({ label: t.label, icon: t.icon, onClick: () => fromTemplate(t) })));
+  const filesMenu = (e) => below(e, [
+    { label: 'Import as a note…', icon: 'upload', onClick: importNote },
+    { label: 'Edit a file in place…', icon: 'folder-open', onClick: openFromFiles },
+  ]);
   const moreMenu = (e) => below(e, doc.type === 'file' ? [
     { label: 'Save a copy in Notes', icon: 'notebook-pen', onClick: () => create({ title: freeTitle(fileName(), titles), body: docRef.current.body }, {}) },
     { label: 'Save as another file…', icon: 'save', onClick: saveToFiles },
@@ -551,20 +576,21 @@ function Notes({ ctx }) {
 
   return html`<div ref=${root} class=${cls('app', 'notes', narrow && 'notes-narrow', medium && 'notes-medium', focusMode && 'notes-focus')} onKeyDown=${onKeyDown}>
     ${!focusMode && html`<div class="toolbar notes-top">
-      ${narrow && html`<${IconButton} icon="panel-left" title="Show note list" active=${showList} onClick=${() => setDrawer((d) => !d)} />`}
+      ${narrow && doc && html`<${IconButton} icon="panel-left" title="Show note list" active=${showList} onClick=${() => setDrawer((d) => !d)} />`}
       <${Button} icon="plus" variant="primary" title="New note (Ctrl+Alt+N)" onClick=${() => create()}>New note<//>
       <${IconButton} icon="layout-grid" title="Start from a template" onClick=${templateMenu} />
       <${Button} icon="calendar" title="Open today's daily note" onClick=${daily}><span class="notes-label">Daily note</span><//>
       <${Sep} />
-      <${IconButton} icon="upload" title="Import a .md or .txt from Files" onClick=${importNote} />
-      <${IconButton} icon="folder-open" title="Edit a file from Files in place" onClick=${openFromFiles} />
+      ${narrow ? html`<${IconButton} icon="folder-open" title="From Files" onClick=${filesMenu} />` : html`
+        <${IconButton} icon="upload" title="Import a .md or .txt from Files" onClick=${importNote} />
+        <${IconButton} icon="folder-open" title="Edit a file from Files in place" onClick=${openFromFiles} />`}
       <${Spacer} />
-      ${doc && html`<${Segmented} options=${VIEWS} value=${view} onChange=${setView} />`}
+      ${doc && html`<${Segmented} options=${narrow ? SMALL_VIEWS : VIEWS} value=${view} onChange=${setView} />`}
       ${doc && html`<${IconButton} icon="maximize-2" title="Focus mode" onClick=${() => setFocusMode(true)} />`}
       ${doc && html`<${IconButton} icon="panel-right" title="Outline and links" active=${showPanel} onClick=${() => (medium ? setOverlay((o) => !o) : setPanel((p) => !p))} />`}
     </div>`}
     <div class="app-row notes-row">
-      ${showList && html`<${NoteList} items=${visible} total=${trashList ? trashCount : active.length} currentId=${doc?.id}
+      ${showList && html`<${NoteList} loading=${!notes} items=${visible} total=${trashList ? trashCount : active.length} currentId=${doc?.id}
         list=${list} setList=${setList} tags=${tags} tag=${tag} setTag=${setTag} query=${query} setQuery=${setQuery} terms=${terms}
         sort=${sort} setSort=${setSort} counts=${{ notes: active.length, trash: trashCount }}
         onOpen=${openNote} onMenu=${itemMenu} onDelete=${(n) => (n.trashed ? purge(n) : trash(n))} onEmptyTrash=${emptyTrash} />`}
@@ -582,7 +608,11 @@ function Notes({ ctx }) {
             onInput=${(e) => change({ title: e.target.value })}
             onFocus=${() => (st.renaming = { key: docRef.current.key, title: docRef.current.title })}
             onBlur=${commitTitle}
-            onKeyDown=${(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); if (view === 'preview') e.target.blur(); else editor.current.focus(); } }} />
+            onKeyDown=${(e) => {
+              if (e.isComposing || e.shiftKey || (e.key !== 'Enter' && e.key !== 'Tab') || view === 'preview') return;
+              e.preventDefault(); // Enter or Tab goes on to the text
+              editor.current.focus();
+            }} />
           ${!current?.trashed && !doc.gone && html`<div class="notes-actions">
             ${current && html`<${IconButton} icon="pin" title=${current.pinned ? 'Unpin note' : 'Pin note'} active=${!!current.pinned} onClick=${() => pin(current)} />`}
             <${IconButton} icon="history" title="Version history" onClick=${showHistory} />
@@ -591,7 +621,7 @@ function Notes({ ctx }) {
           </div>`}
         </div>`}
         ${doc && !readOnly && view !== 'preview' && html`<${FormatBar} ctx=${ctx} onFormat=${(kind) => editor.current.format(kind)} />`}
-        ${doc && html`<${Editor} doc=${doc} view=${view} readOnly=${readOnly} titles=${titles} terms=${terms} fileUrl=${ctx.fs.url} handle=${editor}
+        ${doc && html`<${Editor} doc=${doc} view=${shownView} readOnly=${readOnly} titles=${titles} terms=${terms} fileUrl=${ctx.fs.url} handle=${editor}
           onChange=${(body) => change({ body })} onToggle=${(line) => replaceText({ body: toggleTask(docRef.current.body, line) })}
           onWiki=${openWiki} onTag=${pickTag} onOpenPath=${(p) => ctx.openPath(p)} />`}
         ${doc && html`<div class="statusbar notes-status">

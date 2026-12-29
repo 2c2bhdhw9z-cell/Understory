@@ -44,11 +44,11 @@ export function History({ close, load, snapshot, titles, gap }) {
   const rendered = useMemo(() => (version ? renderPreview(version.body, { titles, readOnly: true }) : ''), [version]);
 
   const saveNow = async () => {
-    const before = items.length;
+    const newest = items[0]?.key;
     const list = await snapshot();
     setItems(list);
     setPicked(list[0]?.key ?? null);
-    setNote(list.length > before ? 'Version saved.' : 'Nothing has changed since the latest version.');
+    setNote(!list.length ? 'Write something first.' : list[0].key !== newest ? 'Version saved.' : 'Nothing has changed since the latest version.');
   };
 
   return html`<h3>Version history</h3>

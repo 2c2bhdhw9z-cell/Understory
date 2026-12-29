@@ -1,5 +1,5 @@
 // The writing surface: textarea, [[link]] autocomplete, formatting commands and live preview.
-import { html, useState, useRef, useMemo, useLayoutEffect, Icon, IconButton, cls } from '@os/ui';
+import { html, useState, useEffect, useRef, useMemo, useLayoutEffect, Icon, IconButton, cls } from '@os/ui';
 import { applyEdit, wrap, setLines, codeBlock, link, enter, tab } from './edit.js';
 import { inFence } from './md.js';
 import { renderPreview, slug } from './render.js';
@@ -24,7 +24,7 @@ function caretPosition(ta, pos) {
 
 function linkOptions(titles, query, own) {
   const q = query.trim().toLowerCase();
-  const found = titles.filter((t) => t.toLowerCase() !== own.trim().toLowerCase() && t.toLowerCase().includes(q))
+  const found = titles.filter((t) => !/[[\]|]/.test(t) && t.toLowerCase() !== own.trim().toLowerCase() && t.toLowerCase().includes(q))
     .sort((a, b) => b.toLowerCase().startsWith(q) - a.toLowerCase().startsWith(q) || a.localeCompare(b))
     .slice(0, 7).map((title) => ({ title }));
   if (q && !titles.some((t) => t.toLowerCase() === q)) found.push({ title: query.trim(), create: true });
@@ -76,6 +76,7 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
   const dismissed = useRef(-1);
   const shown = useRef(null);
   const syncPaused = useRef(0);
+  const leaving = useRef(false); // Escape was pressed: the next Tab moves focus instead of indenting
 
   // The textarea owns its text while typing; it is only written when the text is replaced from outside.
   useLayoutEffect(() => {
@@ -90,12 +91,22 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
     setAc(null);
   }, [doc.key, doc.seq]);
 
+  // Long notes take a while to render, so their preview waits for a pause in typing.
+  const [settled, setSettled] = useState({});
+  const waits = doc.body.length > 12_000;
+  useEffect(() => {
+    if (!waits) return;
+    const t = setTimeout(() => setSettled({ key: doc.key, seq: doc.seq, body: doc.body }), 300);
+    return () => clearTimeout(t);
+  }, [doc.body]);
+  const source = waits && settled.key === doc.key && settled.seq === doc.seq ? settled.body : doc.body;
+
   const lower = useMemo(() => new Set(titles.map((t) => t.toLowerCase())), [titles]);
   const rendered = useMemo(() => {
     if (view === 'edit') return '';
-    if (!doc.body.trim()) return '<p class="notes-nothing">Nothing to preview yet.</p>';
-    return renderPreview(doc.body, { titles: lower, terms, fileUrl, readOnly });
-  }, [doc.body, view === 'edit', lower, terms, readOnly]);
+    if (!source.trim()) return '<p class="notes-nothing">Nothing to preview yet.</p>';
+    return renderPreview(source, { titles: lower, terms, fileUrl, readOnly });
+  }, [source, view === 'edit', lower, terms, readOnly]);
 
   const syncScroll = () => {
     const a = ta.current;
@@ -182,6 +193,8 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
   }
 
   const onKeyDown = (e) => {
+    const freeTab = leaving.current;
+    if (e.key !== 'Shift') leaving.current = e.key === 'Escape';
     if (ac && options.length) {
       const move = e.key === 'ArrowDown' ? 1 : e.key === 'ArrowUp' ? -1 : 0;
       if (move) { e.preventDefault(); setAc({ ...ac, index: (index + move + options.length) % options.length }); return; }
@@ -196,7 +209,7 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
     if (e.key === 'Enter' && !mod && !e.shiftKey && !e.altKey) {
       const op = enter(value, s, end);
       if (op) run(op);
-    } else if (e.key === 'Tab' && !mod && !e.altKey) {
+    } else if (e.key === 'Tab' && !mod && !e.altKey && !freeTab) {
       run(tab(value, s, end, e.shiftKey));
     } else if (mod) {
       const command = shortcutFor(e);
@@ -239,7 +252,7 @@ export function Editor({ doc, view, readOnly, titles, terms, fileUrl, handle, on
     <div class="notes-pane-edit">
       <textarea key=${doc.key} ref=${ta} class="notes-text" aria-label="Note text" spellcheck=${true} readOnly=${readOnly}
         placeholder=${readOnly ? '' : 'Start writing… Type [[ to link a note, #word to tag it.'}
-        onInput=${(e) => { onChange(e.target.value); refresh(); }}
+        onInput=${(e) => { leaving.current = false; onChange(e.target.value); refresh(); }}
         onKeyDown=${onKeyDown}
         onKeyUp=${(e) => { if (/^(Arrow|Home|End|Page)/.test(e.key) && !(ac && /^Arrow(Up|Down)$/.test(e.key))) refresh(); }}
         onClick=${refresh} onPaste=${onPaste}

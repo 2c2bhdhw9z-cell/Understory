@@ -17,9 +17,17 @@ export function sortNotes(list, sort) {
   return list.slice().sort(by);
 }
 
+// Cached per document object: the list is redrawn on every keystroke.
+const cache = new WeakMap();
+const summary = (n) => {
+  let s = cache.get(n);
+  if (!s) cache.set(n, (s = { tasks: taskProgress(n.body), excerpt: excerpt(n.body) }));
+  return s;
+};
+
 const marked = (text, terms) => highlightParts(text, terms).map((p) => (p.hit ? html`<mark>${p.text}</mark>` : p.text));
 
-export function NoteList({ items, total, currentId, list, setList, tags, tag, setTag, query, setQuery, terms, sort, setSort, counts, onOpen, onMenu, onDelete, onEmptyTrash }) {
+export function NoteList({ loading, items, total, currentId, list, setList, tags, tag, setTag, query, setQuery, terms, sort, setSort, counts, onOpen, onMenu, onDelete, onEmptyTrash }) {
   const box = useRef();
   const words = terms.filter((t) => t[0] !== '#');
   const trash = list === 'trash';
@@ -44,8 +52,14 @@ export function NoteList({ items, total, currentId, list, setList, tags, tag, se
     }
   };
 
+  const onSearchKey = (e) => {
+    if (e.target.tagName !== 'INPUT' || !items[0]) return;
+    if (e.key === 'Enter') { e.preventDefault(); onOpen(items[0].id); }
+    else if (e.key === 'ArrowDown') { e.preventDefault(); box.current.querySelector('[data-id]')?.focus(); }
+  };
+
   const row = (n) => {
-    const tasks = taskProgress(n.body);
+    const { tasks, excerpt: first } = summary(n);
     return html`<button type="button" class=${cls('notes-item', n.id === currentId && 'active')} key=${n.id} data-id=${n.id}
       aria-current=${n.id === currentId ? 'true' : undefined} onClick=${() => onOpen(n.id)} onContextMenu=${(e) => onMenu(e, n)}>
       <span class="notes-item-title">
@@ -53,7 +67,7 @@ export function NoteList({ items, total, currentId, list, setList, tags, tag, se
         <span class="ellipsis">${marked(n.title || 'Untitled note', words)}</span>
         ${tasks.total > 0 && html`<span class="notes-progress" title=${`${tasks.done} of ${tasks.total} tasks done`}><${Icon} name="check" size=${10} />${tasks.done}/${tasks.total}</span>`}
       </span>
-      <span class="notes-item-sub"><span class="notes-item-date">${fmt.shortDate(sort === 'created' ? n.createdAt : editedAt(n))}</span> ${marked(words.length ? snippet(n.body, words) : excerpt(n.body) || 'No text yet', words)}</span>
+      <span class="notes-item-sub"><span class="notes-item-date">${fmt.shortDate(sort === 'created' ? n.createdAt : editedAt(n))}</span> ${marked(words.length ? snippet(n.body, words) : first || 'No text yet', words)}</span>
     </button>`;
   };
 
@@ -61,7 +75,7 @@ export function NoteList({ items, total, currentId, list, setList, tags, tag, se
   const rest = trash ? items : items.filter((n) => !n.pinned);
 
   return html`<nav class="notes-side" aria-label="Note list">
-    <${SearchBox} value=${query} onInput=${setQuery} placeholder="Search notes" />
+    <div class="notes-searchrow" onKeyDown=${onSearchKey}><${SearchBox} value=${query} onInput=${setQuery} placeholder="Search notes" /></div>
     <div class="notes-sidenav">
       <${SideItem} icon="notebook-pen" label="All notes" count=${counts.notes} active=${!trash && !tag} onClick=${() => { setList('notes'); setTag(null); }} />
       <${SideItem} icon="trash-2" label="Trash" count=${counts.trash} active=${trash} onClick=${() => { setList('trash'); setTag(null); }} />
@@ -82,7 +96,7 @@ export function NoteList({ items, total, currentId, list, setList, tags, tag, se
       ${pinned.map(row)}
       ${pinned.length > 0 && rest.length > 0 && html`<div class="notes-group">Others</div>`}
       ${rest.map(row)}
-      ${items.length === 0 && html`<p class="notes-none">${query ? `No ${trash ? 'trashed ' : ''}notes match “${query}”.` : trash ? 'The trash is empty.' : tag ? `No notes tagged #${tag}.` : 'No notes yet. Write your first one with the button above.'}</p>`}
+      ${items.length === 0 && !loading && html`<p class="notes-none">${query ? `No ${trash ? 'trashed ' : ''}notes match “${query}”.` : trash ? 'The trash is empty.' : tag ? `No notes tagged #${tag}.` : 'No notes yet. Write your first one with the button above.'}</p>`}
     </div>
     ${trash && counts.trash > 0 && html`<div class="notes-sidefoot"><${Button} variant="danger" small icon="trash-2" onClick=${onEmptyTrash}>Empty trash<//></div>`}
   </nav>`;
