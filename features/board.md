@@ -12,7 +12,7 @@
 - Pictures from Files: press the picture tool and choose an image, drag one over from the Files window, or drop or paste a picture from your computer onto the board.
 - Export: press Export, then PNG to Pictures or SVG to Pictures; the message's Open button shows the file.
 - Item cards: press the link button (K) or right-click > Put an item card here, search for a note, task, event or file and pick it; double-click the card to open the item (the card also appears in Mycelium).
-- Sticky to task: right-click a sticky note and choose Make this a task; it appears in Tasks, linked to the board.
+- Sticky to task: right-click a sticky note and choose Make this a task, then press Open on the message to see it in Tasks, linked to the board.
 - Smart alignment: drag a shape near another and it snaps edge-to-edge or centre-to-centre with guide lines (hold Alt to move freely).
 - Linked boards: under the board list use "+ Link" to tie the board to any item, and See in Mycelium to view it in the web.
 - Find a board by its words: press Ctrl+K, type something written on a board and open the result.
