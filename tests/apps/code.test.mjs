@@ -356,4 +356,13 @@ fetch('/api/fs/all').then(() => console.log('api: reached'), () => console.log('
   await row('dot.png').click();
   await until(async () => (await page.locator('.window:not([data-app="code"])').count()) > 0, 'viewer window');
   assert.equal(await tab('dot.png').count(), 0);
+
+  step('an endless loop in a previewed page is stopped and the OS stays usable');
+  await page.locator('.window:not([data-app="code"]) [aria-label="Close"]').first().click().catch(() => {});
+  await page.evaluate(async () => { const { fs } = await import('/core/data.js'); await fs.write('/Projects/site/spin.html', '<h1>spin</h1><script>console.log("start"); while (true) {}</script>\n'); });
+  await row('spin.html').click();
+  await win.locator('.code-tab.active', { hasText: 'spin.html' }).waitFor();
+  await button('Preview').click();
+  await expectText(win.locator('.code-pageconsole'), 'A loop ran too long and was stopped');
+  await button('Close the output').click();
 });

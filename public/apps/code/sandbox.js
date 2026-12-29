@@ -160,6 +160,17 @@ export function pageBridge() {
   });
   addEventListener('unhandledrejection', (e) => { e.preventDefault(); log('error', `(in a promise) ${show(e.reason)}`); });
   window.alert = (m) => log('info', `alert: ${show(m)}`);
+  // Loops call this (see build.js): after 1.5 s without a pause they are stopped, and sooner the next time.
+  let since = 0;
+  let tripped = false;
+  window.__loopGuard = () => {
+    const now = Date.now();
+    if (!since) { since = now; setTimeout(() => { since = 0; }); }
+    else if (now - since > (tripped ? 100 : 1500)) {
+      tripped = true;
+      throw new Error('A loop ran too long and was stopped, so that the desktop stays usable.');
+    }
+  };
   // A sandboxed page has no storage of its own; keep it in memory so that such code still runs.
   try { window.localStorage.getItem('x'); } catch {
     const data = new Map();

@@ -53,8 +53,27 @@ export function readImports(code) {
   return { specs, module };
 }
 
+/* A previewed page shares the desktop's thread, so an endless loop in it would freeze everything, editor and all.
+   Every loop body first calls a guard (defined by the page bridge) that throws after 1.5 s without a pause. */
+export function guardLoops(code) {
+  const inserts = [];
+  C.javascriptLanguage.parser.parse(code).iterate({
+    enter(ref) {
+      if (!/^(For|While|Do)Statement$/.test(ref.name)) return;
+      const { node } = ref;
+      const body = ref.name === 'DoStatement' ? node.firstChild?.nextSibling : node.lastChild;
+      if (!body) return;
+      if (body.name === 'Block') inserts.push([body.from + 1, '__loopGuard();']);
+      else inserts.push([body.from, '{__loopGuard();'], [body.to, '}']);
+    },
+  });
+  let out = code;
+  for (const [at, text] of inserts.sort((a, b) => b[0] - a[0])) out = out.slice(0, at) + text + out.slice(at);
+  return out;
+}
+
 /** The module as a data: URL with its relative imports rewritten to data: URLs too. */
-async function moduleUrl(path, code, read, files, stack, cache) {
+async function moduleUrl(path, code, read, files, stack, cache, change = (x) => x) {
   let out = code;
   for (const m of readImports(code).specs.reverse()) {
     const target = resolveRef(m.value, path);
@@ -66,12 +85,12 @@ async function moduleUrl(path, code, read, files, stack, cache) {
       try { source = await read(target); } catch { throw new Error(`Cannot find “${m.value}”, imported by ${nameOf(path)}.`); }
       if (extOf(target) === '.json') source = `export default ${source}`;
       files.push(nameOf(target));
-      url = await moduleUrl(target, source, read, files, [...stack, path], cache);
+      url = await moduleUrl(target, source, read, files, [...stack, path], cache, change);
       cache.set(target, url);
     }
     out = `${out.slice(0, m.from)}'${url}'${out.slice(m.to)}`;
   }
-  return `data:text/javascript;base64,${base64(new TextEncoder().encode(`${out}\n//# sourceURL=${nameOf(path)}`))}`;
+  return `data:text/javascript;base64,${base64(new TextEncoder().encode(`${change(out)}\n//# sourceURL=${nameOf(path)}`))}`;
 }
 
 export async function buildJob(path, read) {
@@ -129,13 +148,15 @@ export async function buildPage(path, source, read, readBytes) {
     let code = src === null ? script.textContent : await load(src, path, read);
     if (code == null) { script.remove(); continue; }
     if (module) {
-      const url = await moduleUrl(from, code, read, [], [], new Map());
+      const url = await moduleUrl(from, code, read, [], [], new Map(), guardLoops);
       for (const m of readImports(code).specs) deps.add(resolveRef(m.value, from));
       script.removeAttribute('src');
       script.textContent = `import ${JSON.stringify(url)};`;
+    } else if (/^$|javascript/i.test(script.type) && src === null) {
+      script.textContent = safe(guardLoops(code), 'script');
     } else if (src !== null) {
       script.removeAttribute('src');
-      script.textContent = `${safe(code, 'script')}\n//# sourceURL=${nameOf(from)}`;
+      script.textContent = `${safe(guardLoops(code), 'script')}\n//# sourceURL=${nameOf(from)}`;
       // An inline script cannot be deferred, so a deferred one moves to the end of the page.
       if (script.hasAttribute('defer')) later.push(script);
     }
