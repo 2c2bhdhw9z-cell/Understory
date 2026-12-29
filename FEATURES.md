@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 639 features in 31 sections.
+Every line was tried in a real browser by someone other than its builder. 620 features in 31 sections.
 
 ## Accounts and security
 
@@ -116,28 +116,22 @@ Every line was tried in a real browser by someone other than its builder. 639 fe
 
 ## Tasks
 
-- Quick add in plain words: open Tasks, type "Pay rent tomorrow 9:00 !high #home @Bills every month" in the "Add a task" line, check the chips under it, and press Enter.
-- Chips can go back to being words: type "Read Sunday paper" in the add line, press × on the date chip and then Enter; the title keeps the word "Sunday".
+- Quick add in plain words: open Tasks, type "Pay rent tomorrow 9:00 !high #home @Bills every month" in the "Add a task" line, check the labels under it and press Enter; × on a label turns it back into plain words (try "Read Sunday paper" and × the date).
 - List and tag suggestions: once a list and a tag exist, type "@" or "#" and their first letter in the add line, then press Enter or Tab to complete the name.
 - Help card: click the "?" button at the end of the add line to see the words it understands and every key.
 - Smart views with live counts: click Today, Upcoming, Overdue, All or Done on the left.
 - Day summary ring: tick a task due today and watch the ring at the top left fill (for example "1 of 4 done"); when something is late, click the red "overdue" line under it.
 - Your own lists: click + next to "Lists", type a name and press Create; tasks you add while there join the list.
 - Rename, colour and delete lists: right-click a list on the left and choose "Rename list…", a colour, or "Delete list" (its tasks move to the Inbox, with Undo).
-- Tag filter: click a tag under "Tags" to show only those tasks; click the green chip in the header to show everything again.
-- Rename or remove a tag everywhere: right-click a tag under "Tags" and choose "Rename tag…" or "Remove from all tasks".
-- Detail pane: click a task and change its title, date, priority, list, tags or notes; it saves by itself and is still there after reloading the page.
-- One-click dates: in the detail pane press Today, Tomorrow, Next week or None under Date.
-- Time of day: in the detail pane type "17:30" or "5pm" into Time and press Enter.
-- Reminders: add "Stretch 14:05" using a time two minutes from now, then close Tasks; a notification appears at that time and its Open button brings up the task.
-- Remind earlier: for a task with a date and time, set "Remind" to 10 minutes, 1 hour or 1 day before (or No reminder); the line below says when you will be told.
-- Subtasks with progress: type in "Add a subtask" and press Enter a few times, then tick them; the bar and the "1/3" on the task update.
-- Subtask menu: right-click a subtask and choose Move up, Move down, "Make it a task" or "Delete subtask" (with Undo).
-- Links (Roots): click "+ Link" at the bottom of the detail pane, search for a note, file or event and pick it; click the chip to open it, × to unlink.
-- Complete with Undo: click the circle next to a task, then "Undo" in the message (Ctrl+Z works too).
-- Completed section: finished tasks stay below under "Completed today" (or "Completed" inside a list, click to open it); click the circle again to reopen one.
+- Tags: click a tag under "Tags" to show only those tasks (the green label beside the heading removes the filter); right-click it to rename it or remove it from all tasks.
+- Details panel: click a task and change its title, date, priority, list, tags or notes; it saves by itself and is still there after reloading the page.
+- Date and time: in the details panel press Today, Tomorrow, Next week or None under Date, and type "17:30" or "5pm" into Time and press Enter.
+- Reminders: add "Stretch 14:05" (use a time two minutes from now) and close Tasks; a notification appears then and its Open button brings up the task. "Remind" in the details panel can warn you 10 minutes, 1 hour or 1 day before.
+- Subtasks: type in "Add a subtask" and press Enter a few times, then tick them and watch the "1/3" on the task; right-click a subtask to move it, delete it or "Make it a task".
+- Links (Roots): click "+ Link" at the bottom of the details panel, type part of the name of another task, a note, file or event and pick it; click its name to open it, × to unlink.
+- Complete and reopen: click the circle next to a task ("Undo" in the message or Ctrl+Z takes it back); finished tasks stay below under "Completed today" (inside a list, click "Completed"), where the circle reopens them.
 - Repeating tasks: add "Water plants every day" and complete it; the next one is created for tomorrow, and Undo removes it again.
-- Delete with Undo: click a task and press Delete (or use the bin button at the bottom of the detail pane), then click "Undo".
+- Delete with Undo: click a task and press Delete (or use the bin button at the bottom of the details panel), then click "Undo".
 - Right-click menu on tasks: right-click a task to complete it, date it (Today, Tomorrow, Next week, "Pick a date…", Remove date), set its priority, move it to a list, tag, duplicate or delete it.
 - Keyboard: click a task, then ↑↓ move, Space complete, Enter edit, Delete delete, T today, M tomorrow, 0–3 priority; N starts a new task, / searches, Esc closes.
 - Search: type in "Search tasks" to find words in titles, notes, subtasks, tags and lists, completed tasks included.
@@ -145,19 +139,15 @@ Every line was tried in a real browser by someone other than its builder. 639 fe
 - Drag to reorder: with sort on "My order", drag a task above another; the order stays after a reload.
 - Drag onto the sidebar: drop a task on a list to move it there, or on "Today" to make it due today.
 - Select several: Ctrl-click or Shift-click tasks (or press the checklist button at the top right), then Complete, Date, Priority, Move, Tag or Delete them together, with Undo.
-- Board view: click Board to see columns by priority, and drag a card to another column to change its priority.
-- Board by list: on the board click "By list" and drag cards between lists; dropping on "Done" completes a task and dragging it back reopens it.
-- Add inside a column: type in "+ Add a task" at the foot of a board column and press Enter.
-- Clear completed: open Done and click "Clear completed" (with Undo).
+- Board view: click Board for columns by priority (or "By list") and drag cards between them; dropping on "Done" completes a task, and "+ Add a task" at the foot of a column adds one there.
+- Done view: it shows how many tasks you finished on each of the last 7 days; "Clear completed" empties it (with Undo).
 - Open from search: press Ctrl+K, type part of a task's title and press Enter to open it in Tasks.
 - Live between tabs: with Tasks open in two browser tabs, change a task in one and the other follows without disturbing what you are typing there.
-- Small windows: drag the window narrow; views and lists move behind the button at the top left and the detail pane fills the window.
+- Small windows: drag the window narrow; views and lists move behind the button at the top left and the details panel fills the window.
 - Paste a list: copy several lines (for example "- Eggs", "- Bread tomorrow"), click the add line and press Ctrl+V; each line becomes its own task, with Undo.
-- Checklists out: click the "⋯" button at the top right of Tasks and choose "Save these tasks to Files…" (a Markdown checklist appears in Documents) or "Copy as a checklist" (then paste it into a note).
-- Add tasks from a file: click the "⋯" button at the top right of Tasks, choose "Add tasks from a file…" and pick a .md or .txt file; each line becomes a task and indented lines become its subtasks.
+- Checklists in and out: the "⋯" button saves the tasks on screen to Documents or copies them as a checklist, and "Add tasks from a file…" turns each line of a .md or .txt file in Files into a task (indented lines become subtasks).
 - Web links in notes: write a web address in a task's notes; a clickable link appears under the notes.
 - Catch up on overdue: press "Move to today" beside the Overdue heading in Today, or "Move all to today" in the Overdue view (with Undo).
-- Week chart: the Done view shows how many tasks you finished on each of the last 7 days.
 
 ## Calendar
 
@@ -177,7 +167,7 @@ Every line was tried in a real browser by someone other than its builder. 639 fe
 - Right-click menus: right-click an event to recolour, duplicate (change the copy's date and click "Save"), download or delete it, or right-click an empty day or time slot for "New event" right there.
 - Drag to move or resize: drag an event to another day in Month view, or to another day and time in Week view ("Undo" in the message puts it back); in Week or Day view drag its top or bottom edge to change the length.
 - Overlaps and now: in Week or Day view, events at the same time sit side by side and a red line marks the current time on today.
-- Repeating events: in "Repeat" choose Daily, Weekly, Monthly or Yearly, set "Every" 2 or more, pick weekdays for weekly ones, or choose "Until" and a date.
+- Repeating events: in "Repeat" choose Daily, Weekly, Monthly or Yearly, set "Every" 2 or more, pick weekdays for weekly ones, or change "Forever" to "Until" and pick a date.
 - This one, later ones or all: open a later date of a repeating event, change or delete it (or drag it), and choose "Only this one", "This and all later ones" or "Every one".
 - Quick add: press Q, type "Lunch with Sam fri 13:00 @ Cafe Roma", check the preview underneath and press Enter; "Trip 5-8 jan", "Gym every mon and wed 7-8am" and "Dentist tomorrow 9am for 30 min" work too.
 - Due tasks in the calendar: give a task a due date in Tasks, then tick its box in Month, Week, Day or Agenda, or drag it to another day to change the date.
@@ -189,7 +179,7 @@ Every line was tried in a real browser by someone other than its builder. 639 fe
 - Reminders: make an event that starts two minutes from now with reminder "At the start time", close Calendar, wait for the notification and click "Open" to see the event.
 - Export to .ics: choose "Calendar options" (…) and "Export to Files…" to save calendar.ics in Documents, or "Download .ics" to save it on your computer.
 - Import .ics: open an .ics file in Files, drop one on the Calendar window, or choose "Import from Files…" or "Import from this computer…" in the … menu, then click "Import"; events you already have are skipped.
-- Roots links: open a saved event and click "+ Link" to connect it to a note, task or file.
+- Links: open a saved event and click "+ Link" to connect it to a note, task or file.
 - Calendar options: the … menu sets Monday or Sunday as the first day, shows week numbers and sets the default reminder of new events.
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
 - Keyboard help: press ? to see all calendar keys.
@@ -518,46 +508,37 @@ Every line was tried in a real browser by someone other than its builder. 639 fe
 
 ## Settings
 
-- Themes: click Settings in the dock and, under Appearance, click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto follows your device's light or dark mode).
+- Themes: click Settings in the dock (or right-click the desktop > "Change appearance") and under Appearance click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto follows your device's light or dark mode).
 - Accent colour: in Appearance click Moss, Amber, Berry, Lake, Clay or Violet; buttons, highlights and the dock dot take that colour at once.
 - 24-hour clock: in Appearance turn "24-hour clock" off and the top-bar clock shows AM/PM at once, also after a reload.
 - Sounds switch: in Appearance turn "Sounds" off and on again; switching it on plays a short chime, and so does "Send a test notification" while it is on.
-- Change appearance from the desktop: right-click the desktop and choose "Change appearance"; Settings opens at Appearance.
-- Display name: in Settings > Account change "Display name" and press Enter (or click "Save name"); the top-bar avatar takes the new initial and name.
-- Avatar colour: in Settings > Account click a colour circle; the avatar in the top bar changes at once.
+- Name and avatar: in Settings > Account change "Display name" and press Enter, or click a colour circle; the avatar in the top bar changes at once.
 - Storage chart: Settings > Storage shows a ring chart and list of your files by kind (documents, images, audio, video, other) with sizes and percentages.
 - Items per app: Settings > Storage, under "Items in your apps", lists how many notes, tasks, events and other app items you have and how much space they take.
 - Empty trash: delete a file in Files (right-click > Move to Trash and confirm), open Settings > Storage to see the trash size, then click "Empty trash" and confirm.
-- Export your data: Settings > Your data > "Download export (.zip)" saves a zip with your files and folders, app items such as notes and tasks, your mail (with attachments) and chat messages as JSON, reminders and settings.
-- Import an export: Your data > "Choose export file…" shows what is new, already here or different; click "Import".
-- Import never overwrites: change a note after exporting, then import; with "Keep both" the old version arrives as a copy marked "(imported)", with "Keep mine" it is left out.
-- Restore appearance from an export: tick "Also use its appearance settings" before clicking "Import".
+- Export your data: Settings > Your data > "Download export (.zip)" saves a zip with your files and folders, your notes, tasks and other app data, mail (with attachments) and chat messages, reminders and settings.
+- Import an export: Your data > "Choose export file…" shows what is new, already here or different; "Import" never overwrites (for changed items pick "Keep both" or "Keep mine"), and a tick box also restores the appearance settings.
 - Test notification: Settings > Notifications > "Send a test notification"; a message appears bottom right and the bell shows a count.
-- Reminder in a minute: click "Remind me in a minute"; it is listed under "Coming up" and arrives after a minute even if you close Settings.
-- Delete a reminder: under "Coming up" click the bin icon on a reminder; "Undo" in the message brings it back.
+- Reminder in a minute: click "Remind me in a minute"; it is listed under "Coming up" (the bin icon deletes it, with "Undo") and arrives after a minute even if you close Settings.
 - About: Settings > About shows the name, version, how long the server has been running and the main keyboard shortcuts; "All shortcuts" opens the full list.
 
 ## Sheets
 
 - Workbooks are files: open Sheets and press "Blank workbook"; "Untitled.sheet" appears in your Documents folder and saves itself as you work.
 - Type into cells: click a cell and type; Enter goes down, Tab goes right and the arrow keys move.
-- Edit in place: press F2 or double-click a cell; Escape cancels only that edit.
-- Formula bar: click a cell to see its formula in the bar at the top, change it there and press Enter.
+- Edit a cell: press F2 or double-click it (Escape cancels only that edit), or click it and change its formula in the bar at the top, then press Enter.
 - Live formulas: type =SUM(B2:B3) into another cell and press Enter; change B2 and the total follows.
-- Point while writing a formula: type =SUM( then drag across cells, or pick them with the arrow keys (Shift stretches), and press Enter.
+- Pick cells while writing a formula: type =SUM( then drag across cells, or pick them with the arrow keys (Shift stretches), and press Enter.
 - Functions with name suggestions: start typing =av in a cell and click AVERAGE; SUM, IF, ROUND, MEDIAN, SUMIF, COUNTIF, VLOOKUP, TODAY and more work.
 - Clear error codes: type =1/0, =nope(2) or a formula that uses its own cell to get #DIV/0!, #NAME? or #CIRC!.
-- Copy and paste formulas: press Ctrl+C on a formula, click another cell and press Ctrl+V; relative references move with it.
-- Cut and move: select cells, press Ctrl+X, click elsewhere and press Ctrl+V; formulas that used them follow to the new place.
+- Copy, cut and paste formulas: Ctrl+C then Ctrl+V on another cell shifts the cell names with it; Ctrl+X then Ctrl+V moves cells, and formulas that used them follow.
 - Fill a whole range: select cells with Shift+arrows, type =B1*2 and press Ctrl+Enter.
 - Fill series: select 1 and 2 and drag the small corner square down to get 3, 4, 5; "Item 1", Jan, weekdays and dates continue too, and double-clicking the square fills beside a filled column.
-- Select ranges: drag, Shift+click or use Shift+arrows; click a column letter, a row number or the top-left corner to select all of it.
-- Selection totals: drag across numbers and read Sum, Average and Count at the bottom right.
+- Select ranges: drag, Shift+click or use Shift+arrows (a column letter, row number or the top-left corner selects all of it); Sum, Average and Count show at the bottom right.
 - Undo and redo: press Ctrl+Z and Ctrl+Y or the two curved arrows in the toolbar.
 - Sheet tabs: press + at the bottom to add a sheet, double-click a tab to rename it and right-click it to duplicate or delete.
 - Formulas across sheets: rename a tab to Budget, then on another tab =Budget!B2 reads its cell B2.
-- Insert and delete rows or columns: right-click a row number or column letter (or press "Rows & columns"); formulas adjust.
-- Column width: drag the right edge of a column letter, or double-click that edge to fit the contents.
+- Rows and columns: right-click a row number or column letter (or press "Rows & columns") to insert or delete, and formulas adjust; drag the right edge of a column letter, or double-click it, to size the column.
 - Cell styling: select cells and use B, I, the three align buttons, "Text colour" and "Fill colour".
 - Number formats: pick Dollar, Euro, Percent, Date and so on in the format list, then use .0− and .0+ for decimal places.
 - Dates, percentages and money: type 2026-12-30, 25% or $5 and calculate with them; =SUM of $5 and $10 shows $15.00 and =TODAY() shows today.
