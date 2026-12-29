@@ -1,0 +1,11 @@
+{
+  "name": "Reader",
+  "description": "A reading room for text, Markdown and HTML, with highlights and read aloud",
+  "category": "Play",
+  "order": 7,
+  "icon": "icon.svg",
+  "window": { "width": 900, "height": 680, "minWidth": 420, "minHeight": 380 },
+  "single": true,
+  "opens": [".book"],
+  "collections": [{ "name": "readerbooks", "label": "Book", "title": "title", "text": ["notesText"] }]
+}
