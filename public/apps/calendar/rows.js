@@ -18,6 +18,11 @@ export function timeText(item, clock24) {
   return `${dayName(item.date, short)} ${from} – ${dayName(item.endDate, short)} ${to}`;
 }
 
+/** A finger scrolls the grid and taps; only a mouse or pen drags. */
+let pointer = 'mouse';
+addEventListener('pointerdown', (e) => { pointer = e.pointerType; }, true);
+export const byFinger = () => pointer === 'touch';
+
 export const itemTitle = (item) => (item.kind === 'event' ? item.title || '(No title)' : item.title);
 export const colourStyle = (item) => (item.color ? `--ev:${item.color}` : '');
 
@@ -48,7 +53,7 @@ export function Chip({ item, before, after, clock24, style, dragging, on, begin 
   const label = `${itemTitle(item)}, ${dayName(item.date)}, ${timeText(item, clock24)}`;
   return html`<div class=${cls('cal-chip', item.kind, bar && 'bar', event && !bar && 'timed', item.done && 'done', before && 'before', after && 'after', dragging && 'dragging')}
     style=${`${style || ''};${colourStyle(item)}`} data-key=${item.key} tabindex="0" role="button" aria-label=${label} title=${`${itemTitle(item)}\n${timeText(item, clock24)}${item.location ? '\n' + item.location : ''}`}
-    onPointerDown=${(e) => begin?.(e, item)} onClick=${(e) => { if (!begin || e.detail === 0) on.open(item); }}
+    onPointerDown=${(e) => begin?.(e, item)} onClick=${(e) => { if (!begin || e.detail === 0 || byFinger()) on.open(item); }}
     onContextMenu=${(e) => on.menu(e, item)}
     onKeyDown=${(e) => {
       if (e.target !== e.currentTarget) return;
@@ -81,7 +86,7 @@ export function useDayDrag(rootRef, on) {
   };
 
   const begin = (e, item = null) => {
-    if (e.button !== 0 || e.target.closest('button')) return;
+    if (e.button !== 0 || byFinger() || e.target.closest('button')) return;
     e.stopPropagation();
     e.preventDefault(); // no text selection while dragging
     if (item) e.currentTarget.focus({ preventScroll: true });
@@ -140,7 +145,14 @@ export function useDayDrag(rootRef, on) {
   const ghost = drag?.item && html`<div class="cal-ghost" style=${`left:${drag.x + 12}px;top:${drag.y + 10}px;${colourStyle(drag.item)}`}>
     <strong>${itemTitle(drag.item)}</strong> ${dayName(addDays(drag.item.date, diffDays(drag.to, drag.from)), { weekday: 'short', day: 'numeric', month: 'short' })}</div>`;
 
-  return { begin, lit, ghost, key: drag?.item?.key };
+  /** A finger's tap on an empty day (a mouse is handled by begin). */
+  const tap = (date) => {
+    if (!byFinger()) return;
+    if (handlers.current.tapDay) handlers.current.tapDay(date);
+    else handlers.current.createDays(date, date);
+  };
+
+  return { begin, tap, lit, ghost, key: drag?.item?.key };
 }
 
 /** A row of consecutive days with its bars and chips. `max` is how many lanes fit. */
@@ -151,7 +163,7 @@ export function DayRow({ days, items, max, today, selected, month, numbers, week
   return html`<div class=${cls('cal-week', !numbers && 'strip')} style=${`grid-template-columns:repeat(${days.length},minmax(0,1fr));grid-template-rows:${header}px repeat(${max},20px) minmax(0,1fr)`}>
     ${days.map((d, i) => html`<div key=${d} class=${cls('cal-cell', month && d.slice(0, 7) !== month && 'other', d === today && 'today', d === selected && 'selected', drag.lit(d) && 'drop', [0, 6].includes(parseISO(d).getDay()) && 'weekend')}
       data-date=${d} style=${`grid-column:${i + 1}`} aria-label=${dayName(d, { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' })}
-      onPointerDown=${(e) => drag.begin(e)} onContextMenu=${(e) => on.dayMenu(e, d)}>
+      onPointerDown=${(e) => drag.begin(e)} onClick=${(e) => { if (!e.target.closest('button')) drag.tap(d); }} onContextMenu=${(e) => on.dayMenu(e, d)}>
       ${numbers && html`<div class="cal-cell-head">
         ${weeks && i === 0 && html`<span class="cal-weeknum" title="Week number">W${weekNumber(days[0])}</span>`}
         <button type="button" class="cal-daynum" title=${`Open ${dayName(d)}`} onClick=${() => on.showDay(d)}>${d.slice(8) === '01' ? dayName(d, { day: 'numeric', month: 'short' }) : Number(d.slice(8))}</button>

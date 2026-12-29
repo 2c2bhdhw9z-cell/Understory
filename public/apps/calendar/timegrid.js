@@ -3,7 +3,7 @@
 import { html, useState, useEffect, useRef, useLayoutEffect, Icon, cls } from '@os/ui';
 import { addDays, diffDays, formatTime, minutesOf, parseISO, timeOf, weekNumber } from './dates.js';
 import { columns, lanes } from './layout.js';
-import { DayRow, colourStyle, dayName, itemTitle, timeText, useDayDrag } from './rows.js';
+import { DayRow, byFinger, colourStyle, dayName, itemTitle, timeText, useDayDrag } from './rows.js';
 
 export const HOUR = 48;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
@@ -86,7 +86,7 @@ export function TimeGrid({ days, items, today, now, selected, clock24, weekNumbe
   };
 
   const begin = (e, type, item = null) => {
-    if (e.button !== 0) return;
+    if (e.button !== 0 || byFinger()) return; // a finger scrolls; its tap arrives as a click
     e.preventDefault();
     e.stopPropagation();
     if (item) e.currentTarget.closest('.cal-block').focus({ preventScroll: true });
@@ -152,7 +152,7 @@ export function TimeGrid({ days, items, today, now, selected, clock24, weekNumbe
     return html`<div key=${item.key} class=${cls('cal-block', short && 'short', drag?.item?.key === item.key && 'dragging')}
       style=${`${place(from, to, col, cols, span)};${colourStyle(item)}`} data-key=${item.key} tabindex="0" role="button"
       aria-label=${`${itemTitle(item)}, ${dayName(item.date)}, ${timeText(item, clock24)}`} title=${`${itemTitle(item)}\n${timeText(item, clock24)}${item.location ? '\n' + item.location : ''}`}
-      onPointerDown=${(e) => begin(e, 'move', item)} onClick=${(e) => { if (e.detail === 0) on.open(item); }} onContextMenu=${(e) => on.menu(e, item)}
+      onPointerDown=${(e) => begin(e, 'move', item)} onClick=${(e) => { if (e.detail === 0 || byFinger()) on.open(item); }} onContextMenu=${(e) => on.menu(e, item)}
       onKeyDown=${(e) => {
         if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); on.open(item); }
         if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); on.remove(item); }
@@ -196,7 +196,11 @@ export function TimeGrid({ days, items, today, now, selected, clock24, weekNumbe
           ${days.includes(today) && html`<span class="cal-now-label" style=${`top:${(nowMinutes / 60) * HOUR}px`}>${formatTime(timeOf(nowMinutes), clock24, { short: !clock24 })}</span>`}
         </div>
         ${days.map((d) => html`<div key=${d} class=${cls('cal-tg-col', d === today && 'today', [0, 6].includes(parseISO(d).getDay()) && 'weekend')} data-date=${d} aria-label=${dayName(d)}
-          onPointerDown=${(e) => begin(e, 'create')} onContextMenu=${(e) => on.timeMenu(e, d, pointAt(e.clientX, e.clientY).minute)}>
+          onPointerDown=${(e) => begin(e, 'create')} onClick=${(e) => {
+            if (!byFinger() || e.target !== e.currentTarget) return;
+            const from = Math.min(Math.floor(pointAt(e.clientX, e.clientY).minute / 30) * 30, 1410);
+            on.createTimed(fromMinutes(d, from, Math.min(from + 60, 1440)));
+          }} onContextMenu=${(e) => on.timeMenu(e, d, pointAt(e.clientX, e.clientY).minute)}>
           ${columns(segments(items, d)).map((c) => block(c, d))}
           ${preview(d)}
           ${d === today && html`<div class="cal-now" style=${`top:${(nowMinutes / 60) * HOUR}px`} title="Now"></div>`}

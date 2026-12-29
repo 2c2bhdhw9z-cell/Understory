@@ -1,5 +1,6 @@
 // The event editor, a panel on the right. Unsaved text is kept as a draft on the server, so closing the window
 // or reloading never loses it, and closing the panel with changes asks first.
+import { isTouch } from '/core/device.js';
 import { html, useState, useEffect, useRef, useAutosave, Button, IconButton, Icon, Switch, cls } from '@os/ui';
 import { Roots, docRef } from '/core/roots.js';
 import { addDays, defaultTimes, diffDays, formatTime, isDate, parseTime, weekdayOf } from './dates.js';
@@ -103,6 +104,7 @@ export function Editor({ ctx, session, clock24, onSave, onDelete, onDuplicate, o
   }, [form]);
 
   useEffect(() => {
+    if (base && isTouch()) return; // looking at an event must not raise the keyboard
     title.current.focus({ preventScroll: true });
     title.current.setSelectionRange(title.current.value.length, title.current.value.length);
   }, []);
