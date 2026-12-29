@@ -86,8 +86,14 @@ await withOS(async (os) => {
   await os.type(input, '1/0', 30);
   await input.press('Enter');
   await expectText(win.locator('.calc-preview'), 'Cannot divide by zero');
-  await input.press('Escape');
   assert.equal(await input.inputValue(), '1/0');
+  // Escape clears the entry, from the field or from a key that has the focus.
+  await input.press('Escape');
+  assert.equal(await input.inputValue(), '');
+  await os.type(input, '8', 30);
+  await win.getByRole('tab', { name: 'Calculate' }).focus();
+  await page.keyboard.press('Escape');
+  assert.equal(await input.inputValue(), '');
 
   // Typing works while a key, not the field, has the focus.
   await key('Clear');
