@@ -93,8 +93,8 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
   route('GET', '/api/account', (c) => ({ user: auth.public(c.user), colors: AVATAR_COLORS, version }));
 
   route('PATCH', '/api/account/profile', async (c) => {
-    keepDemo(c.user, 'The shared demo account keeps its name.');
     const { displayName, color } = await body(c);
+    if (displayName !== undefined) keepDemo(c.user, 'The shared demo account keeps its name.');
     const name = typeof displayName === 'string' ? displayName.trim() : '';
     if (displayName !== undefined && (!name || name.length > 40 || /[\x00-\x1f]/.test(name))) throw new HttpError(400, 'Display name: 1 to 40 characters.');
     if (color !== undefined && !AVATAR_COLORS.includes(color)) throw new HttpError(400, 'Pick one of the avatar colours.');

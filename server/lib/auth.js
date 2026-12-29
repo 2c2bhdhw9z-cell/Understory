@@ -31,7 +31,8 @@ export class Auth {
     username = String(username || '').trim();
     if (!/^[A-Za-z0-9._-]{2,24}$/.test(username)) throw new HttpError(400, 'Username: 2–24 letters, numbers, dot, dash or underscore.');
     if (String(password || '').length < 4) throw new HttpError(400, 'Password needs at least 4 characters.');
-    if (this.findByName(username)) throw new HttpError(409, 'That username is already taken.');
+    // The welcome letter is signed "understory": whoever held that name would receive the replies to it.
+    if (this.findByName(username) || username.toLowerCase() === 'understory') throw new HttpError(409, 'That username is already taken.');
     const salt = crypto.randomBytes(16).toString('hex');
     const user = {
       id: id(8).replace(/[^A-Za-z0-9]/g, 'x'),

@@ -10,9 +10,10 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 - Lock screen: press Alt+L (or click your avatar > "Lock screen") to see the clock over the forest, then type your password and click "Unlock"; a wrong password keeps it locked, and so does reloading the page.
 - Private data per account: add a note, sign out and create a second account; its Notes, and Storage in Settings (avatar > Settings), show nothing of the first account's.
 - Change password: click your avatar > Settings > Account, fill "Current password", "New password" and "Repeat new password" and click "Change password"; a wrong current password is refused, and other browsers are signed out while this one stays in (not available in the shared demo account).
-- Where you are signed in: sign in from a second browser or a private window, then open Settings > Account; both are listed, and "Sign out" on a row (or "Sign out all other sessions", then "Sign out others") sends that browser back to the sign-in screen.
-- Delete account: in Settings > Account click "Delete account…", enter your password, type your username and click "Delete my account"; you land on the sign-in screen and that login no longer works.
+- Where you are signed in: in your own account, sign in from a second browser or a private window, then open Settings > Account; both are listed, and "Sign out" on a row (or "Sign out all other sessions", then "Sign out others") sends that browser back to the sign-in screen.
+- Delete account: in your own account, open Settings > Account, click "Delete account…", enter your password, type your username and click "Delete my account"; you land on the sign-in screen and that login no longer works.
 - Shared browser safety: open Understory in two tabs before signing in, sign in on the first, then create a second account in the other; the first tab switches to the new account at once, so your desktop does not stay on screen.
+- Safe shared demo: after "Explore with the demo account", open Settings > Account and try to change the name or password or delete the account; each is refused, and only your own session is listed.
 
 ## Desktop
 
@@ -505,19 +506,18 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 - Remembers your place: reload the page and the same queue and song are ready to resume.
 
 ## Mycelium
-- A living web of your links: open Mycelium to see every linked note, task, event, contact, file and board joined by glowing threads with moving nutrients.
-- Link from the empty state: with nothing linked yet, pick a First item and a Second item in the middle of the window and press Link them.
-- Link by dragging: hover a node, drag from its yellow + to another node and release (or Shift-drag node to node).
-- Link with a button: press Link two items, choose both, then Link them.
+- Link two items: open Mycelium and, while nothing is linked, pick a First item and a Second item in the middle of the window (your folders are already there to pick) and press Link them; later use the Link two items button.
+- A living web: every linked note, task, event, contact, file, folder and board shows as a node, joined by glowing threads with moving nutrients.
+- Link by dragging: hover a node and drag from its yellow + onto another node (or Shift-drag node to node).
 - Explore: drag the background to pan, scroll to zoom, drag a node to pin it where you drop it, hover a node to light up its neighbours.
-- Side card: click a node to see a preview and its links; Open opens the item, the unlink button removes a thread (with Undo), Link to… adds one.
-- Filter by type: click the coloured Note, Task, Event… chips above the web to hide or show that kind.
+- Side card: click a node for a preview and its links; Open opens the item, "Link to…" adds a thread and the unlink button removes one (with Undo).
+- Filter by type: click the coloured Note, Task, Folder… chips above the web to hide or show that kind.
 - Search the web: type in "Find in the web" and click a result to glide to it.
-- Unlinked recent items: switch it on to see recent items with no links as dashed spores you can link.
-- Grow a path: press Grow a path, choose two items, and the shortest chain between them lights up; click a step to see it.
+- Unlinked recent items: make a new note or task, switch this on, and anything without a link appears as a dashed spore you can drag a thread to.
+- Grow a path: with three or more linked items, press Grow a path, choose two, and the shortest chain between them lights up; click a step to see it.
 - Replay growth: press Replay growth to watch the threads grow back in the order you linked them.
 - Colonies: the bottom-left counter shows how many separate clusters your links form.
-- Save a picture: the camera button writes a PNG of the web to /Pictures.
+- Save a picture: the camera button at the bottom right writes a PNG of the web to your Pictures folder.
 
 ## Reader
 
@@ -575,7 +575,7 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 - Accent colour: in Appearance click Moss, Amber, Berry, Lake, Clay or Violet; buttons, highlights and the dock dot take that colour at once.
 - 24-hour clock: in Appearance turn "24-hour clock" off and the top-bar clock shows AM/PM at once, also after a reload.
 - Sounds switch: in Appearance turn "Sounds" off and on again; switching it on plays a short chime, and so does "Send a test notification" while it is on.
-- Name and avatar: in Settings > Account change "Display name" and press Enter, or click a colour circle; the avatar in the top bar changes at once.
+- Name and avatar: in your own account, in Settings > Account change "Display name" and press Enter, or click a colour circle; the avatar in the top bar changes at once.
 - Storage chart: Settings > Storage shows a ring chart and list of your files by kind (documents, images, audio, video, other) with sizes and percentages.
 - Items per app: Settings > Storage, under "Items in your apps", lists how many notes, tasks, events and other app items you have and how much space they take.
 - Empty trash: delete a file in Files (right-click > Move to Trash and confirm), open Settings > Storage to see the trash size, then click "Empty trash" and confirm.

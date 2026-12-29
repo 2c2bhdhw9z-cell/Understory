@@ -264,6 +264,8 @@ async function apiTests() {
     await other('POST', '/api/auth/lock', {});
     assert.equal((await other('POST', '/api/auth/unlock', { password: 'understory' })).status, 200);
 
+    assert.equal((await nobody('POST', '/api/auth/register', { username: 'Understory', password: 'mine' })).status, 409, 'system mail name');
+
     // Other sites cannot frame the desktop.
     assert.match((await nobody('GET', '/')).headers.get('content-security-policy'), /frame-ancestors 'self'/);
 
@@ -397,6 +399,30 @@ async function browserTests() {
     await stale.locator('.dock').waitFor();
     await until(async () => !(await page.content()).includes(SECRET), 'the first tab drops Ada');
     assert.equal((await os.api('GET', '/api/db/notes', undefined, stale)).data.length, 0, 'eve has no notes');
+
+    // The shared demo refuses to be renamed, re-passworded or deleted, and lists only the visitor's own session.
+    const elsewhere = await os.newPage();
+    const demo = await os.newPage();
+    for (const p of [elsewhere, demo]) {
+      await p.goto(os.base);
+      await p.getByRole('button', { name: 'Explore with the demo account' }).click();
+      await p.locator('.dock').waitFor();
+    }
+    await demo.evaluate(async () => (await import('/core/apps.js')).apps.open('settings', { section: 'account' }));
+    await demo.getByRole('list', { name: 'Sessions' }).getByRole('listitem').waitFor();
+    assert.equal(await demo.getByRole('list', { name: 'Sessions' }).getByRole('listitem').count(), 1);
+    await demo.getByLabel('Display name').fill('Your Bank');
+    await demo.getByRole('button', { name: 'Save name' }).click();
+    await demo.getByText('The shared demo account keeps its name.').waitFor();
+    await demo.getByRole('button', { name: 'Delete account…' }).click();
+    const dialog = demo.locator('.modal');
+    await dialog.getByLabel('Password').fill('understory');
+    await dialog.getByRole('textbox', { name: /to confirm/ }).fill('demo');
+    await dialog.getByRole('button', { name: 'Delete my account' }).click();
+    await dialog.getByText('The shared demo account cannot be deleted.').waitFor();
+    for (let i = os.errors.length - 1; i >= 0; i--) if (/status of 403/.test(os.errors[i])) os.errors.splice(i, 1);
+    await elsewhere.close();
+    await demo.close();
 
     // Sign out leaves nothing behind, also after Back.
     await os.logout(stale);
