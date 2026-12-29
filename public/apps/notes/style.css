@@ -128,8 +128,8 @@
 .notes-narrow .notes-side { position: absolute; top: 0; left: 0; bottom: 0; z-index: 25; box-shadow: var(--shadow); width: min(290px, 100%); }
 .notes-narrow .notes-main:has(> .empty) { display: none; }
 .notes-narrow .notes-row:has(> .notes-main > .empty) .notes-side { position: static; width: 100%; box-shadow: none; }
-.notes-narrow .notes-panes.view-split { flex-direction: column; }
-.notes-narrow .view-split > .notes-preview { border-left: 0; border-top: 1px solid var(--border); }
-.notes-narrow .notes-label, .notes-narrow .notes-top .sep { display: none; }
+.notes-stacked .notes-panes.view-split { flex-direction: column; }
+.notes-stacked .view-split > .notes-preview { border-left: 0; border-top: 1px solid var(--border); }
+.notes-narrow .notes-top .sep { display: none; }
 .notes-narrow .notes-status span:nth-child(2), .notes-narrow .notes-status .notes-edited { display: none; }
 .notes-narrow .notes-title { font-size: 18px; }

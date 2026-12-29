@@ -4,7 +4,7 @@ import { Roots } from '/core/roots.js';
 import { renderPreview } from './render.js';
 import { counts, plain } from './md.js';
 
-export function SidePanel({ ctx, outline, backlinks, item, onJump, onOpen, onClose }) {
+export function SidePanel({ ctx, outline, backlinks, item, noun, onJump, onOpen, onClose }) {
   const top = Math.min(...outline.map((h) => h.level), 6);
   return html`<aside class="notes-aside" aria-label="Outline and links">
     <div class="notes-asidehead"><h4>Outline</h4>${onClose && html`<${IconButton} icon="x" size=${13} title="Close panel" onClick=${onClose} />`}</div>
@@ -20,7 +20,7 @@ export function SidePanel({ ctx, outline, backlinks, item, onJump, onOpen, onClo
     </div>`}
     <h4>Linked items</h4>
     <div class="notes-roots">${item && html`<${Roots} ctx=${ctx} item=${item} />`}
-      <p class="notes-hint">Connect tasks, files and events to this note.</p></div>
+      <p class="notes-hint">Connect tasks, files and events to this ${noun}.</p></div>
   </aside>`;
 }
 

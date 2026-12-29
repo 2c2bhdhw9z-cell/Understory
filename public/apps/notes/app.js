@@ -46,8 +46,9 @@ function useWidth(ref) {
 function Notes({ ctx }) {
   const root = useRef();
   const width = useWidth(root);
-  const narrow = width < 660;
-  const medium = width < 900;
+  const narrow = width < 720; // the list becomes a drawer (also a half-screen window)
+  const medium = width < 900; // the side panel floats over the text
+  const stacked = width < 560; // Split puts the preview below the text
 
   const [notes, col] = useCollection(ctx, 'notes');
   const notesRef = useRef(notes);
@@ -574,12 +575,13 @@ function Notes({ ctx }) {
     e.stopPropagation();
   };
 
-  return html`<div ref=${root} class=${cls('app', 'notes', narrow && 'notes-narrow', medium && 'notes-medium', focusMode && 'notes-focus')} onKeyDown=${onKeyDown}>
+  return html`<div ref=${root} class=${cls('app', 'notes', narrow && 'notes-narrow', medium && 'notes-medium', stacked && 'notes-stacked', focusMode && 'notes-focus')} onKeyDown=${onKeyDown}>
     ${!focusMode && html`<div class="toolbar notes-top">
       ${narrow && doc && html`<${IconButton} icon="panel-left" title="Show note list" active=${showList} onClick=${() => setDrawer((d) => !d)} />`}
       <${Button} icon="plus" variant="primary" title="New note (Ctrl+Alt+N)" onClick=${() => create()}>New note<//>
       <${IconButton} icon="layout-grid" title="Start from a template" onClick=${templateMenu} />
-      <${Button} icon="calendar" title="Open today's daily note" onClick=${daily}><span class="notes-label">Daily note</span><//>
+      ${narrow ? html`<${IconButton} icon="calendar" title="Open today's daily note" onClick=${daily} />`
+        : html`<${Button} icon="calendar" title="Open today's daily note" onClick=${daily}>Daily note<//>`}
       <${Sep} />
       ${narrow ? html`<${IconButton} icon="folder-open" title="From Files" onClick=${filesMenu} />` : html`
         <${IconButton} icon="upload" title="Import a .md or .txt from Files" onClick=${importNote} />
@@ -636,7 +638,7 @@ function Notes({ ctx }) {
         ${focusMode && html`<${Button} class="notes-exit" small icon="minimize-2" title="Exit focus mode (Esc)" onClick=${() => setFocusMode(false)}>Exit focus<//>`}
       </div>
       ${showPanel && html`<${SidePanel} ctx=${ctx} outline=${outline} backlinks=${backlinks}
-        item=${doc.type === 'note' ? noteRef('notes', doc.id) : fileRef(doc)}
+        item=${doc.type === 'note' ? noteRef('notes', doc.id) : fileRef(doc)} noun=${doc.type}
         onJump=${(line) => editor.current.jumpTo(line)} onOpen=${openNote} onClose=${medium ? () => setOverlay(false) : null} />`}
     </div>
   </div>`;
