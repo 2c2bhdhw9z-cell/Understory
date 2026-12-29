@@ -1,0 +1,37 @@
+.mycelium { display: flex; flex-direction: column; height: 100%; min-height: 0; background: var(--surface); }
+.mycelium-head { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 8px 10px; border-bottom: 1px solid var(--border); }
+.mycelium-find { position: relative; flex: 1 1 180px; max-width: 320px; margin-right: auto; }
+.mycelium-find .search { width: 100%; }
+.mycelium-results { position: absolute; z-index: 8; top: calc(100% + 4px); left: 0; right: 0; max-height: 300px; overflow: auto; padding: 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+.mycelium-results .list-item, .mycelium-options .list-item { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; }
+.mycelium-types { display: flex; flex-wrap: wrap; gap: 6px; padding: 6px 10px; border-bottom: 1px solid var(--border); }
+.mycelium-type { display: inline-flex; align-items: center; gap: 6px; padding: 3px 10px; border-radius: 99px; border: 1px solid var(--border); background: var(--surface-2); color: var(--text); font: inherit; font-size: 12px; cursor: pointer; }
+.mycelium-type.off { opacity: 0.5; text-decoration: line-through; }
+.mycelium-dot { display: inline-block; width: 9px; height: 9px; flex: none; border-radius: 50%; margin-right: 2px; }
+.mycelium-body { flex: 1; display: flex; min-height: 0; position: relative; }
+.mycelium-soil { position: relative; flex: 1; min-width: 0; min-height: 0; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 45%, color-mix(in srgb, var(--surface-2) 90%, transparent), var(--bg) 75%); }
+.mycelium-soil canvas { position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; outline: none; cursor: grab; }
+.mycelium-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); margin: 0; padding: 0; }
+.mycelium-empty { position: absolute; inset: 0; display: flex; overflow: auto; padding: 16px; }
+.mycelium-empty .card { margin: auto; width: min(420px, 100%); padding: 20px; box-shadow: var(--shadow); }
+.mycelium-empty h2 { margin: 0 0 8px; font-family: var(--font-display); }
+.mycelium-two { display: flex; flex-direction: column; gap: 10px; min-width: min(360px, 100%); }
+.mycelium-two h3, .mycelium-two p { margin: 0; }
+.mycelium-two .actions { display: flex; justify-content: flex-end; gap: 8px; margin: 0; }
+.mycelium-field .input { width: 100%; }
+.mycelium-options { max-height: 150px; overflow: auto; margin-top: 4px; padding: 3px; border: 1px solid var(--border); border-radius: var(--radius-s); background: var(--surface-2); }
+.mycelium-chosen { display: flex; align-items: center; gap: 8px; padding: 6px 8px; border: 1px solid var(--accent-line); border-radius: var(--radius-s); }
+.mycelium-foot { position: absolute; left: 8px; right: 8px; bottom: 8px; display: flex; justify-content: space-between; align-items: flex-end; flex-wrap: wrap; gap: 6px; pointer-events: none; }
+.mycelium-pill { pointer-events: auto; display: flex; align-items: center; gap: 2px; padding: 4px 8px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.mycelium-tip { position: absolute; top: 8px; left: 10px; right: 10px; text-align: center; pointer-events: none; }
+.mycelium-banner { position: absolute; left: 8px; right: 8px; bottom: 52px; margin-inline: auto; width: fit-content; max-width: calc(100% - 16px); display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 6px; padding: 8px 12px; background: var(--surface); border: 1px solid var(--accent-line); border-radius: var(--radius); box-shadow: var(--shadow); }
+.mycelium-step { display: inline-flex; align-items: center; gap: 5px; border: 0; cursor: pointer; font: inherit; font-size: 12px; color: var(--text); }
+.mycelium-card { width: 290px; flex: none; overflow: auto; display: flex; flex-direction: column; gap: 10px; padding: 12px; border-left: 1px solid var(--border); background: var(--surface); }
+.mycelium-card h3 { margin: 0; font-family: var(--font-display); overflow-wrap: anywhere; }
+.mycelium-card .chip { display: inline-flex; align-items: center; gap: 5px; }
+.mycelium-narrow .mycelium-card { position: absolute; z-index: 5; left: 0; right: 0; bottom: 0; width: auto; max-height: 62%; border-left: 0; border-top: 1px solid var(--border); box-shadow: var(--shadow); }
+.mycelium-preview p, .mycelium-preview pre { margin: 6px 0; max-height: 130px; overflow: hidden; white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12.5px; color: var(--text-2); }
+.mycelium-thumb { max-width: 100%; max-height: 160px; object-fit: contain; border-radius: var(--radius-s); background: var(--surface-2); }
+.mycelium-conn { display: flex; align-items: center; gap: 4px; }
+.mycelium-conn .list-item { display: flex; align-items: center; gap: 8px; min-width: 0; text-align: left; }

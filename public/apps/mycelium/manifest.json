@@ -1,0 +1,9 @@
+{
+  "name": "Mycelium",
+  "description": "Your web of linked things, alive",
+  "category": "Connect",
+  "order": 3,
+  "icon": "icon.svg",
+  "window": { "width": 1120, "height": 720, "minWidth": 520, "minHeight": 440 },
+  "single": true
+}
