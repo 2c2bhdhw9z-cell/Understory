@@ -48,6 +48,7 @@ export function parseDeck(text) {
     const out = blankSlide(LAYOUTS.some((l) => l.id === s.layout) ? s.layout : 'bullets');
     for (const f of TEXT_FIELDS) if (s[f] !== undefined) out[f] = String(s[f]);
     out.fit = s.fit === 'contain' ? 'contain' : 'cover';
+    if (!TRANSITIONS.some((t) => t.id === out.transition)) out.transition = ''; // it ends up in an HTML attribute
     out.reveal = !!s.reveal;
     out.skip = !!s.skip;
     out.center = !!s.center;

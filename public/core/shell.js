@@ -45,6 +45,10 @@ export async function startShell(root) {
     bus.emit('shell:close');
     desktop.classList.add('hidden');
     document.body.classList.add('locked'); // dialogs and menus must not show over the lock screen
+    // Hiding the desktop does not reach these: a full-screen or floating video, and the system's media controls.
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    if (document.pictureInPictureElement) document.exitPictureInPicture().catch(() => {});
+    if (navigator.mediaSession) navigator.mediaSession.metadata = null;
     await shellPrefs.flush();
     await api.post('/api/auth/lock').catch(() => {});
     showLock(root, session.user, {

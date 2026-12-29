@@ -22,7 +22,8 @@ async function make(ctx, file) {
   await slot();
   try {
     const blob = await ctx.fs.readBlob(file.path);
-    if (file.mime === 'image/svg+xml') return URL.createObjectURL(blob);
+    // A blob: address belongs to the OS origin, so an SVG's scripts would run if it were opened in a tab. A data: address cannot be opened.
+    if (file.mime === 'image/svg+xml') return `data:image/svg+xml;charset=utf-8,${encodeURIComponent(await blob.text())}`;
     const bitmap = await createImageBitmap(blob);
     const scale = Math.min(1, SIDE / Math.max(bitmap.width, bitmap.height));
     const canvas = Object.assign(document.createElement('canvas'), {

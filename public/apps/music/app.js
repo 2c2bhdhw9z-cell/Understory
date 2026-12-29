@@ -217,12 +217,16 @@ function Music({ ctx }) {
   useEffect(() => { if (ctx.args.collection === 'playlists' && ctx.args.id) setView('list:' + ctx.args.id); }, []);
 
   const current = player.id ? byId.current.get(player.id) : null;
+  const [unlocks, setUnlocks] = useState(0);
+  useEffect(() => ctx.on('unlocked', () => setUnlocks((n) => n + 1)), []);
   useEffect(() => {
     ctx.setTitle(current ? title(current) : '');
     if (navigator.mediaSession && window.MediaMetadata) {
-      navigator.mediaSession.metadata = current ? new MediaMetadata({ title: title(current), artist: 'Understory' }) : null;
+      // The system shows this outside the page, so a song that starts while the screen is locked goes unnamed.
+      const locked = document.body.classList.contains('locked');
+      navigator.mediaSession.metadata = current ? new MediaMetadata({ title: locked ? 'Music' : title(current), artist: 'Understory' }) : null;
     }
-  }, [current?.id, current?.name]);
+  }, [current?.id, current?.name, unlocks]);
 
   const playlist = view.startsWith('list:') ? playlists?.find((p) => 'list:' + p.id === view) : null;
   const shownView = view.startsWith('list:') && playlists && !playlist ? 'library' : view;

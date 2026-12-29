@@ -342,6 +342,16 @@ async function browserTests() {
     assert.equal(await page.evaluate(() => window.pwned), undefined);
     assert.equal(await page.locator('img[src="x"]').count(), await page.locator('.files-markdown img[src="x"]').count(), 'only the sanitised preview holds it');
 
+    // Files other people can send (a deck, an SVG) stay inert: no markup from a slide field, no SVG on an OS-origin address.
+    const deck = await page.evaluate(async () => (await import('/apps/slides/model.js')).parseDeck(JSON.stringify({ slides: [{ transition: '"><script>x</scr' + 'ipt>' }] })).slides[0].transition);
+    assert.equal(deck, '');
+    await os.api('PUT', '/api/fs/write?path=/Pictures/bad.svg', '<svg xmlns="http://www.w3.org/2000/svg" width="9" height="9"><script>alert(1)</script></svg>');
+    const thumb = await page.evaluate(async () => {
+      const { fs } = await import('/core/data.js');
+      return (await import('/apps/files/lib/thumbs.js')).loadThumb({ fs }, await fs.stat('/Pictures/bad.svg'));
+    });
+    assert.match(thumb, /^data:image\/svg/);
+
     // Code a person runs (Code previews, Terminal js) lives in a sandboxed frame, which cannot read the account.
     const reach = await page.evaluate(() => new Promise((resolve) => {
       const frame = document.createElement('iframe');
@@ -367,9 +377,11 @@ async function browserTests() {
     // The lock screen shows nothing of the desktop, not even a message that was up.
     await os.api('POST', '/api/notifications', { title: `${SECRET} toast` });
     await page.locator('.toast').filter({ hasText: `${SECRET} toast` }).waitFor();
+    await page.evaluate((title) => { navigator.mediaSession.metadata = new MediaMetadata({ title }); }, SECRET);
     await page.keyboard.press('Alt+l');
     await page.getByRole('button', { name: 'Unlock' }).waitFor();
     assert.ok(!(await page.locator('body').innerText()).includes(SECRET), 'lock screen leaks');
+    assert.equal(await page.evaluate(() => navigator.mediaSession.metadata), null, 'system media controls still name a song');
     await page.reload();
     await page.getByRole('button', { name: 'Unlock' }).waitFor();
     assert.ok(!(await page.content()).includes(SECRET), 'locked reload leaks');
