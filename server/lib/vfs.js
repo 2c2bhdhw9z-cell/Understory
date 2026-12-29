@@ -52,6 +52,16 @@ export class VFS {
   children(uid, pid) { return Object.values(this.tree(uid).nodes).filter((n) => n.parent === pid); }
   child(uid, pid, name) { return this.children(uid, pid).find((n) => n.name === name); }
 
+  /** Children by parent id, from one pass. Use it wherever many folders are visited, instead of children() for each. */
+  index(uid) {
+    const map = new Map();
+    for (const n of Object.values(this.tree(uid).nodes)) {
+      if (!map.has(n.parent)) map.set(n.parent, []);
+      map.get(n.parent).push(n);
+    }
+    return map;
+  }
+
   resolve(uid, p) {
     let node = this.tree(uid).nodes.root;
     for (const seg of VFS.normalize(p).split('/').filter(Boolean)) {
@@ -91,38 +101,42 @@ export class VFS {
     return false;
   }
 
-  info(uid, n) {
+  info(uid, n, index) {
     const r = {
       id: n.id, name: n.name, type: n.type, size: n.size || 0,
       mime: n.type === 'dir' ? 'inode/directory' : mimeFor(n.name),
       created: n.created, modified: n.modified, starred: !!n.starred, path: this.pathOf(uid, n),
     };
-    if (n.type === 'dir') r.items = this.children(uid, n.id).length;
+    if (n.type === 'dir') r.items = index ? (index.get(n.id)?.length || 0) : this.children(uid, n.id).length;
     if (n.trashedAt) Object.assign(r, { trashedAt: n.trashedAt, trashedFrom: n.trashedFrom });
     return r;
   }
 
   uniqueName(uid, pid, name) {
-    if (!this.child(uid, pid, name)) return name;
+    const taken = new Set(this.children(uid, pid).map((n) => n.name));
+    if (!taken.has(name)) return name;
     const ext = path.extname(name);
     const base = ext ? name.slice(0, -ext.length) : name;
     for (let i = 2; ; i++) {
       const candidate = `${base} (${i})${ext}`;
-      if (!this.child(uid, pid, candidate)) return candidate;
+      if (!taken.has(candidate)) return candidate;
     }
   }
 
   list(uid, p) {
     const dir = this.must(uid, p);
     if (dir.type !== 'dir') throw new HttpError(400, 'Not a folder.');
-    return this.children(uid, dir.id)
-      .sort((a, b) => (a.type === b.type ? a.name.localeCompare(b.name, undefined, { numeric: true }) : a.type === 'dir' ? -1 : 1))
-      .map((n) => this.info(uid, n));
+    const index = this.index(uid);
+    const byName = new Intl.Collator(undefined, { numeric: true }).compare;
+    return (index.get(dir.id) || [])
+      .sort((a, b) => (a.type === b.type ? byName(a.name, b.name) : a.type === 'dir' ? -1 : 1))
+      .map((n) => this.info(uid, n, index));
   }
 
   /** All non-trashed nodes, for search, pickers and the graph. */
   all(uid) {
-    return Object.values(this.tree(uid).nodes).filter((n) => n.id !== 'root' && !this.isTrashed(uid, n)).map((n) => this.info(uid, n));
+    const index = this.index(uid);
+    return Object.values(this.tree(uid).nodes).filter((n) => n.id !== 'root' && !this.isTrashed(uid, n)).map((n) => this.info(uid, n, index));
   }
 
   mkdir(uid, p, { recursive = false, exclusive = false } = {}) {
@@ -251,12 +265,13 @@ export class VFS {
       if (p.id === src.id) throw new HttpError(400, 'A folder cannot be copied into itself.');
     }
     const name = this.uniqueName(uid, parent.id, VFS.checkName(path.posix.basename(dest)));
+    const index = this.index(uid); // of the originals only: the copy never lands inside them
     const clone = (node, parentId, newName) => {
       const t = Date.now();
       const copy = { id: id(), parent: parentId, name: newName, type: node.type, created: t, modified: t, size: node.size };
       this.tree(uid).nodes[copy.id] = copy;
       if (node.type === 'file') this.store.writeBin(this.blob(uid, copy.id), this.store.readBin(this.blob(uid, node.id)));
-      else for (const c of this.children(uid, node.id)) clone(c, copy.id, c.name);
+      else for (const c of index.get(node.id) || []) clone(c, copy.id, c.name);
       return copy;
     };
     const copy = clone(src, parent.id, name);
@@ -296,25 +311,32 @@ export class VFS {
     return info;
   }
 
+  /** Removes a node, everything inside it and their stored bytes. The caller saves the tree. */
+  drop(uid, node, index) {
+    for (const c of index.get(node.id) || []) this.drop(uid, c, index);
+    if (node.type === 'file') {
+      this.store.remove(this.blob(uid, node.id));
+      this.store.remove(`u/${uid}/versions/${node.id}`);
+      this.store.cache.delete(`u/${uid}/versions/${node.id}/index.json`);
+    }
+    delete this.tree(uid).nodes[node.id];
+  }
+
   purge(uid, nid) {
     const n = this.byId(uid, nid);
     if (!n || n.parent !== 'trash') throw new HttpError(404, 'That item is not in the trash.');
-    const drop = (node) => {
-      for (const c of this.children(uid, node.id)) drop(c);
-      if (node.type === 'file') {
-        this.store.remove(this.blob(uid, node.id));
-        this.store.remove(`u/${uid}/versions/${node.id}`);
-        this.store.cache.delete(`u/${uid}/versions/${node.id}/index.json`);
-      }
-      delete this.tree(uid).nodes[node.id];
-    };
-    drop(n);
+    this.drop(uid, n, this.index(uid));
     this.save(uid);
     this.onChange(uid, 'purge', { id: nid, name: n.name });
   }
 
   emptyTrash(uid) {
-    for (const n of this.children(uid, 'trash')) this.purge(uid, n.id);
+    const index = this.index(uid);
+    const items = index.get('trash') || [];
+    if (!items.length) return;
+    for (const n of items) this.drop(uid, n, index);
+    this.save(uid); // once: saving after every item made a full trash freeze the server
+    for (const n of items) this.onChange(uid, 'purge', { id: n.id, name: n.name });
   }
 
   star(uid, p, starred) {
