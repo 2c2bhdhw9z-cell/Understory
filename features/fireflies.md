@@ -1,0 +1,16 @@
+## Fireflies
+- Play a puzzle: open Fireflies, click "Start", then click the flower on level 1 to light your lantern there and watch the firefly fly to it.
+- Rules that stack: a lone firefly lands on the lantern, two or more stop one square short, and trees, ponds and moss change the game (click the "?" button, "How to play").
+- Preview: rest the pointer on a square to see dashed lines to the fireflies that would move and rings where each would land.
+- Twenty puzzles of rising difficulty: the chooser lists four chapters whose par, the fewest lanterns that solve each puzzle, runs from 1 to 8.
+- Stars: solve a puzzle in its "Best possible" number of lanterns for three stars, or up to two more for two; the chooser keeps your best count and star total.
+- Move counter, undo and restart: the toolbar counts "Lanterns n", and the two curved-arrow buttons undo one lantern or restart the puzzle.
+- Hint: click the sparkle button (or press H) to ring the best square to light from where you are and read how many lanterns remain.
+- Keyboard play: arrows move a cursor, Enter or Space lights it, U undoes, R restarts, H hints and N opens the next puzzle.
+- Sounds: a chime for each lantern and a tune when solved; the speaker button in a puzzle mutes them.
+- Daily puzzle: click "Today's puzzle" for a new garden each day; solving each day's puzzle on that day builds the "Daily streak" shown beside the buttons.
+- Catch up: click a date under "Earlier puzzles" to play any of the last six daily puzzles; the date then shows the stars you earned.
+- Workshop: click "Workshop", pick a brush, paint fireflies and as many blooms of the same colour (plus trees, ponds, moss), then click "Check" to see how many lanterns it needs or that it cannot be solved.
+- Your own gardens: in the Workshop click "Save and play" (or "Save") and name it; it appears under "Your gardens" and in the saved list with Play, Edit, To Files and delete (also on right-click).
+- Saved progress: reload the page in the middle of a puzzle and the same board, stars and best counts come back.
+- Share gardens as files: click "To Files" beside a saved garden to write a .fireflies file, then double-click it in Files (or use "Open file…" in the Workshop) to play it.

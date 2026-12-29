@@ -13,6 +13,14 @@ const art = (c) => (c === 'T' ? html`<${Tree} />` : c === 'A' || c === 'B' ? htm
 const CLASS = { a: 'amber', A: 'amber', b: 'blue', B: 'blue', T: 'tree', '~': 'pond', m: 'moss' };
 const WORD = { '.': 'grass', a: 'amber firefly', A: 'amber bloom', b: 'blue firefly', B: 'blue bloom', T: 'tree', '~': 'pond', m: 'moss' };
 
+/** "Name", or "Name 2", "Name 3"... when a garden is already called that. */
+export const freeName = (list, name) => {
+  const taken = new Set(list.map((g) => g.name));
+  let free = name;
+  for (let n = 2; taken.has(free); n++) free = `${name} ${n}`;
+  return free;
+};
+
 const blank = (n) => ({ w: n, h: n, rows: Array(n).fill('.'.repeat(n)) });
 const resize = (d, n) => ({ w: n, h: n, rows: [...Array(n).keys()].map((y) => (d.rows[y] || '').slice(0, n).padEnd(n, '.')) });
 
@@ -45,9 +53,13 @@ export function Workshop({ ctx, gardens, setGardens, onBack, onPlay, openFile })
     }, 30);
   };
   const keep = async (par) => {
-    const name = (await ctx.prompt('Name this garden', { title: 'Save garden', value: `Garden ${gardens.length + 1}`, ok: 'Save' }))?.trim();
+    let n = 1;
+    while (gardens.some((g) => g.name === `Garden ${n}`)) n++;
+    const name = (await ctx.prompt('Name this garden', { title: 'Save garden', value: `Garden ${n}`, ok: 'Save' }))?.trim().slice(0, 40);
     if (!name) return null;
-    const garden = { id: Math.random().toString(36).slice(2, 9), name: name.slice(0, 40), w: draft.w, h: draft.h, rows: draft.rows, par };
+    const old = gardens.find((g) => g.name === name);
+    if (old && old.rows.join() !== draft.rows.join() && !(await ctx.confirm(`You already have a garden called “${name}”. Replace it?`, { title: 'Replace garden?', ok: 'Replace', danger: true }))) return null;
+    const garden = { id: Math.random().toString(36).slice(2, 9), name, w: draft.w, h: draft.h, rows: draft.rows, par };
     setGardens((list) => [...list.filter((g) => g.name !== garden.name), garden].slice(-40));
     ctx.toast(`Saved “${garden.name}”`);
     return garden;

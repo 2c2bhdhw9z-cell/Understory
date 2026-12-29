@@ -4,7 +4,7 @@ import { parse, flash, solved, solve, generate, hash, stars, readGarden } from '
 import { CHAPTERS, LEVELS } from './levels.js';
 import { chime } from './sound.js';
 import { Board } from './board.js';
-import { Workshop } from './workshop.js';
+import { Workshop, freeName } from './workshop.js';
 
 const DAILY = { w: 6, h: 6, trees: 4, ponds: 2, moss: 1, a: 2, b: 1, minPar: 5, maxPar: 7 };
 // Drawn, not typed: not every computer's fonts have star characters.
@@ -34,7 +34,7 @@ function dailyLevel(day) {
 }
 
 function showHelp(ctx) {
-  ctx.modal(({ close }) => html`
+  return ctx.modal(({ close }) => html`
     <h3>How to play Fireflies</h3>
     <div class="body fireflies-help">
       <p><b>Goal:</b> get every firefly to rest on a bloom of its colour.</p>
@@ -133,7 +133,7 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
   };
 
   const won = done && moves.length ? stars(moves.length, puzzle.level.par) - (hinted && moves.length <= puzzle.level.par ? 1 : 0) : 0;
-  const look = hint ?? (keys ? cursor : hover);
+  const look = keys ? cursor : hover ?? hint; // pointing elsewhere previews that square, even after a hint
   return html`<div class="fireflies-play" ref=${root} tabindex="0" onKeyDown=${onKey}>
     <div class="toolbar">
       <${Button} icon="chevron-left" variant="ghost" onClick=${onBack}>Puzzles<//>
@@ -144,8 +144,8 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
       <${IconButton} icon="undo-2" title="Undo (U)" disabled=${!moves.length} onClick=${() => { undo(); root.current.focus(); }} />
       <${IconButton} icon="rotate-ccw" title="Restart (R)" disabled=${!moves.length} onClick=${() => { restart(); root.current.focus(); }} />
       <${IconButton} icon="sparkles" title="Hint (H)" disabled=${done} onClick=${() => { askHint(); root.current.focus(); }} />
-      <${IconButton} icon=${muted ? 'volume-x' : 'volume-2'} title=${muted ? 'Turn sounds on' : 'Turn sounds off'} onClick=${() => setMuted(!muted)} />
-      <${IconButton} icon="help-circle" title="How to play" onClick=${() => showHelp(ctx)} />
+      <${IconButton} icon=${muted ? 'volume-x' : 'volume-2'} title=${muted ? 'Turn sounds on' : 'Turn sounds off'} onClick=${() => { setMuted(!muted); root.current.focus(); }} />
+      <${IconButton} icon="help-circle" title="How to play" onClick=${async () => { await showHelp(ctx); root.current?.focus(); }} />
     </div>
     <div class="fireflies-stage">
       <${Board} p=${p} pos=${pos} effect=${effect} hint=${hint} cursor=${keys ? cursor : null} look=${done ? null : look}
@@ -161,7 +161,7 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
         </div>
       </div>`}
     </div>
-    <div class="statusbar fireflies-say" role="status">${message || puzzle.level.tip || 'Click a square to light your lantern there.'}</div>
+    <div class="statusbar fireflies-say" role="status">${message || puzzle.level.tip || 'Bring every firefly to a flower of its colour: click a square to light your lantern there.'}</div>
   </div>`;
 }
 
@@ -237,7 +237,7 @@ function Fireflies({ ctx }) {
       const garden = readGarden(await ctx.fs.readText(path));
       const id = Math.random().toString(36).slice(2, 9);
       const kept = ctx.prefs.get('gardens', []).find((g) => g.rows.join() === garden.rows.join());
-      if (!kept) setGardens((list) => [...list.filter((g) => g.name !== garden.name), { id, ...garden }].slice(-40));
+      if (!kept) setGardens((list) => [...list, { id, ...garden, name: freeName(list, garden.name) }].slice(-40));
       open(`g:${kept?.id || id}`);
     } catch (e) { ctx.toast(`Cannot open that garden. ${e.message}`); }
   };
