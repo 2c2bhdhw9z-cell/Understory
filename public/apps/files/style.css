@@ -60,9 +60,9 @@ span.files-crumb { cursor: default; flex-shrink: 1; }
 .files-col-type { width: 116px; flex: none; }
 .files-col-size { width: 82px; flex: none; justify-content: flex-end; text-align: right; }
 .files-cell { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; padding: 0 8px; color: var(--muted); font-size: 12.5px; }
-@container (max-width: 640px) { .files-col-type { display: none; } }
-@container (max-width: 500px) { .files-col-location, .files-col-from { display: none; } }
-@container (max-width: 400px) { .files-col-modified, .files-col-trashed { display: none; } }
+/* Columns leave as the listing narrows; all of them fit the default window with the preview open. */
+@container (max-width: 500px) { .files-col-type, .files-col-location, .files-col-from { display: none; } }
+@container (max-width: 380px) { .files-col-modified, .files-col-trashed { display: none; } }
 
 .files-ic { flex: none; color: var(--muted); }
 .files-ic-folder { color: var(--accent); fill: color-mix(in srgb, currentColor 30%, transparent); }
@@ -149,7 +149,7 @@ span.files-crumb { cursor: default; flex-shrink: 1; }
 
 /* ---------------------------------------------------------------- dialogs */
 .modal:has(> .files-quick) { width: min(920px, 100%); height: min(660px, 90vh); }
-.files-quick { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; }
+.files-quick { display: flex; flex-direction: column; gap: 10px; height: 100%; min-height: 0; outline: none; }
 .files-quick-head { flex: none; flex-wrap: wrap; }
 .files-quick-head h3 { margin: 0; min-width: 120px; }
 .files-quick-body { flex: 1; min-height: 0; overflow: auto; display: flex; flex-direction: column; gap: 8px; }

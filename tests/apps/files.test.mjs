@@ -293,6 +293,9 @@ await withOS(async (os) => {
   step('list view and sortable columns');
   await go('Documents');
   await win.getByRole('tab', { name: 'List view' }).click();
+  for (const column of ['Name', 'Modified', 'Type', 'Size']) await win.getByRole('button', { name: `Sort by ${column}` }).waitFor(); // at the default size
+  await win.getByRole('button', { name: 'Sort by Type' }).click();
+  await win.getByRole('button', { name: 'Sort by Modified' }).click();
   await win.getByRole('button', { name: 'Sort by Size' }).click();
   const bySize = await names();
   assert.equal(bySize[0], 'Trip plans 2027', 'folders first');
@@ -608,6 +611,11 @@ await withOS(async (os) => {
   await page.keyboard.press(' ');
   await dialog.getByText(/^\d+ of \d+$/).waitFor();
   const shownName = dialog.locator('.files-quick-head h3');
+  await expectText(shownName, 'tone.wav');
+  await page.keyboard.press('ArrowRight');
+  await expectText(shownName, 'walk.webm');
+  await dialog.locator('.files-quick-head h3').click(); // arrows keep working after clicking inside
+  await page.keyboard.press('ArrowLeft');
   await expectText(shownName, 'tone.wav');
   await page.keyboard.press('ArrowRight');
   await expectText(shownName, 'walk.webm');

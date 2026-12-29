@@ -231,7 +231,7 @@ function QuickView({ ctx, file: first, siblings, close, edit, onDownload, onExtr
     onBrowse(next);
   };
   const many = !editing && at >= 0 && siblings.length > 1;
-  return html`<div class="files-quick" onKeyDown=${(e) => {
+  return html`<div class="files-quick" tabindex="-1" onKeyDown=${(e) => {
     if (!many || e.target.closest('textarea, audio, video') || (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight')) return;
     e.preventDefault();
     browse(e.key === 'ArrowRight' ? 1 : -1);
