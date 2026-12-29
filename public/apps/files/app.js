@@ -181,7 +181,7 @@ function Files({ ctx }) {
     if (!items) return;
     if (S.want) {
       const wanted = [].concat(S.want);
-      const hits = items.filter((f) => wanted.includes(f.id) || wanted.includes(f.path));
+      const hits = items.filter((f) => wanted.includes(f.id) || wanted.includes(f.path) || wanted.includes(f.name));
       if (hits.length) {
         S.want = null;
         setSel({ ids: new Set(hits.map((f) => f.id)), anchor: hits[0].id, cursor: hits[0].id });

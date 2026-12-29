@@ -1,6 +1,7 @@
 /** File content by kind, and the preview pane on the right. */
 import { html, useState, useEffect, Button, Icon, IconButton, fmt, markdown } from '@os/ui';
 import { Roots, fileRef } from '/core/roots.js';
+import { request } from '/core/api.js';
 import { readZip } from '../lib/zip.js';
 import { iconFor, isTextual, kindLabel, kindOf, parentOf, placeLabel, plural, sizeLabel, whenLabel } from '../lib/util.js';
 
@@ -37,10 +38,11 @@ function parseCsv(text, limit = 100) {
   return rows.filter((r) => r.length > 1 || r[0] !== '');
 }
 
-export function TextBlock({ file, text }) {
+export function TextBlock({ file, text, partial }) {
   if (text === '') return html`<p class="muted files-noprev">This file is empty.</p>`;
-  const shown = text.length > TEXT_LIMIT ? text.slice(0, TEXT_LIMIT) : text;
-  const cut = text.length > TEXT_LIMIT && html`<p class="muted small">Only the beginning of this long file is shown.</p>`;
+  const long = partial || text.length > TEXT_LIMIT;
+  const shown = long ? text.slice(0, TEXT_LIMIT) : text;
+  const cut = long && html`<p class="muted small">Only the beginning of this long file is shown.</p>`;
   if (kindOf(file) === 'markdown') {
     return html`<div class="files-markdown" onClick=${guardLinks} dangerouslySetInnerHTML=${{ __html: markdown(shown) }}></div>${cut}`;
   }
@@ -55,14 +57,19 @@ export function TextBlock({ file, text }) {
 function TextContent({ ctx, file }) {
   const [text, setText] = useState(null);
   const [error, setError] = useState(null);
+  const long = file.size > TEXT_LIMIT;
   useEffect(() => {
     let alive = true;
-    ctx.fs.readText(file.path).then((t) => alive && setText(t), (e) => alive && setError(e.message));
+    // Only the start of a long file is fetched.
+    const read = long
+      ? request('GET', ctx.fs.url(file.path), { headers: { Range: `bytes=0-${TEXT_LIMIT - 1}` } }).then((r) => r.text())
+      : ctx.fs.readText(file.path);
+    read.then((t) => alive && setText(t), (e) => alive && setError(e.message));
     return () => { alive = false; };
   }, [file.path, file.modified]);
   if (error) return html`<p class="muted files-noprev">${error}</p>`;
   if (text === null) return html`<p class="muted files-noprev">Loading…</p>`;
-  return html`<${TextBlock} file=${file} text=${text} />`;
+  return html`<${TextBlock} file=${file} text=${text} partial=${long} />`;
 }
 
 function ArchiveContent({ ctx, file }) {

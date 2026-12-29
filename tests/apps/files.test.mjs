@@ -594,6 +594,11 @@ await withOS(async (os) => {
   await until(async () => pane.locator('audio').evaluate((a) => a.duration > 0.9 && a.duration < 1.1), 'audio loads');
   await item('walk.webm').click();
   await until(async () => pane.locator('video').evaluate((v) => v.readyState >= 1 && v.videoWidth === 320), 'video loads');
+  await write('/Documents/long.txt', 'first line\n' + 'moss '.repeat(100_000));
+  await item('long.txt').click();
+  await expectText(pane, 'Only the beginning of this long file is shown.');
+  await expectText(pane, 'first line');
+  await item('walk.webm').click();
   await os.shot('files-preview-video');
   await item('tone.wav').click();
   await page.keyboard.press(' ');
