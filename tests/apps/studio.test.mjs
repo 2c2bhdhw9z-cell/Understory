@@ -89,6 +89,9 @@ await withOS(async (os) => {
   await win.getByLabel('Scale', { exact: true }).selectOption('major');
   await until(async () => (await pressed('C5 step 5')) && (await rows()) === 16, 'out-of-scale note keeps its row');
   await win.getByLabel('Scale', { exact: true }).selectOption('minor');
+  await win.getByLabel('Scale', { exact: true }).focus();
+  await page.keyboard.press('d');
+  assert.equal(await win.getByLabel('Scale', { exact: true }).inputValue(), 'minor', 'a note key does not change the scale');
   await os.shot('studio-melody');
 
   step('computer and on-screen keyboard');
@@ -193,6 +196,16 @@ await withOS(async (os) => {
   await btn('Test sound').click();
   assert.ok((await starts()) > before);
   await os.shot('studio-sound');
+
+  step('typing a name does not play notes or start the song');
+  const name = win.getByLabel('Song name');
+  await name.click();
+  await page.keyboard.press('Control+a');
+  before = await starts();
+  await name.pressSequentially('As 1 dg', { delay: 120 });
+  await name.press('Enter');
+  assert.equal(await name.inputValue(), 'As 1 dg');
+  assert.deepEqual([await starts(), (await data()).playing], [before, '0']);
 
   step('tempo typed slowly, swing');
   const tempo = win.getByLabel('Tempo');

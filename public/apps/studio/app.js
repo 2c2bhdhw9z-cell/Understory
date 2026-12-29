@@ -263,14 +263,15 @@ function Studio({ ctx }) {
 
   useEffect(() => {
     const el = ctx.window.el;
-    const typing = (t) => t.matches?.('textarea, select, input:not([type=range]):not([type=checkbox])');
+    const typing = (t) => t.matches?.('textarea, input:not([type=range]):not([type=checkbox])');
     const down = (e) => {
       if (!docRef.current || e.ctrlKey || e.metaKey || e.altKey || typing(e.target)) return;
       const api = live.current;
-      if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) api.toggle(); return; }
+      // A focused dropdown keeps Space; note keys still play instead of jumping through its options.
+      if (e.code === 'Space') { if (e.target.tagName === 'SELECT') return; e.preventDefault(); if (!e.repeat) api.toggle(); return; }
       const digit = /^(?:Digit|Numpad)([1-8])$/.exec(e.code);
-      if (digit) { if (!e.repeat) api.hit(DRUMS[digit[1] - 1].id); return; }
-      if (e.code === 'KeyZ' || e.code === 'KeyX') { if (!e.repeat) api.shiftOctave(e.code === 'KeyZ' ? -1 : 1); return; }
+      if (digit) { e.preventDefault(); if (!e.repeat) api.hit(DRUMS[digit[1] - 1].id); return; }
+      if (e.code === 'KeyZ' || e.code === 'KeyX') { e.preventDefault(); if (!e.repeat) api.shiftOctave(e.code === 'KeyZ' ? -1 : 1); return; }
       const midi = keyToMidi(e.code, docRef.current.song, api.octave);
       if (midi === null) return;
       e.preventDefault();
@@ -491,7 +492,7 @@ function Studio({ ctx }) {
       <${Button} small onClick=${saveAs}>Save as<//>
       <${Button} small icon="download" onClick=${exportWav} disabled=${busy}>${busy ? 'Rendering…' : 'Export WAV'}<//>
       <input class="input studio-title" type="text" aria-label="Song name" value=${song.name} maxlength="60"
-        onInput=${(e) => change((s) => { s.name = e.target.value; }, 'name')} />
+        onInput=${(e) => change((s) => { s.name = e.target.value; }, 'name')} onKeyDown=${(e) => { if (e.key === 'Enter') e.target.blur(); }} />
       <${IconButton} icon="undo-2" title="Undo (Ctrl+Z)" disabled=${!h.past.length} onClick=${undo} />
       <${IconButton} icon="redo-2" title="Redo (Ctrl+Shift+Z)" disabled=${!h.future.length} onClick=${redo} />
     </div>
