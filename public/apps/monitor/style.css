@@ -40,7 +40,8 @@
 .monitor-log, .monitor-recent { max-height: 230px; overflow: auto; }
 .monitor-log li { display: flex; align-items: baseline; gap: 8px; font-size: 12px; padding: 3px 0; border-bottom: 1px solid var(--border); }
 .monitor-log .mono { font-size: 11px; }
-.monitor-log .icon { align-self: center; }
+.monitor-log .icon { align-self: flex-start; flex: none; margin-top: 2px; }
+.monitor-log .grow { overflow-wrap: anywhere; }
 .monitor-recent button { display: flex; align-items: center; gap: 8px; width: 100%; border: 0; border-bottom: 1px solid var(--border); background: transparent; color: var(--text); font: 13px var(--font-ui); text-align: left; padding: 5px 0; cursor: pointer; }
 .monitor-recent button:hover { background: var(--surface-3); }
 .monitor-hit { fill: transparent; }
