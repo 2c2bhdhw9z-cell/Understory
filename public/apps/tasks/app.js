@@ -57,6 +57,7 @@ function Tasks({ ctx }) {
   const [dragging, setDragging] = useState(null);
   const [flash, setFlash] = useState(null);
   const [argTick, setArgTick] = useState(0);
+  const [focusTick, setFocusTick] = useState(0); // asks for the title field, even of the task already open
   const root = useRef();
   const quickInput = useRef();
   const searchInput = useRef();
@@ -66,6 +67,7 @@ function Tasks({ ctx }) {
   const lastOpen = useRef(null);
   const pendingOpen = useRef(null);
   const hadFocus = useRef(false);
+  const lastClick = useRef({ id: null, at: 0 });
   const live = useRef({});
   const width = useWidth(root);
   const narrow = width < 680; // the sidebar becomes a drawer
@@ -145,7 +147,7 @@ function Tasks({ ctx }) {
     setOpenId(id);
     setCursor(id);
     ctx.remember({ id });
-    if (focus === 'title') wantTitle.current = true;
+    if (focus === 'title') { wantTitle.current = true; setFocusTick((n) => n + 1); }
   };
   const closeDetail = () => {
     store.flush();
@@ -612,7 +614,7 @@ function Tasks({ ctx }) {
     wantTitle.current = false;
     el.focus();
     el.setSelectionRange(el.value.length, el.value.length);
-  }, [openId, shownTask?.id]);
+  }, [openId, shownTask?.id, focusTick]);
 
   // A row that moved or vanished must not take the keyboard with it.
   useLayoutEffect(() => {
@@ -627,6 +629,9 @@ function Tasks({ ctx }) {
   const ui = {
     today, time, selected, selecting, openId, flash, cursor: current, colorOf,
     click: (e, id) => {
+      // Opening the pane moves the rows, so the second click of a double-click may land on another one.
+      if (e.detail > 1 && Date.now() - lastClick.current.at < 700) return;
+      lastClick.current = { id, at: Date.now() };
       setCursor(id);
       if (e.ctrlKey || e.metaKey) return toggleSelect(id);
       if (e.shiftKey) return selectRange(id);
@@ -697,7 +702,10 @@ function Tasks({ ctx }) {
           <${IconButton} icon="x" size=${14} title="Clear selection" onClick=${clearSelection} />
         </div>`}
 
-        <div class="tasks-content">
+        <div class="tasks-content" onDblClick=${(e) => {
+          const { id, at } = lastClick.current;
+          if (id && !selecting && Date.now() - at < 700 && !e.target.closest('button, input')) open(id, 'title');
+        }}>
           ${!tasks ? html`<div class="muted pad">Loading…</div>`
             : columns ? html`<${Board} columns=${columns} ui=${ui} by=${boardBy} dragging=${!!dragging} onDrop=${dropInto} onAdd=${addToColumn} />`
               : html`

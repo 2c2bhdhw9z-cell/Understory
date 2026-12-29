@@ -8,7 +8,7 @@ export function Check({ task, onToggle }) {
   const name = task.title || 'Untitled task';
   return html`<button type="button" role="checkbox" aria-checked=${task.done} class=${cls('tasks-check', 'p' + task.priority, task.done && 'done')}
     aria-label=${`${task.done ? 'Mark not done' : 'Complete'}: ${name}`} title=${task.done ? 'Mark not done' : 'Complete'}
-    onClick=${(e) => { e.stopPropagation(); onToggle(); }} onDblClick=${(e) => e.stopPropagation()}><${Icon} name="check" size=${12} /></button>`;
+    onClick=${(e) => { e.stopPropagation(); onToggle(); }}><${Icon} name="check" size=${12} /></button>`;
 }
 
 export const timeText = (due, time) => fmt.time(new Date(`${due}T${time}`));
@@ -41,7 +41,8 @@ export function Ring({ value, size = 44, empty = false }) {
     <circle cx=${size / 2} cy=${size / 2} r=${r} fill="none" stroke="var(--surface-3)" stroke-width="5" />
     ${value > 0 && html`<circle cx=${size / 2} cy=${size / 2} r=${r} fill="none" stroke="var(--accent-line)" stroke-width="5" stroke-linecap="round"
       stroke-dasharray=${`${len * Math.min(1, value)} ${len}`} transform=${`rotate(-90 ${size / 2} ${size / 2})`} />`}
-    <text x="50%" y="50%" dy="0.36em" text-anchor="middle">${empty ? '–' : value >= 1 ? '✓' : `${Math.round(value * 100)}%`}</text>
+    ${value >= 1 ? html`<path d="M-6 0.5l4 4 8-9" transform=${`translate(${size / 2} ${size / 2}) scale(${size / 44})`} fill="none" stroke="var(--accent-line)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />`
+      : size >= 36 && html`<text x="50%" y="50%" dy="0.36em" text-anchor="middle">${empty ? '–' : `${Math.round(value * 100)}%`}</text>`}
   </svg>`;
 }
 

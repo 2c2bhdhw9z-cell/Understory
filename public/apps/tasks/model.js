@@ -113,7 +113,7 @@ export function doneInView(t, view, today) {
 }
 
 export function matchesQuery(t, query) {
-  const hay = [t.title, t.notes, t.list, ...t.tags.map((x) => '#' + x), ...t.subtasks.map((s) => s.title)].join('\n').toLowerCase();
+  const hay = [t.title, t.notes, t.list && '@' + t.list, ...t.tags.map((x) => '#' + x), ...t.subtasks.map((s) => s.title)].join('\n').toLowerCase();
   return query.toLowerCase().split(/\s+/).filter(Boolean).every((word) => hay.includes(word));
 }
 

@@ -209,6 +209,22 @@ await withOS(async (os) => {
   await os.type(detail.getByLabel('Notes'), 'Ask about the garden.\nBring the photos.');
   await saved('Call mom about Sunday lunch', (t) => /Bring the photos/.test(t.notes), 'notes saved');
 
+  step('typing and reloading at once loses nothing; "New list…" in the pane');
+  await append(title, ' today');
+  await page.reload();
+  await expectText(title, 'Call mom about Sunday lunch today');
+  await saved('Call mom about Sunday lunch today', () => true);
+  await title.fill('Call mom about Sunday lunch');
+  await title.press('Enter');
+  await detail.getByLabel('List').selectOption({ label: 'New list…' });
+  const newName = page.getByLabel('List name');
+  await until(() => newName.evaluate((el) => el === document.activeElement), 'dialog focus');
+  await newName.pressSequentially('Family', { delay: 60 });
+  await page.getByRole('button', { name: 'Create' }).click();
+  await saved('Call mom about Sunday lunch', (t) => t.list === 'Family');
+  await detail.getByLabel('List').selectOption('Bills');
+  await saved('Call mom about Sunday lunch', (t) => t.list === 'Bills');
+
   step('subtasks with progress');
   const newSub = detail.getByLabel('Add subtask');
   await os.type(newSub, 'Find the number');
@@ -667,6 +683,34 @@ await withOS(async (os) => {
   await page.getByRole('button', { name: 'Set date' }).click();
   await saved('Invite neighbours', (t) => t.due === day(10));
   await detail.getByRole('button', { name: 'Close details (Esc)' }).click();
+  await clearToasts();
+
+  step('double-click to edit, the Add button, and Duplicate in the pane');
+  await view('all');
+  await os.type(add, 'Label the jars');
+  await win.getByRole('button', { name: 'Add', exact: true }).click();
+  await row('Label the jars').dblclick();
+  await until(() => title.evaluate((el) => el === document.activeElement), 'double-click edits the title');
+  await title.pressSequentially(' and lids', { delay: 60 });
+  await saved('Label the jars and lids', () => true);
+  await detail.getByRole('button', { name: 'Duplicate task' }).click();
+  await saved('Label the jars and lids (copy)', () => true);
+  await detail.getByRole('button', { name: 'Close details (Esc)' }).click();
+  await clearToasts();
+
+  step('drag between sections: another list, another day');
+  await row('Label the jars and lids (copy)').dragTo(win.locator('.tasks-group[aria-label="Bills"] .tasks-row').first(), { targetPosition: { x: 60, y: 4 } });
+  await saved('Label the jars and lids (copy)', (t) => t.list === 'Bills');
+  for (const [id, title, ahead] of [['mv1', 'Move me later', 1], ['mv2', 'Anchor day', 5]]) {
+    await os.api('POST', '/api/db/tasks', { id, title, due: day(ahead), tags: ['dnd'], done: false, order: Date.now() });
+  }
+  await view('upcoming');
+  await win.locator('.tasks-tagbtn', { hasText: '#dnd' }).click(); // just these two, so both are in sight
+  await row('Move me later').dragTo(row('Anchor day'), { targetPosition: { x: 60, y: 4 } });
+  await saved('Move me later', (t) => t.due === day(5), 'moved to that day');
+  await undo();
+  await saved('Move me later', (t) => t.due === day(1));
+  await win.getByTitle('Stop filtering by this tag').click();
   await clearToasts();
 
   step('move overdue tasks to today');

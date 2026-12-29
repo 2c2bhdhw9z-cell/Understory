@@ -6,7 +6,7 @@ export function Row({ task, ui, showDue, showList, dropMark }) {
   const picked = ui.selected.has(task.id);
   return html`<div class=${cls('tasks-row', task.done && 'done', picked && 'selected', ui.openId === task.id && 'open', ui.flash === task.id && 'flash', dropMark)}
     data-task=${task.id} role="listitem" tabindex=${ui.cursor === task.id ? 0 : -1} aria-selected=${picked} draggable=${true}
-    onClick=${(e) => ui.click(e, task.id)} onDblClick=${() => ui.open(task.id, 'title')} onContextMenu=${(e) => ui.menu(e, task.id)}
+    onClick=${(e) => ui.click(e, task.id)} onContextMenu=${(e) => ui.menu(e, task.id)}
     onDragStart=${(e) => ui.dragStart(e, task.id)} onDragEnd=${ui.dragEnd}>
     ${ui.selecting && html`<button type="button" role="checkbox" aria-checked=${picked} class=${cls('tasks-pick', picked && 'on')}
       aria-label=${`Select ${task.title || 'Untitled task'}`} onClick=${(e) => { e.stopPropagation(); ui.toggleSelect(task.id); }}><${Icon} name="check" size=${11} /></button>`}
@@ -16,8 +16,7 @@ export function Row({ task, ui, showDue, showList, dropMark }) {
       <${Meta} task=${task} ui=${ui} showDue=${showDue} showList=${showList} />
     </div>
     ${task.priority > 0 && html`<span class=${cls('tasks-flag', 'p' + task.priority)} title=${['', 'Low', 'Medium', 'High'][task.priority] + ' priority'}><${Icon} name="flag" size=${13} /></span>`}
-    <${IconButton} icon="more-horizontal" title="Task actions" size=${15} class="tasks-more" onClick=${(e) => { e.stopPropagation(); ui.menu(e, task.id); }}
-      onDblClick=${(e) => e.stopPropagation()} />
+    <${IconButton} icon="more-horizontal" title="Task actions" size=${15} class="tasks-more" onClick=${(e) => { e.stopPropagation(); ui.menu(e, task.id); }} />
   </div>`;
 }
 

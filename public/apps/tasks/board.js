@@ -37,7 +37,7 @@ function Card({ task, ui, by, dropMark }) {
   const picked = ui.selected.has(task.id);
   return html`<div class=${cls('tasks-card', task.done && 'done', picked && 'selected', ui.openId === task.id && 'open', ui.flash === task.id && 'flash', dropMark, 'p' + task.priority)}
     data-task=${task.id} role="listitem" tabindex=${ui.cursor === task.id ? 0 : -1} aria-selected=${picked} draggable=${true}
-    onClick=${(e) => ui.click(e, task.id)} onDblClick=${() => ui.open(task.id, 'title')} onContextMenu=${(e) => ui.menu(e, task.id)}
+    onClick=${(e) => ui.click(e, task.id)} onContextMenu=${(e) => ui.menu(e, task.id)}
     onDragStart=${(e) => ui.dragStart(e, task.id)} onDragEnd=${ui.dragEnd}>
     <${Check} task=${task} onToggle=${() => ui.toggle(task.id)} />
     <div class="tasks-rowmain">

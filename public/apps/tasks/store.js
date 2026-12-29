@@ -93,9 +93,15 @@ export function useStore(ctx) {
   }
 
   useEffect(() => {
+    // A page that is going away cannot wait its turn: send what is left at once.
+    const leave = () => {
+      clearTimeout(s.timer);
+      for (const [id, fields] of s.queued) col.update(id, fields).catch(() => {});
+      s.queued = new Map();
+    };
     const off = ctx.onClose(flush);
-    addEventListener('pagehide', flush);
-    return () => { off(); removeEventListener('pagehide', flush); flush(); };
+    addEventListener('pagehide', leave);
+    return () => { off(); removeEventListener('pagehide', leave); flush(); };
   }, []);
 
   // ---------------------------------------------------------------- undo
