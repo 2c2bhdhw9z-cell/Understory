@@ -217,3 +217,19 @@
 .tasks-narrow .tasks-field { grid-template-columns: 90px minmax(0, 1fr); }
 .tasks-narrow .tasks-quick { padding: 8px 10px 2px; }
 .tasks-narrow .tasks-list { padding: 2px 6px 40px; }
+
+/* ---- finger: nothing waits for hover, and small controls get room around them ---- */
+html.touch .tasks-check, html.touch .tasks-pick { position: relative; width: 22px; height: 22px; }
+html.touch .tasks-check.small { width: 20px; height: 20px; }
+html.touch .tasks-check::before, html.touch .tasks-pick::before { content: ''; position: absolute; inset: -10px; }
+html.touch .tasks-row > .tasks-more { width: 34px; height: 36px; opacity: 1; background: transparent; }
+html.touch .tasks-navrow .tasks-more { position: static; flex: none; width: 36px; height: 36px; opacity: 1; background: transparent; }
+html.touch .tasks-navrow .side-item { min-height: 40px; }
+html.touch :is(.tasks-sidehead, .tasks-sub, .tasks-dhead, .tasks-dfoot, .tasks-top) .iconbtn { width: 36px; height: 36px; opacity: 1; }
+html.touch :is(.tasks-quickdates button, .tasks-prio button, .tasks-tagbtn, .tasks-grouphead .tasks-groupaction, .tasks-grouphead button, .tasks-suggest button, .tasks-overlink) { min-height: 36px; }
+html.touch .tasks-quickdates button { padding: 2px 14px; }
+html.touch :is(.tasks-chip, .tasks-tags .chip) { min-height: 34px; }
+html.touch :is(.tasks-chip > button, .tasks-tags .chip button) { min-width: 32px; min-height: 32px; }
+html.touch :is(.tasks-sub, .tasks-addcard) { min-height: 40px; }
+html.touch :is(.tasks-subinput, .tasks-taginput) { min-height: 36px; }
+html.touch .tasks-bulk .btn, html.touch .tasks-top .segmented button { min-height: 36px; min-width: 36px; }
