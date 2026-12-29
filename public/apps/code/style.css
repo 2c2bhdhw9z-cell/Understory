@@ -135,3 +135,7 @@ html.phone .code.narrow .code-side { width: min(300px, 88%); }
 html.phone .code :is(.cm-content, .cm-gutters) { font-size: max(16px, var(--code-size)) !important; }
 /* With the keyboard up every line counts. */
 html.phone .code:has(.cm-content:focus) .code-status { display: none; }
+/* Landscape with the keyboard up: only the text. */
+@media (max-height: 300px) and (orientation: landscape) {
+  html.phone .code:has(.cm-content:focus) :is(.code-toolbar, .code-tabs) { display: none; }
+}
