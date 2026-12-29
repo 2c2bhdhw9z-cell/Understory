@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 424 features in 17 sections.
+Every line was tried in a real browser by someone other than its builder. 461 features in 19 sections.
 
 ## Accounts and security
 
@@ -240,7 +240,7 @@ Every line was tried in a real browser by someone other than its builder. 424 fe
 - Reply with a quote: hover a message and click the reply arrow; after sending, click the quote to jump to the original.
 - Emoji picker: click the smiley beside the message box and pick an emoji to insert it.
 - Message search: type in "Search messages" and click a result to jump to it.
-- Notifications: in the second window close Chat or work in another app, send that account a direct message from the first and click "Open" on its notification; writing @username in a room notifies that person too.
+- Notifications: in the second window close Chat or work in another app, send that account a direct message from the first and click "Open" on its notification (or later the entry under the bell); writing @username in a room notifies that person too.
 - Room notifications: click "Notify me" in a room's header to be told about new messages there and "Notifying" to stop; posting in a room turns it on.
 - Unsent text is kept: type something without sending, switch conversations or reload the page, and it is still in that conversation's box.
 - Mention suggestions: type @ and the first letters of a username, then press Enter or click the suggestion.
@@ -308,15 +308,32 @@ Every line was tried in a real browser by someone other than its builder. 424 fe
 - Write to another account: open a private window, create a second account, then in the first account's Mail press "Compose", type part of the new username in "To", press Enter or click the suggestion (add more people the same way), fill "Subject" and "Message" and press "Send" or Ctrl+Enter.
 - Markdown letters with preview: in a new letter type **bold** in "Message" and click "Preview".
 - Drafts save themselves: type part of a letter, reload the page, open "Drafts" and click the letter to carry on.
-- Send files: draw something in Sketch, press "Save" and confirm, then in a letter press "Attach from Files" and pick the drawing from Pictures; the other account opens the letter and presses "Save to Files" (then chooses a folder) or clicks the download arrow.
+- Send files: draw something in Sketch, press "Save" and confirm, then in a letter to the second account press "Attach from Files" and pick the drawing from Pictures; the second account opens the letter and presses "Save to Files" (then chooses a folder) or clicks the download arrow.
 - Picture previews: the person who receives that drawing sees it inside the letter, and clicking it opens it in a new tab.
 - Drag to attach: open Files at Pictures next to an open draft (Alt+Left and Alt+Right put the two windows side by side) and drag your drawing onto the letter.
 - Reply, Reply all, Forward: open a letter from the other account and use the buttons above it; replies quote the text and "Forward" keeps the attachments.
-- Notification on arrival: close Mail in the second window and send to that account; a "New mail from …" notification appears there and its "Open" button shows the letter.
+- Notification on arrival: close Mail in the second window and send to that account; a "New mail from …" notification appears there, and its "Open" button (or later the entry under the bell) shows the letter.
 - Star, read and unread: click the star on a letter in the list and find it under "Starred", use the envelope button "Mark as unread" above a letter, or "Mark all read" in the toolbar.
 - Archive and Trash: use the archive or trash button above a letter ("Undo" appears), press "Move back" in Archive or Trash to restore, and "Delete forever" or "Empty trash" in Trash.
 - Mail search: type in "Search mail" to find people, subjects, message text and attachment names across folders.
 - List keys and menu: click a letter, move with the up and down arrow keys, press Delete to move it to the Trash, or right-click a letter for a menu.
+
+## Music
+
+- Sample tracks: open Music and press "Add sample tracks" to have four original pieces composed into /Music.
+- Library of all your audio files: open Music and see every WAV, MP3, OGG, M4A and FLAC with its length, searchable once there are more than six.
+- Play, pause, next and previous: click a song, then use the round button and the arrows (or Space, Ctrl+Right, Ctrl+Left).
+- Seek and volume: drag the time slider, the volume slider, or press the speaker button to mute.
+- Shuffle and repeat: press the shuffle button, and press the repeat button to switch between off, all and one.
+- Visualiser: play a song and watch the bars, then click them for the large "Now playing" view and choose Bars or Wave.
+- Queue: right-click a song (or press its "..." button), choose "Play next" or "Add to queue", then in Queue drag songs to reorder them, right-click to remove one, or press "Save as playlist".
+- Playlists: press "New playlist" and drag songs onto its name (or use "..." then "Add to"); inside it drag to reorder, press Delete on a song to remove it, and rename or delete the playlist from the header.
+- Upload by drop: drag audio files from your computer onto the Music window, or press "Upload".
+- Keeps playing while minimised: play a song and minimise the window; closing the window stops it.
+- Rename, download or trash a song: right-click it (or press "...") and choose "Rename file…", "Download" or "Move file to Trash" (with Undo); the Delete key on a focused song in the Library does the same as Trash.
+- Sort the library: choose "A–Z" or "Newest" above the list.
+- Open audio from Files: double-click an audio file in Files and it plays, with the rest of its folder queued.
+- Remembers your place: reload the page and the same queue and song are ready to resume.
 
 ## Settings
 
@@ -397,6 +414,32 @@ Every line was tried in a real browser by someone other than its builder. 424 fe
 - Add picture as layer: press "Add picture" under the layer buttons and pick a file, or drag an image file from your computer onto the canvas; drag it into place and press Esc.
 - Clear layer: press "Clear layer" to erase just the current layer (Undo brings it back).
 - Right-click menus: right-click the picture for Undo, Cut, Copy, Paste, Select all and Clear layer, or right-click a layer for Rename, Duplicate, Hide, Move, Merge down and Delete.
+
+## Studio
+
+- Drum sequencer with 8 synthesised voices: open Studio, on the Drums tab click squares (or hold and drag across them) and press Play.
+- Starter groove: on the Drums tab of an empty song (press "New" for one) press "Load a starter groove", then Play.
+- 16 or 32 steps: with some hits in the pattern press "32 steps", then "Copy bar 1 into it" in the message that appears.
+- Fill, shift or clear a drum row: right-click a drum row and choose for example "Kick: on every beat" or "Shift one step later".
+- Accented and soft hits: right-click a lit drum square and choose "Accent this hit" or "Soften this hit".
+- Melody grid: open the Melody tab and click a square to place a note, drag right to make it longer, click a note to delete it.
+- Note menu: right-click a note for Longer, Shorter, Up, Down and Delete note.
+- Move a melody by an octave: right-click the letter of a pattern that has notes, for example A, and choose "Melody of A up an octave".
+- Scale lock: on the Melody tab choose a Key and scale, then switch "Scale lock" off to see every semitone and on to see only the scale.
+- Playing with the computer keyboard: press A S D F G H J K L (Q to P an octave up while "Scale lock" is on), Z and X change octave, 1 to 8 play the drums, Space plays or stops.
+- On-screen keys and drum pads: click or slide across the keys at the bottom of the window, or click the drum pads above them.
+- Record what you play: press "Record", play keys or number keys, and they appear in the pattern you are looking at.
+- Metronome: press the stopwatch button next to Record, then Play.
+- Synth presets and sound design: on the Sound tab pick a preset, change the wave, envelope, filter cutoff or resonance, and press "Test sound".
+- Delay and reverb: on the Sound tab move "Delay mix", "Feedback", the delay Time, "Reverb mix" and "Room size", then press "Test sound".
+- Tempo, tap tempo and swing: type in Tempo, press "Tap" in time, or move the Swing slider.
+- Per-track volume, mute and solo: use M, S and the slider beside each drum, and the same beside the sound name on the Melody tab.
+- Patterns A to D: switch with the A to D buttons, use the "Copy pattern" and "Paste over this pattern" buttons, or right-click a letter to copy it into another.
+- Song arrangement: on the Arrange tab add patterns, move or remove them, then press "Play the whole song".
+- Undo and redo: press Ctrl+Z and Ctrl+Shift+Z, or the arrows in the toolbar.
+- Forest ambience: on the Forest tab switch "Forest ambience" on and set Rain, Birds and Wind.
+- Save and open songs: press "Save", name the song, keep editing (it saves itself), and reopen it with "Open" or by double-clicking the .song file in Files.
+- Export WAV: press "Export WAV", choose the whole song or the current pattern, press Save, then "Play in Music" in the message.
 
 ## Terminal
 
