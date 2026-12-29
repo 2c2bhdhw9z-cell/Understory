@@ -17,6 +17,9 @@
   --radius-l: 16px;
   --accent: #8cc474;
   --on-accent: #10200f;
+  /* The accent as text or as a thin line: the plain accent is too pale for that on light surfaces. */
+  --accent-ink: var(--accent);
+  --accent-line: var(--accent);
 }
 
 /* "Dusk": the default, a forest floor after sunset. */
@@ -29,8 +32,8 @@
   --border: #2f4036;
   --text: #e8efe4;
   --text-2: #b9c8b8;
-  --muted: #8a9c8c;
-  --danger: #e5786d;
+  --muted: #93a595;
+  --danger: #ea8177;
   --warning: #e8b04b;
   --success: #8cc474;
   --info: #6fb4cf;
@@ -48,11 +51,13 @@
   --border: #d3dccb;
   --text: #1d2a21;
   --text-2: #3f5145;
-  --muted: #65776a;
+  --muted: #526457;
   --danger: #b3382e;
   --warning: #8a5d00;
-  --success: #3c7a34;
+  --success: #356d2e;
   --info: #1f6f8b;
   --shadow: 0 18px 50px rgb(31 50 37 / 0.18), 0 2px 8px rgb(31 50 37 / 0.12);
   --glass: rgb(250 252 246 / 0.86);
+  --accent-ink: color-mix(in srgb, var(--accent), black 45%);
+  --accent-line: color-mix(in srgb, var(--accent), black 35%);
 }

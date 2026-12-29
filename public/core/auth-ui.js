@@ -1,8 +1,20 @@
 /** Sign-in and lock screens. */
 import { html, render, useState, useEffect, useRef, Button, fmt } from '@os/ui';
 import { api } from './api.js';
+import { settings } from './state.js';
+import { createScene } from './garden-scene.js';
 
 const Logo = () => html`<img src="/favicon.svg" alt="" width="64" height="64" />`;
+
+/** The forest behind the sign-in and lock cards. */
+function Scene({ seed, weather }) {
+  const ref = useRef();
+  useEffect(() => {
+    const scene = createScene(ref.current, { seed, weather });
+    return () => scene.destroy();
+  }, []);
+  return html`<div class="gate-scene" ref=${ref} aria-hidden="true"></div>`;
+}
 
 function useClock() {
   const [now, setNow] = useState(Date.now());
@@ -43,6 +55,7 @@ export function showAuth(root, onDone) {
       }
     });
     return html`<div class="gate">
+      <${Scene} seed="understory" />
       <form class="gate-card" onSubmit=${submit}>
         <${Logo} />
         <h1>Understory</h1>
@@ -83,6 +96,7 @@ export function showLock(host, user, { onUnlock }) {
       }
     };
     return html`<div class="gate lock-screen">
+      <${Scene} seed=${user.id} weather=${settings.get('wallpaper', 'forest')} />
       <div class="lock-clock"><div class="big">${fmt.time(now)}</div><div>${new Date(now).toLocaleDateString([], { weekday: 'long', day: 'numeric', month: 'long' })}</div></div>
       <form class="gate-card" onSubmit=${submit}>
         <div class="avatar big" style=${`background:${user.color}`}>${user.displayName[0].toUpperCase()}</div>

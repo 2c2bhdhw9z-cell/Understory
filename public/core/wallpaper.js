@@ -1,9 +1,29 @@
-/** Desktop background. mountWallpaper(el, { user }) → cleanup. */
-export function mountWallpaper(el) {
-  el.innerHTML = `
-  <svg viewBox="0 0 1600 900" preserveAspectRatio="xMidYMax slice" width="100%" height="100%">
-    <path d="M0 660C250 590 420 700 700 650s560-90 900 10v240H0Z" fill="var(--surface-2)"/>
-    <path d="M0 760c300-80 520 40 820-10s500-60 780 0v150H0Z" fill="var(--surface-3)"/>
-  </svg>`;
-  return () => { el.innerHTML = ''; };
+/**
+ * Desktop background. mountWallpaper(el, { user, surface }) → cleanup.
+ * The scenery goes in `el`; the clickable plants of the Garden go in `surface`, above it.
+ */
+import { bus } from './bus.js';
+import { settings } from './state.js';
+import { createScene } from './garden-scene.js';
+import { createGarden } from './garden-plants.js';
+
+export function mountWallpaper(el, { user, surface } = {}) {
+  const scene = createScene(el, { seed: user?.id, weather: settings.get('wallpaper', 'forest') });
+  let garden = null;
+  const apply = () => {
+    scene.update({ weather: settings.get('wallpaper', 'forest') });
+    const wanted = settings.get('garden', true) !== false;
+    if (wanted && !garden && surface) garden = createGarden(surface);
+    else if (!wanted && garden) {
+      garden.destroy();
+      garden = null;
+    }
+  };
+  apply();
+  const off = bus.on('settings:changed', apply);
+  return () => {
+    off();
+    garden?.destroy();
+    scene.destroy();
+  };
 }
