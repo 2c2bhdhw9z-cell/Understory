@@ -135,7 +135,7 @@ export function Keys({ song, octave, sounding, onOctave, onDown, onUp, onDrum })
       </div>
     </div>
     <div class=${cls('studio-board', !song.lock && 'piano')}>
-      ${keys.map((k) => html`<button type="button" key=${k.midi} class=${cls('studio-key', k.black && 'black', sounding.has(k.midi) && 'down', !song.lock && !inScale(k.midi, song.root, song.scale) && 'outside')}
+      ${keys.map((k, i) => html`<button type="button" key=${i} class=${cls('studio-key', k.black && 'black', sounding.has(k.midi) && 'down', !song.lock && !inScale(k.midi, song.root, song.scale) && 'outside')}
         aria-label=${`Play ${noteName(k.midi)}`} data-midi=${k.midi}
         onPointerDown=${(e) => press(e, k.midi)}
         onPointerEnter=${(e) => { if (e.buttons & 1 && e.target.parentNode.contains(document.activeElement)) onDown('pointer', k.midi); }}

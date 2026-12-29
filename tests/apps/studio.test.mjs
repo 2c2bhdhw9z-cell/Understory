@@ -1,0 +1,263 @@
+// Studio, clicked and played like a person would. Audio is checked through AudioContext state and the WAV bytes.
+import { withOS, assert, until, sleep } from '../harness.mjs';
+
+const step = (name) => console.log('  ·', name);
+
+await withOS(async (os) => {
+  const { page } = os;
+  await page.addInitScript(() => {
+    window.__contexts = [];
+    window.__starts = 0;
+    const Real = window.AudioContext;
+    // The shell has its own context for interface sounds, so keep only those the Studio made.
+    window.AudioContext = class extends Real { constructor(...a) { super(...a); if (new Error().stack.includes('/apps/studio/')) window.__contexts.push(this); } };
+    const start = OscillatorNode.prototype.start;
+    OscillatorNode.prototype.start = function (...a) { window.__starts += 1; return start.apply(this, a); };
+  });
+  await os.register('ada');
+  let win = await os.open('studio');
+  const app = () => win.locator('.studio');
+  const data = () => app().evaluate((e) => ({ ...e.dataset }));
+  const draft = async () => (await os.api('GET', '/api/prefs/studio')).data.draft;
+  const songWhere = (check, what) => until(async () => { const d = await draft(); return d && check(d.song) && d; }, what);
+  const btn = (name, exact = true) => win.getByRole('button', { name, exact });
+  const tab = (name) => win.getByRole('tab', { name, exact: true }).click();
+  const cell = (name) => btn(name);
+  const pressed = async (name) => (await cell(name).getAttribute('aria-pressed')) === 'true';
+  const starts = () => page.evaluate(() => window.__starts);
+  const audioState = () => page.evaluate(() => window.__contexts.map((c) => c.state));
+
+  step('drum grid: click, drag paint, play, stop');
+  await cell('Kick step 1').click();
+  await cell('Kick step 5').click();
+  assert.equal(await pressed('Kick step 1'), true);
+  await cell('Closed hat step 1').hover();
+  await page.mouse.down();
+  await cell('Closed hat step 2').hover();
+  await cell('Closed hat step 3').hover();
+  await page.mouse.up();
+  await songWhere((s) => s.patterns.A.drums.hat.join() === '0,1,2' && s.patterns.A.drums.kick.join() === '0,4', 'painted hats');
+  await btn('Play').click();
+  await until(async () => Number((await data()).step) >= 3 && (await data()).playing === '1', 'playhead moves');
+  assert.ok((await audioState()).includes('running'), 'audio context runs');
+  await btn('Stop').click();
+  assert.equal((await data()).playing, '0');
+
+  step('undo and redo');
+  await btn('Undo (Ctrl+Z)').click();
+  await until(async () => !(await pressed('Closed hat step 2')), 'one undo removes the whole paint stroke');
+  assert.equal(await pressed('Kick step 5'), true);
+  await btn('Redo (Ctrl+Shift+Z)').click();
+  await until(() => pressed('Closed hat step 2'), 'redo');
+  await cell('Snare step 9').click();
+  await page.keyboard.press('Control+z');
+  await until(async () => !(await pressed('Snare step 9')), 'ctrl+z');
+
+  step('mute, solo, volume');
+  await btn('Mute Kick').click();
+  await btn('Solo Closed hat').click();
+  await win.getByLabel('Snare volume', { exact: true }).fill('0.3');
+  await songWhere((s) => s.tracks.kick.mute && s.tracks.hat.solo && s.tracks.snare.volume === 0.3, 'mixer saved');
+  await btn('Mute Kick').click();
+  await btn('Solo Closed hat').click();
+
+  step('32 steps and copying bar 1');
+  await win.getByRole('tab', { name: '32 steps' }).click();
+  await until(async () => (await win.getByRole('button', { name: /^Kick step \d+$/ }).count()) === 32, '32 cells');
+  await page.getByRole('button', { name: 'Copy bar 1 into it' }).click();
+  await until(() => pressed('Kick step 17'), 'bar copied');
+  await win.getByRole('tab', { name: '16 steps' }).click();
+
+  step('melody grid with scale lock, long notes');
+  await tab('Melody');
+  const rows = () => win.locator('.studio-melody .studio-row:not(.studio-numbers)').count();
+  assert.equal(await rows(), 15, 'two octaves of A minor');
+  await win.getByLabel('Scale lock').uncheck();
+  assert.equal(await rows(), 25, 'every semitone when unlocked');
+  await win.getByLabel('Scale lock').check();
+  await cell('A4 step 1').click();
+  assert.equal(await pressed('A4 step 1'), true);
+  await cell('C5 step 5').hover();
+  await page.mouse.down();
+  await cell('C5 step 6').hover();
+  await cell('C5 step 8').hover();
+  await page.mouse.up();
+  await songWhere((s) => s.patterns.A.notes.some((n) => n.midi === 72 && n.step === 4 && n.len === 4), 'long note');
+  await cell('C5 step 6').click();
+  await songWhere((s) => !s.patterns.A.notes.some((n) => n.midi === 72), 'clicking a note deletes it');
+  await btn('Undo (Ctrl+Z)').click();
+  await win.getByLabel('Scale', { exact: true }).selectOption('major');
+  await until(async () => (await pressed('C5 step 5')) && (await rows()) === 16, 'out-of-scale note keeps its row');
+  await win.getByLabel('Scale', { exact: true }).selectOption('minor');
+  await os.shot('studio-melody');
+
+  step('computer and on-screen keyboard');
+  await btn('Play A4').focus();
+  let before = await starts();
+  await page.keyboard.down('a');
+  await until(async () => (await win.locator('.studio-key.down').count()) === 1, 'key lights up');
+  assert.ok((await starts()) > before, 'oscillators started');
+  await page.keyboard.up('a');
+  await until(async () => (await win.locator('.studio-key.down').count()) === 0, 'key released');
+  before = await starts();
+  await btn('Play E5').click();
+  assert.ok((await starts()) > before, 'on-screen key sounds');
+  before = await starts();
+  await page.keyboard.press('1');
+  assert.ok((await starts()) > before, 'digit plays a drum');
+  await page.keyboard.press('x');
+  await btn('Play A5').waitFor();
+  await page.keyboard.press('z');
+
+  step('record what you play');
+  await btn('Pattern C').click();
+  await btn('Record').click();
+  await until(async () => (await data()).recording === '1' && (await data()).playing === '1', 'recording starts playback');
+  await sleep(250);
+  await page.keyboard.down('d');
+  await sleep(450);
+  await page.keyboard.up('d');
+  await page.keyboard.press('2');
+  await songWhere((s) => s.patterns.C.notes.some((n) => n.midi === 72 && n.len >= 2) && s.patterns.C.drums.snare.length === 1, 'recorded note and hit');
+  await page.keyboard.press('Space');
+  await until(async () => (await data()).playing === '0' && (await data()).recording === '0', 'space stops');
+  await btn('Undo (Ctrl+Z)').click();
+  await songWhere((s) => !s.patterns.C.drums.snare.length, 'undo the recorded hit');
+
+  step('patterns: copy, paste, clear');
+  await btn('Pattern A').click();
+  await btn('Copy pattern').click();
+  await btn('Pattern B').click();
+  await btn('Paste over this pattern').click();
+  await songWhere((s) => JSON.stringify(s.patterns.A) === JSON.stringify(s.patterns.B), 'pasted');
+  await btn('Clear pattern').click();
+  await songWhere((s) => !s.patterns.B.notes.length && !s.patterns.B.drums.kick.length, 'cleared');
+  await btn('Undo (Ctrl+Z)').click();
+
+  step('synth presets, envelope, filter, delay and reverb');
+  await tab('Sound');
+  await btn('Owl Bass').click();
+  await win.getByLabel('Cutoff').fill('1500');
+  await win.getByRole('tab', { name: 'Sine' }).click();
+  await win.getByLabel('Attack').fill('0.5');
+  await win.getByLabel('Delay mix').fill('0.6');
+  await win.getByRole('tab', { name: '1/4' }).click();
+  await win.getByLabel('Reverb mix').fill('0.7');
+  await win.getByLabel('Room size').fill('3');
+  await songWhere((s) => s.preset === 'Owl Bass' && s.synth.cutoff === 1500 && s.synth.wave === 'sine' && Math.abs(s.synth.attack - 0.5) < 0.005
+    && s.fx.delayMix === 0.6 && s.fx.delaySteps === 4 && s.fx.reverbMix === 0.7 && s.fx.reverbSize === 3, 'sound saved');
+  before = await starts();
+  await btn('Test sound').click();
+  assert.ok((await starts()) > before);
+  await os.shot('studio-sound');
+
+  step('tempo typed slowly, swing');
+  const tempo = win.getByLabel('Tempo');
+  await tempo.click();
+  await page.keyboard.press('Control+a');
+  await tempo.pressSequentially('180', { delay: 250 });
+  await songWhere((s) => s.tempo === 180, 'tempo');
+  assert.equal(await tempo.inputValue(), '180');
+  await win.getByLabel('Swing').fill('0.25');
+  await songWhere((s) => s.swing === 0.25, 'swing');
+
+  step('song arrangement plays in order');
+  await tab('Arrange');
+  await btn('Add pattern C').click();
+  await btn('Add pattern B').click();
+  await songWhere((s) => s.arrangement.join('') === 'ACB', 'arranged');
+  await btn('Move slot 3 left').click();
+  await songWhere((s) => s.arrangement.join('') === 'ABC', 'moved');
+  await btn('Remove slot 3').click();
+  await songWhere((s) => s.arrangement.join('') === 'AB', 'removed');
+  await tab('Play song');
+  await btn('Play').click();
+  await until(async () => (await data()).pattern === 'A', 'starts with A');
+  await until(async () => (await data()).pattern === 'B', 'moves on to B', 8000);
+  await btn('Stop').click();
+
+  step('forest ambience');
+  await tab('Forest');
+  before = await starts();
+  await win.getByLabel('Forest ambience').check();
+  await win.getByLabel('Birds').fill('1');
+  await until(async () => (await starts()) > before + 3, 'birds and drops sing without Play', 8000);
+  await songWhere((s) => s.ambience.on && s.ambience.birds === 1, 'ambience saved');
+  await os.shot('studio-forest');
+  await win.getByLabel('Forest ambience').uncheck();
+
+  step('save, autosave, reload');
+  await btn('Save').click();
+  const dialog = page.locator('.modal');
+  await dialog.getByLabel('File name').fill('Dawn');
+  await dialog.getByRole('button', { name: 'Save' }).click();
+  const file = async () => (await os.api('GET', '/api/fs/raw?path=/Music/Dawn.song')).data;
+  await until(async () => (await file()).name === 'Dawn', 'song file written');
+  await tab('Drums');
+  await btn('Pattern A').click();
+  await cell('Clap step 3').click();
+  await until(async () => (await file()).patterns.A.drums.clap.includes(2), 'changes keep saving');
+  await cell('Clap step 4').click();
+  await page.reload();
+  await page.locator('.dock').waitFor();
+  win = page.locator('.window[data-app="studio"]');
+  await win.locator('.studio-title').waitFor();
+  await until(() => pressed('Clap step 4'), 'last edit survives the reload');
+  await win.getByText('/Music/Dawn.song').waitFor();
+
+  step('new and open');
+  await btn('New').click();
+  await win.getByText('Not in a file yet').waitFor();
+  assert.equal(await pressed('Clap step 4'), false);
+  await cell('Tom step 1').click();
+  await btn('New').click();
+  await page.locator('.modal').getByRole('button', { name: 'Cancel' }).click();
+  assert.equal(await pressed('Tom step 1'), true, 'unsaved work is kept');
+  await btn('Open').click();
+  await page.locator('.modal .list-item', { hasText: 'Dawn.song' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Open' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Discard' }).click();
+  await until(() => pressed('Clap step 4'), 'opened the saved song');
+
+  step('export the song as WAV');
+  await btn('Export WAV', false).click();
+  await page.locator('.modal').getByRole('button', { name: /^Whole song/ }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Save' }).click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=/Music/Dawn.wav')).status === 200, 'wav written', 20000);
+  const wav = await page.evaluate(async () => {
+    const buf = await (await fetch('/api/fs/raw?path=/Music/Dawn.wav')).arrayBuffer();
+    const v = new DataView(buf);
+    const text = (at) => String.fromCharCode(...new Uint8Array(buf, at, 4));
+    let peak = 0;
+    for (let i = 44; i + 1 < buf.byteLength; i += 2) peak = Math.max(peak, Math.abs(v.getInt16(i, true)));
+    return { riff: text(0), wave: text(8), data: text(36), size: v.getUint32(40, true), length: buf.byteLength, channels: v.getUint16(22, true), rate: v.getUint32(24, true), bits: v.getUint16(34, true), peak };
+  });
+  assert.deepEqual([wav.riff, wav.wave, wav.data, wav.channels, wav.rate, wav.bits], ['RIFF', 'WAVE', 'data', 2, 44100, 16]);
+  assert.equal(wav.size, wav.length - 44);
+  const seconds = wav.size / (44100 * 4);
+  const song = await file();
+  const expected = song.arrangement.reduce((n, id) => n + song.patterns[id].steps, 0) * (60 / song.tempo / 4) + 2;
+  assert.ok(Math.abs(seconds - expected) < 0.05, `length ${seconds} should be ${expected}`);
+  assert.ok(wav.peak > 3000, `the file is not silent (peak ${wav.peak})`);
+
+  step('narrow window and light theme');
+  await os.api('PATCH', '/api/settings', { theme: 'light' });
+  await page.reload();
+  await page.locator('.dock').waitFor();
+  win = page.locator('.window[data-app="studio"]');
+  await win.locator('.studio-title').waitFor();
+  await page.setViewportSize({ width: 540, height: 800 });
+  await os.shot('studio-narrow-light');
+  await page.setViewportSize({ width: 1366, height: 820 });
+
+  step('opening a song from Files, closing stops the audio');
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.evaluate(async () => { const { apps } = await import('/core/apps.js'); await apps.openPath('/Music/Dawn.song'); });
+  win = page.locator('.window[data-app="studio"]');
+  await win.getByText('/Music/Dawn.song').waitFor();
+  await btn('Play').click();
+  await until(async () => (await audioState()).at(-1) === 'running', 'playing');
+  await win.getByRole('button', { name: 'Close', exact: true }).click();
+  await until(async () => (await audioState()).every((s) => s === 'closed'), 'audio closed with the window');
+});
+console.log('studio ok');

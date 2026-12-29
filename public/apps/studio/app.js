@@ -7,13 +7,14 @@ import { renderSong, encodeWav } from './render.js';
 import { DrumGrid, MelodyGrid, Mixer, Keys, keyToMidi } from './grids.js';
 import { SoundPanel, SongPanel, ForestPanel, duration } from './panels.js';
 
-const TABS = [['drums', 'Drums', 'circle'], ['melody', 'Melody', 'music'], ['sound', 'Sound', 'sliders-horizontal'], ['song', 'Song', 'list'], ['forest', 'Forest', 'trees']];
+const TABS = [['drums', 'Drums', 'circle'], ['melody', 'Melody', 'music'], ['sound', 'Sound', 'sliders-horizontal'], ['song', 'Arrange', 'list'], ['forest', 'Forest', 'trees']];
 const hasContent = (song) => PATTERNS.some((id) => !isEmptyPattern(song.patterns[id]));
 const stem = (path) => path.split('/').pop().replace(/\.[^.]+$/, '');
 
 function Studio({ ctx }) {
   const draft = useRef(ctx.prefs.get('draft', null)).current;
-  const [doc, setDoc] = useState(null); // {song, path, fileId}
+  const [doc, setDoc] = useState(null); // {song, path, fileId, key}: key changes with each song opened
+  const opened = useRef(0);
   const docRef = useRef(null);
   const [tab, setTab] = usePref(ctx, 'tab', 'drums');
   const [keysShown, setKeysShown] = usePref(ctx, 'keys', true);
@@ -35,11 +36,16 @@ function Studio({ ctx }) {
   const engine = engineRef.current;
   const live = useRef({});
 
-  const persist = async ({ song, path }) => {
-    ctx.prefs.set('draft', { song, path, fileId: docRef.current.fileId });
+  // A song in a file is read back from the file; only an unsaved one needs its content in the draft.
+  // Written at once (not with the autosave) so that a reload cannot lose the last edit.
+  const keepDraft = () => {
+    const { song, path } = docRef.current;
+    ctx.prefs.set('draft', path ? { path } : { song });
+  };
+  const persist = async ({ song, path, key }) => {
     if (path) {
       const info = await ctx.fs.write(path, JSON.stringify(song));
-      if (docRef.current.path === path) docRef.current.fileId = info.id;
+      if (key === docRef.current.key) docRef.current.fileId = info.id;
     }
   };
   const saver = useAutosave(ctx, persist, 700);
@@ -52,9 +58,10 @@ function Studio({ ctx }) {
 
   const commit = (song) => {
     show({ ...docRef.current, song });
+    keepDraft();
     engine.update();
     engine.ambience(song.ambience);
-    saver.queue({ song, path: docRef.current.path });
+    saver.queue({ song, path: docRef.current.path, key: docRef.current.key });
   };
 
   /** Every edit goes through here so it can be undone. Edits with the same key within a second join up. */
@@ -93,10 +100,10 @@ function Studio({ ctx }) {
     history.current = { past: [], future: [], key: null, at: 0 };
     setPatternId('A');
     setSongMode(song.arrangement.length > 1);
-    show({ song, path, fileId });
+    show({ song, path, fileId, key: (opened.current += 1) });
     engine.update();
     if (!song.ambience.on) engine.ambience(song.ambience);
-    ctx.prefs.set('draft', { song, path, fileId });
+    keepDraft();
     ctx.remember(path ? { path } : {});
   };
 
@@ -134,8 +141,8 @@ function Studio({ ctx }) {
     const song = { ...docRef.current.song, name: stem(path) };
     try {
       const info = await ctx.fs.write(path, JSON.stringify(song));
-      show({ song, path: info.path, fileId: info.id });
-      ctx.prefs.set('draft', docRef.current);
+      show({ ...docRef.current, song, path: info.path, fileId: info.id });
+      keepDraft();
       ctx.remember({ path: info.path });
       ctx.toast(`Saved to ${info.path}. Changes now save by themselves.`);
     } catch (e) { ctx.toast('Could not save: ' + e.message); }
@@ -144,32 +151,34 @@ function Studio({ ctx }) {
   const save = async () => {
     const d = docRef.current;
     if (!d.path) return saveAs();
-    saver.queue({ song: d.song, path: d.path });
+    saver.queue({ song: d.song, path: d.path, key: d.key });
     await saver.flush();
     ctx.toast(`Saved to ${d.path}`);
   };
 
   useEffect(() => {
-    const first = ctx.args.path || draft?.path;
-    const restore = () => load(draft?.song ? normalizeSong(draft.song) : newSong(), null, null);
-    if (first) {
-      // The draft is as new as the file or newer when both are the same song (a reload mid-edit).
-      if (draft?.song && draft.path === first) {
-        ctx.fs.stat(first).then((info) => load(normalizeSong(draft.song), first, info.id), restore);
-      } else openPath(first);
-    } else restore();
+    const asked = ctx.args.path;
+    const restore = () => load(draft?.song ? normalizeSong(draft.song) : newSong());
+    if (asked) {
+      // Opening a file must not throw away work that was never saved.
+      if (draft?.song && hasContent(normalizeSong(draft.song))) {
+        restore();
+        mayDiscard().then((ok) => ok && openPath(asked));
+      } else openPath(asked);
+    } else if (draft?.path) openPath(draft.path);
+    else restore();
     const offArgs = ctx.onArgs(async (a) => { if (a.path && a.path !== docRef.current?.path && (await mayDiscard())) openPath(a.path); });
     const offFs = ctx.on('fs', (ev) => {
       const d = docRef.current;
       if (!d?.path || !ev.file || ev.file.id !== d.fileId) return;
       if (ev.action === 'move') {
         show({ ...d, path: ev.file.path });
-        ctx.prefs.set('draft', docRef.current);
+        keepDraft();
         ctx.remember({ path: ev.file.path });
       } else if (ev.action === 'delete') {
         // Keep the work, stop writing to a file the person threw away.
         show({ ...d, path: null, fileId: null });
-        ctx.prefs.set('draft', docRef.current);
+        keepDraft();
         ctx.remember({});
       }
     });
@@ -322,6 +331,9 @@ function Studio({ ctx }) {
     } finally { setBusy(false); }
   };
 
+  // A control that vanishes or greys out would otherwise take the keyboard with it.
+  useEffect(() => { if (ctx.window.isFocused() && document.activeElement === document.body) ctx.window.el.focus({ preventScroll: true }); });
+
   if (!doc) return html`<div class="app studio"></div>`;
   const song = doc.song;
   const pattern = song.patterns[patternId];
@@ -400,7 +412,7 @@ function Studio({ ctx }) {
     <div class="toolbar studio-transport">
       <${Button} variant="primary" small icon=${playing ? 'square' : 'play'} onClick=${toggle} title="Play or stop (Space)">${playing ? 'Stop' : 'Play'}<//>
       <${Button} small class=${cls('studio-rec', recording && 'on')} icon="circle" aria-pressed=${recording} onClick=${record} title="Record what you play into the pattern">${recording ? 'Recording' : 'Record'}<//>
-      <${Segmented} value=${songMode ? 'song' : 'pattern'} onChange=${(v) => setSongMode(v === 'song')} options=${[{ value: 'pattern', label: 'Loop pattern', title: 'Play repeats the pattern you see' }, { value: 'song', label: 'Song', title: 'Play follows the arrangement' }]} />
+      <${Segmented} value=${songMode ? 'song' : 'pattern'} onChange=${(v) => setSongMode(v === 'song')} options=${[{ value: 'pattern', label: 'Loop pattern', title: 'Play repeats the pattern you see' }, { value: 'song', label: 'Play song', title: 'Play follows the arrangement' }]} />
       <label class="studio-field" title="Beats per minute">Tempo
         <input class="input studio-tempo" type="number" min="50" max="220" aria-label="Tempo" value=${tempoDraft ?? song.tempo} onInput=${tempoInput} onBlur=${() => setTempoDraft(null)} onKeyDown=${(e) => { if (e.key === 'Enter') e.target.blur(); }} />
       </label>

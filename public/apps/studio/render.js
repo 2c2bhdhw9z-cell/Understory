@@ -8,14 +8,14 @@ export function scheduleStep(ctx, mix, song, pattern, step, t, state) {
   const sd = stepSeconds(song);
   const at = t + (step % 2 ? song.swing * sd : 0);
   for (const [id, hits] of Object.entries(pattern.drums)) {
-    if (!hits.includes(step)) continue;
+    if (!hits.includes(step) || state.skip?.delete(`${step}:${id}`)) continue;
     // A closed hat cuts off a ringing open hat, as on a real kit.
     if (id === 'hat' && state.openHat) { state.openHat(at); state.openHat = null; }
     const choke = playDrum(ctx, mix.channels[id], id, at, step % 4 === 0 ? 1 : 0.82);
     if (id === 'openhat') state.openHat = choke;
   }
   for (const n of pattern.notes) {
-    if (n.step !== step) continue;
+    if (n.step !== step || state.skip?.delete(`${step}:${n.midi}`)) continue;
     const length = Math.min(n.len, pattern.steps - step) * sd;
     startNote(ctx, mix.channels.synth, song.synth, n.midi, at, 0.8)(at + length * 0.95);
   }

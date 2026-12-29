@@ -30,10 +30,10 @@ export function SoundPanel({ song, onPreset, onSynth, onFx, onTest }) {
     </section>
     <section class="studio-card">
       <h4>Envelope</h4>
-      <${Slider} label="Attack" min="0.002" max="2" value=${s.attack} show=${seconds} onInput=${synth('attack')} />
-      <${Slider} label="Decay" min="0.01" max="3" value=${s.decay} show=${seconds} onInput=${synth('decay')} />
+      <${Slider} label="Attack" min="0.002" max="2" step="0.001" value=${s.attack} show=${seconds} onInput=${synth('attack')} />
+      <${Slider} label="Decay" min="0.01" max="3" step="0.001" value=${s.decay} show=${seconds} onInput=${synth('decay')} />
       <${Slider} label="Sustain" min="0" max="1" value=${s.sustain} onInput=${synth('sustain')} />
-      <${Slider} label="Release" min="0.02" max="4" value=${s.release} show=${seconds} onInput=${synth('release')} />
+      <${Slider} label="Release" min="0.02" max="4" step="0.001" value=${s.release} show=${seconds} onInput=${synth('release')} />
     </section>
     <section class="studio-card">
       <h4>Filter and tone</h4>
