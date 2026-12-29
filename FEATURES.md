@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 394 features in 15 sections.
+Every line was tried in a real browser by someone other than its builder. 424 features in 17 sections.
 
 ## Accounts and security
 
@@ -227,6 +227,26 @@ Every line was tried in a real browser by someone other than its builder. 394 fe
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
 - Keyboard help: press ? to see all calendar keys.
 
+## Chat
+
+- Live rooms: open a private window, create a second account, open Chat (Ctrl+K, type chat, Enter) in both and type in #general; messages arrive at once, Enter sends and Shift+Enter starts a new line.
+- Create public rooms: press + beside "Rooms", type a name and press Enter; the room appears for everyone.
+- Direct messages: click the other person under "Direct messages" and write; only the two of you can see that conversation.
+- Online dots: a green dot on a person's avatar shows they have Understory open; close the second window and the dot goes out within ten seconds.
+- Typing indicator: with both accounts in the same conversation, type in one and the other shows "… is typing…".
+- Unread counts: send messages to the second account while it looks at another conversation; a badge appears on that room or person and the window title shows the total.
+- Edit and delete your own messages: hover your message and click the pencil or the bin, or press Up in the empty message box to edit your last one.
+- Reactions: hover a message and click the thumbs-up or the smiley, then click a reaction under the message to add or remove yours.
+- Reply with a quote: hover a message and click the reply arrow; after sending, click the quote to jump to the original.
+- Emoji picker: click the smiley beside the message box and pick an emoji to insert it.
+- Message search: type in "Search messages" and click a result to jump to it.
+- Notifications: in the second window close Chat or work in another app, send that account a direct message from the first and click "Open" on its notification; writing @username in a room notifies that person too.
+- Room notifications: click "Notify me" in a room's header to be told about new messages there and "Notifying" to stop; posting in a room turns it on.
+- Unsent text is kept: type something without sending, switch conversations or reload the page, and it is still in that conversation's box.
+- Mention suggestions: type @ and the first letters of a username, then press Enter or click the suggestion.
+- Delete your own room: open a room you created and click the bin in its header (or right-click the room), then confirm.
+- Sidebar menu: right-click a room or a person to open the conversation or mark it read; rooms also offer notifications on or off, and deletion for your own.
+
 ## Code
 
 - Project tree: open Code from All apps (the grid button on the dock, or Alt+A); the left side shows your Projects folder, where a click folds a folder or opens a file.
@@ -281,6 +301,22 @@ Every line was tried in a real browser by someone other than its builder. 394 fe
 - Thumbnail size: press S, M or L at the top to change how large the thumbnails are.
 - Viewer menu: right-click an open picture for favourite, slideshow, Edit in Sketch, Rename, Move to folder and Move to Trash.
 - Link a picture (Roots): open Info, press "+ Link", search for a note, task or file and pick it; its chip opens it, and the x removes the link.
+
+## Mail
+
+- Welcome letter and unread count: create an account and open Mail (Ctrl+K, type mail, Enter); one unread welcome letter waits in the Inbox, counted in the sidebar and in the window title.
+- Write to another account: open a private window, create a second account, then in the first account's Mail press "Compose", type part of the new username in "To", press Enter or click the suggestion (add more people the same way), fill "Subject" and "Message" and press "Send" or Ctrl+Enter.
+- Markdown letters with preview: in a new letter type **bold** in "Message" and click "Preview".
+- Drafts save themselves: type part of a letter, reload the page, open "Drafts" and click the letter to carry on.
+- Send files: draw something in Sketch, press "Save" and confirm, then in a letter press "Attach from Files" and pick the drawing from Pictures; the other account opens the letter and presses "Save to Files" (then chooses a folder) or clicks the download arrow.
+- Picture previews: the person who receives that drawing sees it inside the letter, and clicking it opens it in a new tab.
+- Drag to attach: open Files at Pictures next to an open draft (Alt+Left and Alt+Right put the two windows side by side) and drag your drawing onto the letter.
+- Reply, Reply all, Forward: open a letter from the other account and use the buttons above it; replies quote the text and "Forward" keeps the attachments.
+- Notification on arrival: close Mail in the second window and send to that account; a "New mail from …" notification appears there and its "Open" button shows the letter.
+- Star, read and unread: click the star on a letter in the list and find it under "Starred", use the envelope button "Mark as unread" above a letter, or "Mark all read" in the toolbar.
+- Archive and Trash: use the archive or trash button above a letter ("Undo" appears), press "Move back" in Archive or Trash to restore, and "Delete forever" or "Empty trash" in Trash.
+- Mail search: type in "Search mail" to find people, subjects, message text and attachment names across folders.
+- List keys and menu: click a letter, move with the up and down arrow keys, press Delete to move it to the Trash, or right-click a letter for a menu.
 
 ## Settings
 
