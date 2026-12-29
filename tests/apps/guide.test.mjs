@@ -196,3 +196,30 @@ await withOS(async (os) => {
   await page.locator('.toast').filter({ has: page.getByRole('button', { name: 'Try it' }) }).last().waitFor();
   console.log('guide buttons ok', names.length);
 });
+
+// the buttons in the guide's messages
+await withOS(async (os) => {
+  await os.register('ada');
+  const page = os.page;
+  const guide = await os.open('guide');
+  await guide.getByRole('button', { name: /^The Garden/ }).click();
+  await guide.getByRole('button', { name: 'Show me the desktop' }).click();
+  await guide.waitFor({ state: 'hidden' });
+  await page.getByRole('button', { name: 'Bring back' }).click();
+  await guide.waitFor({ state: 'visible' });
+  await guide.getByRole('button', { name: /^Clearings/ }).click();
+  await guide.getByRole('button', { name: 'Carry this guide to another clearing' }).click();
+  await until(async () => (await page.locator('.clearing.active').getAttribute('data-clearing')) === '2', 'there');
+  await page.getByRole('button', { name: 'Walk back' }).click();
+  await until(async () => (await page.locator('.clearing.active').getAttribute('data-clearing')) === '1', 'back');
+  await page.locator('.clearing[data-clearing="2"]').click();
+  await guide.getByRole('button', { name: /^The Garden/ }).click();
+  await guide.getByRole('button', { name: 'Plant a note' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Toast note');
+  await page.getByRole('button', { name: 'Plant it' }).click();
+  await page.locator('.toast', { hasText: 'fern' }).getByRole('button', { name: 'Open' }).click();
+  await page.locator('.window[data-app="notes"]').waitFor();
+  await page.getByRole('button', { name: 'See your grove' }).last().click();
+  await guide.getByRole('heading', { name: 'Your grove' }).waitFor();
+  console.log('guide message buttons ok');
+});
