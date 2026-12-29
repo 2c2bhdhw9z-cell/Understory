@@ -13,5 +13,9 @@ Everything not listed here was written for Understory.
 | [Fraunces](https://github.com/undercasetype/Fraunces) via Fontsource | 6.0.2 | Display font | OFL-1.1 |
 | [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono) via Fontsource | 6.0.1 | Monospace font | OFL-1.1 |
 | [Playwright](https://github.com/microsoft/playwright) | 1.66.1 | Browser tests only (not needed to run the OS) | Apache-2.0 |
+| [CodeMirror 6](https://codemirror.net) (view 6.44.5, state 6.7.6, language 6.13.1 and add-ons) | 6.0.2 | Code editor, bundled into `public/vendor/codemirror.js` | MIT |
+| [Lezer](https://lezer.codemirror.net) parsers (common, highlight, lr and grammars) | 1.x | Syntax highlighting, in the same bundle | MIT |
+| [style-mod](https://github.com/marijnh/style-mod), [crelt](https://github.com/marijnh/crelt), [w3c-keyname](https://github.com/marijnh/w3c-keyname), [find-cluster-break](https://github.com/marijnh/find-cluster-break) | 4.1.5, 1.0.7, 2.2.8, 1.0.4 | CodeMirror helpers, in the same bundle | MIT |
+| [esbuild](https://github.com/evanw/esbuild) | 0.28.2 | Builds that bundle once (not needed to run the OS) | MIT |
 
-License texts are in `public/vendor/licenses/`.
+License texts are in `public/vendor/licenses/`; CodeMirror's is at the top of `public/vendor/codemirror.js`.
