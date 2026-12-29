@@ -4,6 +4,7 @@ import {
   Button, IconButton, Icon, Segmented, EmptyState, cls, fmt,
 } from '@os/ui';
 import SAMPLE from './sample.js';
+import { isPhone, isTouch } from '/core/device.js';
 import { toHtml, blocksOf, topOf, topBlock, offsetIn, wrap, locate, matches, MAX_BYTES, TYPES } from './book.js';
 
 const COLORS = [{ v: 'gold', name: 'Gold' }, { v: 'leaf', name: 'Leaf' }, { v: 'rose', name: 'Rose' }];
@@ -24,13 +25,14 @@ const sentences = (text) => (text.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*["”
   return out;
 }, []);
 
-function MarkForm({ close, mark, draft }) {
+function MarkForm({ close, mark, draft, typing }) {
   const [note, setNoteState] = useState(draft.note);
   const [color, setColorState] = useState(draft.color);
   const setNote = (v) => { draft.note = v; setNoteState(v); };
   const setColor = (v) => { draft.color = v; setColorState(v); };
   const area = useRef();
-  useEffect(() => area.current.focus(), []);
+  // A phone raises the keyboard only when asked for a note, not to recolour or remove a highlight.
+  useEffect(() => { if (typing || !isPhone()) area.current.focus(); }, []);
   return html`<form class="reader-markform" onSubmit=${(e) => { e.preventDefault(); close({ note: note.trim(), color }); }}>
     <h3>Highlight</h3>
     <blockquote>${mark.text.length > 300 ? mark.text.slice(0, 300) + '…' : mark.text}</blockquote>
@@ -176,11 +178,19 @@ function Book({ ctx, book, col, back, openPath }) {
     const frame = shell.current.getBoundingClientRect();
     setPop({ start, end, text: text.slice(0, 2000), x: Math.max(8, Math.min(frame.width - 250, box.left - frame.left)), y: box.top - frame.top > 46 ? box.top - frame.top - 42 : box.bottom - frame.top + 6 });
   }, 0);
-  const editMark = async (id) => {
+  // A finger adjusts a selection with the system's handles, which send no touch events to the page.
+  useEffect(() => {
+    if (!isTouch()) return;
+    let timer;
+    const changed = () => { clearTimeout(timer); timer = setTimeout(onSelect, 350); };
+    document.addEventListener('selectionchange', changed);
+    return () => { clearTimeout(timer); document.removeEventListener('selectionchange', changed); };
+  }, []);
+  const editMark = async (id, typing) => {
     const mark = (live.current.highlights || []).find((h) => h.id === id);
     if (!mark) return;
     const draft = { note: mark.note || '', color: mark.color };
-    let out = await ctx.modal(({ close }) => html`<${MarkForm} close=${close} mark=${mark} draft=${draft} />`);
+    let out = await ctx.modal(({ close }) => html`<${MarkForm} close=${close} mark=${mark} draft=${draft} typing=${typing} />`);
     if (out === 'cancel') return;
     const list = live.current.highlights || [];
     // Escape or a click outside never throws a typed note away.
@@ -200,7 +210,7 @@ function Book({ ctx, book, col, back, openPath }) {
     patch({ highlights: [...(live.current.highlights || []), h] });
     getSelection().removeAllRanges();
     setPop(null);
-    if (withNote) editMark(h.id);
+    if (withNote) editMark(h.id, true);
   };
   const bookmarks = [...(rec.bookmarks || [])].sort((a, b) => a.block - b.block);
   const marked = bookmarks.find((b) => b.block === top);

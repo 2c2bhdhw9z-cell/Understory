@@ -82,5 +82,36 @@ await withOS(async (os) => {
     await row.waitFor();
     await close(win);
   }
+  // Reader: the library header keeps its width; select, highlight, remove and undo without a keyboard.
+  {
+    const win = await os.open('reader');
+    assert.ok((await win.getByRole('heading', { name: 'Reading room' }).boundingBox()).width > 300, 'header is not squeezed');
+    await win.getByRole('button', { name: 'Read "Field notes"' }).tap();
+    await win.locator('.reader-page p').first().waitFor();
+    await win.getByRole('button', { name: 'Larger text' }).or(win.getByRole('button', { name: 'Text and page settings' })).first().tap();
+    await win.getByRole('button', { name: 'Larger text' }).tap();
+    await win.getByRole('button', { name: 'Text and page settings' }).tap();
+    // What a long press and the selection handles produce; they send no touch events to the page.
+    await win.locator('.reader-page p').first().evaluate((p) => {
+      const text = document.createTreeWalker(p, NodeFilter.SHOW_TEXT).nextNode();
+      const range = document.createRange();
+      range.setStart(text, 0);
+      range.setEnd(text, Math.min(20, text.length));
+      getSelection().removeAllRanges();
+      getSelection().addRange(range);
+    });
+    await win.getByRole('button', { name: 'Highlight leaf' }).tap();
+    const mark = win.locator('mark.reader-hl-leaf').first();
+    await mark.tap();
+    await page.getByRole('button', { name: 'Remove highlight' }).waitFor();
+    assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'TEXTAREA');
+    await page.getByRole('button', { name: 'Remove highlight' }).tap();
+    await mark.waitFor({ state: 'detached' });
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).tap();
+    await mark.waitFor();
+    await win.getByRole('button', { name: 'Library' }).tap();
+    await win.locator('.reader-open', { hasText: 'Field notes' }).waitFor();
+    await close(win);
+  }
 }, PHONE);
 console.log('phone writing ok');
