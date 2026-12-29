@@ -1,4 +1,4 @@
-import { html, render, useState, useEffect, SideItem } from '@os/ui';
+import { html, render, useState, useEffect, useLayoutEffect, SideItem } from '@os/ui';
 import { Appearance } from './appearance.js';
 import { Account } from './account.js';
 import { Storage } from './storage.js';
@@ -19,7 +19,8 @@ const known = (id) => SECTIONS.some((s) => s.id === id);
 function Settings({ ctx }) {
   const [section, setSection] = useState(known(ctx.args?.section) ? ctx.args.section : 'appearance');
   const current = SECTIONS.find((s) => s.id === section);
-  useEffect(() => ctx.onArgs((a) => known(a?.section) && setSection(a.section)), []);
+  // A layout effect: args sent right after mounting must not fall between the first render and the listener.
+  useLayoutEffect(() => ctx.onArgs((a) => known(a?.section) && setSection(a.section)), []);
   useEffect(() => {
     ctx.setTitle(current.label);
     ctx.remember({ section });

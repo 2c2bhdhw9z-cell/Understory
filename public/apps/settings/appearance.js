@@ -1,4 +1,4 @@
-import { html, useState, useEffect, Icon, fmt } from '@os/ui';
+import { html, useState, useLayoutEffect, Icon, fmt } from '@os/ui';
 import { ACCENTS } from '/core/state.js';
 import { Group, Toggle, Choices, chime } from './parts.js';
 
@@ -51,7 +51,7 @@ function WallpaperPreview({ kind }) {
 
 export function Appearance({ ctx }) {
   const [values, setValues] = useState(() => ({ ...ctx.settings.get() }));
-  useEffect(() => ctx.settings.subscribe((next) => setValues({ ...next })), []);
+  useLayoutEffect(() => ctx.settings.subscribe((next) => setValues({ ...next })), []);
   const set = (key, value) => {
     ctx.settings.set(key, value).catch((e) => ctx.toast('Could not save: ' + e.message));
     if (key === 'clock24') ctx.setTitle('Appearance'); // redraws the top bar, so its clock follows at once

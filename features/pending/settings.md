@@ -2,8 +2,6 @@
 
 - Themes: click Settings in the dock and, under Appearance, click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto takes your device's light or dark mode).
 - Accent colour: in Appearance click Moss, Amber, Berry, Lake, Clay or Violet; buttons, highlights and the dock dot take that colour at once.
-- Wallpaper: in Appearance click Forest, Rain, Snow or Plain; the desktop behind the windows changes.
-- Living garden switch: in Appearance turn "Living garden" off and the desktop plants disappear; turn it on and they return.
 - 24-hour clock: in Appearance turn "24-hour clock" off and the top-bar clock shows AM/PM at once, also after a reload.
 - Sounds switch: in Appearance turn "Sounds" off and on again; switching it on plays a short chime, and so does "Send a test notification" while it is on.
 - Change appearance from the desktop: right-click the desktop and choose "Change appearance"; Settings opens at Appearance.
