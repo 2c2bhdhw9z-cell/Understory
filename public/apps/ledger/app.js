@@ -6,6 +6,7 @@ import * as M from './model.js';
 import { TxForm, emptyDraft, draftOf, readDraft } from './forms.js';
 import { Overview, Budgets, Accounts } from './views.js';
 import { Roots, docRef } from '/core/roots.js';
+import { isPhone, isTouch } from '/core/device.js';
 
 const TABS = [['overview', 'Overview'], ['tx', 'Transactions'], ['budgets', 'Budgets'], ['recurring', 'Recurring'], ['accounts', 'Accounts']].map(([value, label]) => ({ value, label }));
 const CATEGORIES = [['Groceries', 'expense'], ['Eating out', 'expense'], ['Rent', 'expense'], ['Utilities', 'expense'], ['Transport', 'expense'], ['Health', 'expense'], ['Shopping', 'expense'], ['Fun', 'expense'], ['Other', 'expense'], ['Salary', 'income'], ['Other income', 'income']];
@@ -116,7 +117,9 @@ function Ledger({ ctx }) {
     setAdd({ ...emptyDraft(add.date), kind: add.kind, account: add.account });
     if (value.date <= today || !every) setMonthRaw(M.monthOf(value.date));
     ctx.toast(every && value.date > today ? `Recurring entry saved. First one on ${fmt.date(new Date(value.date + 'T12:00'))}.` : `Added ${cash(value.amount, true)} ${value.payee || value.category}`);
-    amountRef.current?.focus();
+    // On a touch screen the keyboard would stay up over the new entry.
+    if (isTouch()) document.activeElement?.blur();
+    else amountRef.current?.focus();
   });
   const saveEdit = () => once(async () => {
     const { value, every, transfer, error } = readDraft(edit.draft, categories, accounts);
@@ -156,7 +159,10 @@ function Ledger({ ctx }) {
   };
 
   // Editing starts in the amount box; Escape or Cancel hands the keyboard back to the row.
-  useEffect(() => { editBox.current?.querySelector('input')?.select(); }, [edit?.id]);
+  useEffect(() => {
+    if (isTouch()) editBox.current?.scrollIntoView({ block: 'nearest' }); // no keyboard unasked
+    else editBox.current?.querySelector('input')?.select();
+  }, [edit?.id]);
   const closeEdit = () => {
     const list = editBox.current?.parentNode, id = edit.id;
     setEdit(null);
@@ -199,7 +205,7 @@ function Ledger({ ctx }) {
     ctx.toast(`Imported ${made.length} from ${from}`, { action: 'Undo', onAction: async () => { for (const [col, doc] of [...made.map((t) => [txCol, t]), ...added]) await col.remove(doc.id).catch(() => {}); } });
   };
   const importMenu = (e) => ctx.contextMenu(e, [
-    { label: 'CSV from this computer…', icon: 'upload', onClick: () => filePick.current.click() },
+    { label: isPhone() ? 'CSV from this phone…' : 'CSV from this computer…', icon: 'upload', onClick: () => filePick.current.click() },
     { label: 'CSV from Files…', icon: 'folder-open', onClick: async () => {
       const path = await ctx.pickFile({ extensions: ['.csv'] });
       if (path) importText(await ctx.fs.readText(path), ctx.paths.basename(path));
@@ -270,7 +276,7 @@ function Ledger({ ctx }) {
         <div class="ledger-dayhead"><span>${new Date(d + 'T12:00').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span><span>${cash(M.sum(shown.filter((t) => t.date === d)), true)}</span></div>
         ${shown.filter((t) => t.date === d).map((t) => row(t))}
       </div>`)}
-      ${ready && !shown.length && html`<${EmptyState} icon="receipt" title=${txs.length ? 'Nothing matches here' : 'No transactions yet'} hint=${txs.length ? 'Try another month, clear the filters or tick “All months”.' : 'Fill in an amount above and press Enter, or import a CSV file.'} />`}`;
+      ${ready && !shown.length && html`<${EmptyState} icon="receipt" title=${txs.length ? 'Nothing matches here' : 'No transactions yet'} hint=${txs.length ? 'Try another month, clear the filters or tick “All months”.' : isTouch() ? 'Fill in an amount above and tap Add, or import a CSV file.' : 'Fill in an amount above and press Enter, or import a CSV file.'} />`}`;
   };
 
   const recurringView = () => html`
@@ -301,8 +307,8 @@ function Ledger({ ctx }) {
         <${IconButton} icon="chevron-right" title="Next month" onClick=${() => setMonth(M.addMonths(month, 1))} />
         ${month !== M.monthOf(today) && html`<${Button} small onClick=${() => setMonth(M.monthOf(today))}>This month<//>`}
       </div>
-      <${Button} icon="upload" variant="ghost" onClick=${importMenu}>Import<//>
-      <${Button} icon="download" variant="ghost" onClick=${exportMenu}>Export<//>
+      <${Button} icon="upload" variant="ghost" title="Import CSV" onClick=${importMenu}><span class="ledger-word">Import</span><//>
+      <${Button} icon="download" variant="ghost" title="Export CSV" onClick=${exportMenu}><span class="ledger-word">Export</span><//>
       <input ref=${filePick} type="file" accept=".csv,text/csv" class="hidden" aria-label="CSV file"
         onChange=${async (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) importText(await f.text(), f.name); }} />
     </div>
