@@ -1,5 +1,5 @@
 ## Sketch
-- Brush, pencil and marker: pick Brush, Pencil or the marker nib in the left tool rail (or press B, P, M) and drag on the picture; each leaves its own kind of line.
+- Brush, pencil and marker: pick Brush, Pencil or Marker in the left tool rail (or press B, P, M) and drag on the picture; each leaves its own kind of line.
 - Eraser: pick Eraser (E) and drag over paint to remove it.
 - Fill bucket: draw a closed rectangle, pick Fill bucket (F), choose a colour and click inside it; the Tolerance slider widens or narrows what gets filled.
 - Line, rectangle and ellipse: pick Line, Rectangle or Ellipse and drag; hold Shift for straight angles, squares and circles, or tick "Filled shape" for solid ones.
@@ -18,3 +18,6 @@
 - Open a picture: press Open and pick a PNG, JPEG, WebP or GIF from your files.
 - Download: press the download arrow to get the picture as a PNG on your computer.
 - Draft: draw something, close the window or reload the page, open Sketch again and the unsaved drawing with its layers is still there.
+- Copy and paste: with "Select and move", drag a box and press Ctrl+C then Ctrl+V; the copy lands on a new layer, ready to drag (Ctrl+X cuts, Ctrl+A selects everything; a picture copied on your computer can be pasted too).
+- Add picture as layer: press "Add picture" under the layer buttons and pick a file, or drag an image file from your computer onto the canvas; drag it into place and press Esc.
+- Clear layer: press "Clear layer" to erase just the current layer (Undo brings it back).

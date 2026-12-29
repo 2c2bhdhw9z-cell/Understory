@@ -317,7 +317,7 @@ function Sketch({ ctx }) {
 
   // ---------------------------------------------------------------- layers
 
-  const structural = (fn) => { settle(); pushHistory(); fn(S.doc); S.sel = null; changed(); };
+  const structural = (fn) => { if (!S.doc) return; settle(); pushHistory(); fn(S.doc); S.sel = null; changed(); };
   const addLayer = () => structural((d) => {
     let n = d.layers.length;
     while (d.layers.some((l) => l.name === `Layer ${n}`)) n++;
@@ -377,6 +377,56 @@ function Sketch({ ctx }) {
     replaceLayer(S.doc.active, (l) => ({ ...l, opacity: value / 100 }));
     changed();
   };
+
+  // ---------------------------------------------------------------- clipboard and placed pictures
+
+  /** The selected pixels of the active layer as their own canvas. */
+  const selected = () => {
+    if (!S.sel) return null;
+    if (S.floating) return cloneCanvas(S.floating.canvas);
+    const { x, y, w, h } = S.sel;
+    const piece = makeCanvas(w, h);
+    piece.getContext('2d').drawImage(activeLayer().canvas, x, y, w, h, 0, 0, w, h);
+    return piece;
+  };
+  const copy = () => {
+    const piece = selected();
+    if (!piece) return ctx.toast('Select an area first (the arrow tool).');
+    S.clip = piece;
+    piece.toBlob((b) => navigator.clipboard?.write?.([new ClipboardItem({ 'image/png': b })]).catch(() => {}));
+    ctx.toast('Copied');
+  };
+  const cut = () => { if (!S.sel) return; copy(); clearSelection(); };
+  /** Lays a picture on a new layer as a floating selection, ready to be dragged into place. */
+  const place = (source, name) => {
+    settle();
+    const d = S.doc;
+    const k = Math.min(1, d.w / source.width, d.h / source.height);
+    const piece = makeCanvas(source.width * k, source.height * k);
+    piece.getContext('2d').drawImage(source, 0, 0, piece.width, piece.height);
+    pushHistory();
+    let n = 1;
+    while (d.layers.some((l) => l.name === (n > 1 ? `${name} ${n}` : name))) n++;
+    const layer = makeLayer(d.w, d.h, n > 1 ? `${name} ${n}` : name);
+    const at = d.layers.findIndex((l) => l.key === d.active) + 1;
+    d.layers = [...d.layers.slice(0, at), layer, ...d.layers.slice(at)];
+    d.active = layer.key;
+    const x = Math.round((d.w - piece.width) / 2);
+    const y = Math.round((d.h - piece.height) / 2);
+    S.floating = { key: layer.key, canvas: piece, x, y };
+    S.sel = { x, y, w: piece.width, h: piece.height };
+    setToolPref('select');
+    changed();
+    stageRef.current.focus({ preventScroll: true });
+  };
+  const placeFile = async (blob, name = 'Picture') => {
+    try { place(await createImageBitmap(blob), name); } catch { ctx.toast('That file is not a readable picture.'); }
+  };
+  const addPicture = async () => {
+    const path = await ctx.pickFile({ extensions: IMAGES, folder: '/Pictures' });
+    if (path) await placeFile(await ctx.fs.readBlob(path), stem(path));
+  };
+  const clearLayer = () => { settle(); if (!canPaint()) return; S.sel = null; change((g, c) => g.clearRect(0, 0, c.width, c.height)); };
 
   // ---------------------------------------------------------------- pointer
 
@@ -602,7 +652,9 @@ function Sketch({ ctx }) {
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (mod && k === 'y') { e.preventDefault(); redo(); }
     else if (mod && k === 'a') { e.preventDefault(); setTool('select'); S.sel = { x: 0, y: 0, w: S.doc.w, h: S.doc.h }; refresh(); }
-    else if (mod) return;
+    else if (mod && k === 'c') { e.preventDefault(); copy(); }
+    else if (mod && k === 'x') { e.preventDefault(); cut(); }
+    else if (mod) return; // Ctrl+V arrives as a paste event
     else if (e.key === ' ') { e.preventDefault(); S.space = true; }
     else if (e.key === 'Escape') deselect();
     else if (e.key === 'Enter' && S.floating) deselect();
@@ -637,6 +689,22 @@ function Sketch({ ctx }) {
     el.addEventListener('keydown', onKey);
     el.addEventListener('keyup', onUp);
     return () => { el.removeEventListener('keydown', onKey); el.removeEventListener('keyup', onUp); };
+  }, []);
+
+  const pasted = useRef();
+  pasted.current = (e) => {
+    if (e.target.closest?.('input, textarea') || !S.doc) return;
+    const file = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith('image/'))?.getAsFile();
+    // Our own copy wins while the system clipboard holds nothing newer we can read.
+    if (file) placeFile(file, 'Pasted');
+    else if (S.clip) place(S.clip, 'Pasted');
+    else return;
+    e.preventDefault();
+  };
+  useEffect(() => {
+    const onPaste = (e) => { if (ctx.window.isFocused()) pasted.current(e); };
+    document.addEventListener('paste', onPaste);
+    return () => document.removeEventListener('paste', onPaste);
   }, []);
 
   useEffect(() => { ctx.setTitle(S.doc ? `${S.dirty ? '• ' : ''}${S.path ? stem(S.path) : 'Untitled'}` : ''); }, [S.path, S.dirty, !!S.doc]);
@@ -699,6 +767,10 @@ function Sketch({ ctx }) {
       <${IconButton} icon="layers" title="Merge down" disabled=${index <= 0} onClick=${mergeDown} />
       <${IconButton} icon="trash-2" title="Delete layer" disabled=${!d || d.layers.length < 2} onClick=${deleteLayer} />
     </div>
+    <div class="row wrap">
+      <${Button} small icon="image" title="Put a picture from your files on a new layer" onClick=${addPicture}>Add picture<//>
+      <${Button} small icon="x-circle" title="Erase everything on this layer" onClick=${clearLayer}>Clear layer<//>
+    </div>
     ${act && html`<label class="sketch-slider"><span>Layer</span><input type="range" aria-label="Layer opacity" min="0" max="100" value=${Math.round(act.opacity * 100)} onInput=${(e) => fadeLayer(+e.target.value)} onChange=${() => { S.fading = false; }} /><output>${Math.round(act.opacity * 100)}%</output></label>`}
     <div class="sketch-layers">${d && d.layers.slice().reverse().map((l) => html`
       <div class=${cls('sketch-layer', l.key === d.active && 'active')} key=${l.key} data-layer=${l.name}>
@@ -736,7 +808,9 @@ function Sketch({ ctx }) {
         ${TOOLS.map(([id, icon, label, key]) => html`<${IconButton} key=${id} icon=${icon} title=${`${label} (${key.toUpperCase()})`} active=${tool === id} onClick=${() => setTool(id)} />`)}
         <span class="sketch-current" style=${`background:${color}`} title=${'Current colour ' + color}></span>
       </div>
-      <div class=${cls('sketch-stage', 'tool-' + tool)} ref=${stageRef} tabindex="0" onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
+      <div class=${cls('sketch-stage', 'tool-' + tool)} ref=${stageRef} tabindex="0" onPointerDown=${down}
+        onDragOver=${(e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); } }}
+        onDrop=${(e) => { e.preventDefault(); e.stopPropagation(); const f = e.dataTransfer.files[0]; if (f && S.doc) placeFile(f, f.name.replace(/\.[^.]+$/, '')); }} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
         onPointerLeave=${() => { if (cursorRef.current) cursorRef.current.style.display = 'none'; }} onContextMenu=${(e) => e.preventDefault()}>
         <div class="sketch-paper" style=${d ? `width:${d.w}px;height:${d.h}px;transform:translate(${view.x}px,${view.y}px) scale(${view.z})` : 'display:none'}>
           <canvas ref=${canvasRef} class=${view.z > 3 ? 'pixels' : ''} aria-label="Drawing"></canvas>

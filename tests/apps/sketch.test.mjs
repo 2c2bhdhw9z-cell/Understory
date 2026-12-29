@@ -190,4 +190,125 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Colours and layers' }).click();
   await os.shot('sketch-narrow');
 });
+
+// Keyboard use, clipboard, placed pictures and layer handling, on a second fresh account.
+await withOS(async (os) => {
+  const { page } = os;
+  await os.register('bo');
+  const win = await os.open('sketch');
+  const canvas = win.getByLabel('Drawing');
+  await until(() => canvas.evaluate((c) => c.width === 1200), 'canvas');
+  await sleep(300);
+  const at = async (x, y) => { const b = await canvas.boundingBox(); const w = await canvas.evaluate((c) => [c.width, c.height]); return [b.x + (x * b.width) / w[0], b.y + (y * b.height) / w[1]]; };
+  const drag = async (a, b) => {
+    await page.mouse.move(...(await at(...a)));
+    await page.mouse.down();
+    await page.mouse.move(...(await at(...b)), { steps: 10 });
+    await page.mouse.up();
+    await sleep(60);
+  };
+  const click = async (x, y) => { await page.mouse.click(...(await at(x, y))); await sleep(80); };
+  const dark = (x, y, w, h) => canvas.evaluate((c, r) => { const d = c.getContext('2d').getImageData(...r).data; let n = 0; for (let i = 0; i < d.length; i += 4) if (d[i] < 120 && d[i + 3] > 200) n++; return n; }, [x, y, w, h]);
+  const layers = win.locator('.sketch-layer');
+
+  // text typed with the keyboard only, after clicking the picture
+  await page.mouse.click(...(await at(600, 700)));
+  await page.keyboard.press('t');
+  await click(100, 100);
+  await page.keyboard.type('Moss and fern', { delay: 60 });
+  await page.keyboard.press('Enter');
+  await sleep(150);
+  assert.ok((await dark(100, 100, 320, 60)) > 300, 'text placed');
+  await page.keyboard.press('Control+z');
+  await sleep(100);
+  assert.equal(await dark(100, 100, 320, 60), 0, 'ctrl+z');
+  await page.keyboard.press('Control+Shift+Z');
+  await sleep(100);
+  assert.ok((await dark(100, 100, 320, 60)) > 300, 'ctrl+shift+z');
+
+  // Shift keeps a rectangle square; [ and ] change the size
+  await win.getByLabel('Hex colour').fill('#111111');
+  await win.getByLabel('Hex colour').press('Enter');
+  await win.getByRole('button', { name: /^Rectangle/ }).click();
+  await page.keyboard.down('Shift');
+  await drag([500, 300], [700, 350]);
+  await page.keyboard.up('Shift');
+  assert.ok((await dark(520, 498, 160, 6)) > 200, 'square bottom edge at 500');
+  await page.keyboard.press('b');
+  const before = +(await win.getByLabel('Size', { exact: true }).inputValue());
+  await page.keyboard.press(']');
+  assert.ok(+(await win.getByLabel('Size', { exact: true }).inputValue()) > before, 'bigger');
+  await page.keyboard.press('[');
+
+  // select, delete, select all, copy, paste as a new layer
+  await page.keyboard.press('s');
+  await drag([480, 280], [720, 520]);
+  await page.keyboard.press('Delete');
+  await sleep(100);
+  assert.equal(await dark(490, 290, 220, 220), 0, 'delete clears the selection');
+  await page.keyboard.press('Control+a');
+  await page.keyboard.press('Control+c');
+  await page.keyboard.press('Control+v');
+  await until(async () => (await layers.count()) === 3, 'pasted layer');
+  await page.keyboard.press('Escape');
+  assert.ok((await win.locator('.sketch-layer.active').innerText()).includes('Pasted'));
+
+  // rename, duplicate, reorder, clear
+  await win.locator('[data-layer="Layer 1"] .sketch-layername').dblclick();
+  await page.locator('.modal input').fill('Ink');
+  await page.locator('.modal').getByRole('button', { name: 'Rename' }).click();
+  await win.locator('[data-layer="Ink"]').waitFor();
+  await win.getByRole('button', { name: 'Duplicate layer' }).click();
+  await win.locator('[data-layer="Ink copy"]').waitFor();
+  await win.getByRole('button', { name: 'Move layer up' }).click();
+  assert.equal(await layers.first().getAttribute('data-layer'), 'Ink copy');
+  await win.getByRole('button', { name: 'Move layer down' }).click();
+  await win.getByRole('button', { name: 'Delete layer' }).click();
+  await win.locator('[data-layer="Ink"] .sketch-layername').click();
+  await win.getByRole('button', { name: 'Clear layer' }).click();
+  await win.locator('[data-layer="Pasted"]').getByRole('button', { name: 'Hide layer' }).click();
+  await sleep(100);
+  assert.equal(await dark(100, 100, 320, 60), 0, 'cleared');
+
+  // Ctrl+scroll zooms
+  const w0 = (await canvas.boundingBox()).width;
+  await page.mouse.move(...(await at(600, 400)));
+  await page.keyboard.down('Control');
+  await page.mouse.wheel(0, -300);
+  await page.keyboard.up('Control');
+  await until(async () => (await canvas.boundingBox()).width > w0 * 1.3, 'ctrl wheel');
+  await win.getByRole('button', { name: 'Fit to window' }).click();
+
+  // canvas size, save twice with Ctrl+S, open a JPEG, add a picture
+  await win.getByRole('button', { name: 'Canvas size' }).click();
+  await page.locator('.modal').getByLabel('Width').fill('1000');
+  await page.locator('.modal').getByRole('button', { name: 'Resize' }).click();
+  await until(() => canvas.evaluate((c) => c.width === 1000), 'resized');
+  await page.keyboard.press('Control+s');
+  await page.getByLabel('File name').fill('twice');
+  await page.locator('.modal').getByRole('button', { name: 'Save' }).click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=/Pictures/twice.png')).status === 200, 'saved');
+  const size1 = (await os.api('GET', '/api/fs/stat?path=/Pictures/twice.png')).data.size;
+  await win.getByLabel('Drawing').click({ position: { x: 20, y: 20 } });
+  await page.keyboard.press('b');
+  await drag([200, 600], [800, 650]);
+  await page.keyboard.press('Control+s');
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=/Pictures/twice.png')).data.size !== size1, 'saved again without asking');
+  assert.equal(await page.locator('.modal').count(), 0);
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 300; c.height = 200;
+    const g = c.getContext('2d'); g.fillStyle = '#c6486f'; g.fillRect(0, 0, 300, 200);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/jpeg'));
+    await (await import('/core/data.js')).fs.write('/Pictures/pink.jpg', blob);
+  });
+  await win.getByRole('button', { name: 'Add picture' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'pink.jpg' }).dblclick();
+  await win.locator('[data-layer="pink"]').waitFor();
+  await page.keyboard.press('Escape');
+  await win.getByRole('button', { name: 'Open', exact: true }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Discard' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'pink.jpg' }).dblclick();
+  await until(() => canvas.evaluate((c) => c.width === 300 && c.height === 200), 'jpeg opened');
+  await os.shot('sketch-jpeg');
+});
 console.log('sketch: ok');
