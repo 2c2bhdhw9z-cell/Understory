@@ -81,7 +81,7 @@ export class Auth {
 
   login({ username, password }) {
     const user = this.findByName(username);
-    const ok = this.guard(String(username || '').toLowerCase(), () => !!user && this.checkPassword(user, password));
+    const ok = this.guard('login:' + String(username || '').toLowerCase().slice(0, 64), () => !!user && this.checkPassword(user, password));
     if (!ok) throw new HttpError(401, 'Wrong username or password.');
     return user;
   }

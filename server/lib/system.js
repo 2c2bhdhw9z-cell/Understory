@@ -1,6 +1,15 @@
 import { HttpError, id } from './util.js';
 
 const DEFAULT_SETTINGS = { theme: 'dark', accent: 'moss', wallpaper: 'forest', garden: true, sounds: true, clock24: true };
+// Far outside these, stepping a repeating reminder forward would freeze the server for everyone.
+const MIN_TIME = Date.UTC(1900, 0, 1);
+const MAX_TIME = Date.UTC(9999, 0, 1);
+
+/** app and args only say what to open; anything bigger than that is dropped. */
+const target = (app, args) => ({
+  app: typeof app === 'string' && /^[a-z0-9_-]{1,48}$/i.test(app) ? app : null,
+  args: args && typeof args === 'object' && JSON.stringify(args).length <= 4096 ? args : null,
+});
 
 /** Settings, per-app preferences, notifications, reminders and the activity log. */
 export class System {
@@ -38,7 +47,7 @@ export class System {
 
   notify(uid, { title, body = '', app = null, args = null }) {
     if (!title) throw new HttpError(400, 'A notification needs a title.');
-    const n = { id: id(), title: String(title).slice(0, 140), body: String(body).slice(0, 600), app, args, createdAt: Date.now(), read: false };
+    const n = { id: id(), title: String(title).slice(0, 140), body: String(body).slice(0, 600), ...target(app, args), createdAt: Date.now(), read: false };
     this.saveNotifications(uid, [n, ...this.notifications(uid)]);
     this.events.emit(uid, 'notify', { notification: n });
     return n;
@@ -57,9 +66,9 @@ export class System {
   setReminder(uid, rid, r) {
     if (!/^[\w.:-]{1,100}$/.test(rid) || rid === '__proto__') throw new HttpError(400, 'Bad reminder id.');
     const at = Number(r?.at);
-    if (!Number.isFinite(at)) throw new HttpError(400, 'A reminder needs a time.');
+    if (!Number.isFinite(at) || at < MIN_TIME || at > MAX_TIME) throw new HttpError(400, 'A reminder needs a time.');
     const repeat = ['daily', 'weekly', 'monthly', 'yearly'].includes(r.repeat) ? r.repeat : null;
-    const item = { id: rid, at, repeat, title: String(r.title || 'Reminder').slice(0, 140), body: String(r.body || '').slice(0, 600), app: r.app || null, args: r.args || null };
+    const item = { id: rid, at, repeat, title: String(r.title || 'Reminder').slice(0, 140), body: String(r.body || '').slice(0, 600), ...target(r.app, r.args) };
     this.reminders(uid)[rid] = item;
     this.store.write(`u/${uid}/reminders.json`, this.reminders(uid));
     return item;
@@ -83,12 +92,18 @@ export class System {
     for (const uid of Object.keys(this.auth.users())) {
       for (const r of Object.values(this.reminders(uid))) {
         if (r.at > now) continue;
-        this.notify(uid, r);
-        if (r.repeat) {
-          let next = r.at;
-          while (next <= now) next = System.advance(next, r.repeat);
-          this.setReminder(uid, r.id, { ...r, at: next });
-        } else this.removeReminder(uid, r.id);
+        // One person's broken reminder must never hold up anyone else's.
+        try {
+          this.notify(uid, r);
+          if (r.repeat) {
+            let next = Math.max(r.at, MIN_TIME);
+            while (next <= now) next = System.advance(next, r.repeat);
+            this.setReminder(uid, r.id, { ...r, at: next });
+          } else this.removeReminder(uid, r.id);
+        } catch (e) {
+          console.error(e);
+          this.removeReminder(uid, r.id);
+        }
       }
     }
   }

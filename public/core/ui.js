@@ -14,8 +14,23 @@ export const cls = (...a) => a.filter(Boolean).join(' ');
 
 export const escapeHtml = (s) => String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
-/** Safe HTML from Markdown. */
-export const markdown = (text) => DOMPurify.sanitize(marked.parse(String(text || ''), { gfm: true, breaks: true }), { ADD_ATTR: ['target', 'data-wiki'] });
+// Markdown may come from anywhere (an import, an upload), so it must not borrow the OS's classes to fake a
+// lock screen or dialog. Only the classes the renderers themselves add survive, in every sanitize call.
+DOMPurify.addHook('uponSanitizeAttribute', (node, data) => {
+  if (data.attrName === 'class') {
+    data.attrValue = data.attrValue.split(/\s+/).filter((c) => /^(language-|notes-)/.test(c)).join(' ');
+    data.keepAttr = !!data.attrValue;
+  } else if (data.attrName === 'xlink:href' || (data.attrName === 'href' && node.nodeName === 'AREA')) {
+    data.keepAttr = false; // link forms the previews' click handlers would miss
+  }
+});
+
+/** Safe HTML from Markdown: no scripts, no restyling of the page, nothing that posts or navigates this tab away. */
+export const markdown = (text) => DOMPurify.sanitize(marked.parse(String(text || ''), { gfm: true, breaks: true }), {
+  ADD_ATTR: ['target', 'data-wiki'],
+  FORBID_TAGS: ['style', 'form', 'button', 'textarea', 'select', 'option', 'dialog', 'iframe', 'map', 'area', 'svg', 'math'],
+  FORBID_ATTR: ['style', 'action', 'formaction', 'form', 'popover', 'popovertarget', 'autofocus'],
+});
 
 export const iconNames = Object.keys(ICONS);
 export function iconSvg(name, size = 18) {

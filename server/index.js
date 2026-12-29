@@ -57,9 +57,20 @@ route('GET', '/api/health', () => ({ ok: true, name: 'Understory', uptime: Math.
 
 const hooks = { register: [], deleteUser: [] };
 
+/** The browser's cookie is about to be replaced, so its old session ends; pages still showing someone else reload. */
+function replaceSession(c, user) {
+  const old = auth.fromRequest(c.req);
+  if (old) {
+    if (old.user.id !== user.id) events.emitSession(old.key, 'session-ended');
+    events.dropSession(old.key);
+    auth.endSession(old.key);
+  }
+  auth.startSession(user, c.req, c.res);
+}
+
 route('POST', '/api/auth/register', async (c) => {
   const user = auth.register(await c.json());
-  auth.startSession(user, c.req, c.res);
+  replaceSession(c, user);
   system.notify(user.id, { title: 'Welcome to Understory', body: 'Press Ctrl+K to search everything. Your work is saved on the server as you go.' });
   for (const fn of hooks.register) { try { await fn(user); } catch (e) { console.error(e); } }
   return { user: auth.public(user), locked: false };
@@ -67,7 +78,7 @@ route('POST', '/api/auth/register', async (c) => {
 
 route('POST', '/api/auth/login', async (c) => {
   const user = auth.login(await c.json());
-  auth.startSession(user, c.req, c.res);
+  replaceSession(c, user);
   return { user: auth.public(user), locked: false };
 }, { public: true });
 
@@ -221,12 +232,18 @@ async function api(req, res, url) {
     async json() {
       const body = await readBody(req, 8 * 1024 * 1024);
       if (!body.length) return {};
-      try { return JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON.'); }
+      let value;
+      try { value = JSON.parse(body.toString('utf8')); } catch { throw new HttpError(400, 'Invalid JSON.'); }
+      if (!value || typeof value !== 'object') throw new HttpError(400, 'Expected a JSON object.');
+      return value;
     },
   };
   if (!r.opts.public) {
     const found = auth.fromRequest(req);
     if (!found) throw new HttpError(401, 'Sign in first.');
+    // A page names the person it is showing. If the cookie now belongs to someone else, it must not read or write.
+    const shown = req.headers['x-understory-user'] || url.searchParams.get('user');
+    if (shown && shown !== found.user.id) throw new HttpError(401, 'Someone else is signed in here now.');
     Object.assign(ctx, found);
     if (found.session.locked && !r.opts.allowLocked) throw new HttpError(423, 'The screen is locked.');
   }

@@ -105,7 +105,7 @@ export function showLock(host, user, { onUnlock }) {
         <input ref=${ref} class="input" type="password" placeholder="Password" aria-label="Password" value=${password} onInput=${(e) => setPassword(e.target.value)} />
         <div class="gate-error" role="alert">${error}</div>
         <button class="btn btn-primary" disabled=${!password}>Unlock</button>
-        <button type="button" class="btn btn-ghost" onClick=${async () => { await api.post('/api/auth/logout'); location.reload(); }}>Sign out</button>
+        <button type="button" class="btn btn-ghost" onClick=${async () => { await api.post('/api/auth/logout').catch(() => {}); location.reload(); }}>Sign out</button>
       </form>
     </div>`;
   }

@@ -3,6 +3,7 @@ import { HttpError, id, mimeFor, isTextMime } from './util.js';
 
 const MAX_VERSIONS = 40;
 const VERSION_GAP = 60_000;
+const MAX_DEPTH = 40; // deeper paths only serve to stall the single-threaded server
 const DEFAULT_DIRS = ['Documents', 'Pictures', 'Music', 'Projects', 'Downloads'];
 
 /** A per-user virtual file system. Names are unique inside a folder; deleted nodes move to the 'trash' parent. */
@@ -44,6 +45,10 @@ export class VFS {
     return name;
   }
 
+  static checkDepth(p) {
+    if (p.split('/').length - 1 > MAX_DEPTH) throw new HttpError(400, `Folders can only be nested ${MAX_DEPTH} deep.`);
+  }
+
   children(uid, pid) { return Object.values(this.tree(uid).nodes).filter((n) => n.parent === pid); }
   child(uid, pid, name) { return this.children(uid, pid).find((n) => n.name === name); }
 
@@ -62,7 +67,10 @@ export class VFS {
     return n;
   }
 
-  byId(uid, nid) { return this.tree(uid).nodes[nid] || null; }
+  byId(uid, nid) {
+    const nodes = this.tree(uid).nodes;
+    return Object.hasOwn(nodes, nid) ? nodes[nid] : null; // "__proto__" and friends are not files
+  }
 
   pathOf(uid, n) {
     const nodes = this.tree(uid).nodes;
@@ -118,6 +126,7 @@ export class VFS {
   }
 
   mkdir(uid, p, { recursive = false, exclusive = false } = {}) {
+    VFS.checkDepth(VFS.normalize(p));
     const parts = VFS.normalize(p).split('/').filter(Boolean);
     let node = this.tree(uid).nodes.root;
     let created = null;
@@ -145,6 +154,7 @@ export class VFS {
 
   write(uid, p, data, { overwrite = true, snapshot = false } = {}) {
     const norm = VFS.normalize(p);
+    VFS.checkDepth(norm);
     const name = VFS.checkName(path.posix.basename(norm));
     const parentPath = path.posix.dirname(norm);
     let parent = this.resolve(uid, parentPath);
@@ -213,6 +223,7 @@ export class VFS {
     let dest = VFS.normalize(to);
     const existing = this.resolve(uid, dest);
     if (existing && existing.type === 'dir' && existing.id !== n.id) dest = VFS.normalize(`${dest}/${n.name}`);
+    VFS.checkDepth(dest);
     const parent = this.must(uid, path.posix.dirname(dest));
     const name = VFS.checkName(path.posix.basename(dest));
     for (let p = parent; p; p = this.byId(uid, p.parent)) {
@@ -234,6 +245,7 @@ export class VFS {
     let dest = VFS.normalize(to);
     const existing = this.resolve(uid, dest);
     if (existing && existing.type === 'dir') dest = VFS.normalize(`${dest}/${src.name}`);
+    VFS.checkDepth(dest);
     const parent = this.must(uid, path.posix.dirname(dest));
     for (let p = parent; p; p = this.byId(uid, p.parent)) {
       if (p.id === src.id) throw new HttpError(400, 'A folder cannot be copied into itself.');

@@ -12,9 +12,11 @@ export async function readBody(req, limit = 64 * 1024 * 1024) {
   let size = 0;
   for await (const c of req) {
     size += c.length;
-    if (size > limit) throw new HttpError(413, 'That file is too large (64 MB limit).');
-    chunks.push(c);
+    // Keep reading (and discarding) past the limit: stopping early drops the connection before the refusal arrives.
+    if (size <= limit) chunks.push(c);
+    else chunks.length = 0;
   }
+  if (size > limit) throw new HttpError(413, `That is too large (${Math.round(limit / 1048576)} MB limit).`);
   return Buffer.concat(chunks);
 }
 

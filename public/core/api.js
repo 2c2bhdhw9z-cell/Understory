@@ -1,4 +1,5 @@
 import { bus } from './bus.js';
+import { session } from './state.js';
 
 export const clientId = Math.random().toString(36).slice(2) + Date.now().toString(36);
 
@@ -12,6 +13,8 @@ addEventListener('pageshow', () => { unloading = false; });
 
 export async function request(method, url, { json, body, headers = {} } = {}) {
   const opts = { method, headers: { 'X-Understory': '1', 'X-Client-Id': clientId, ...headers }, credentials: 'same-origin' };
+  // The server refuses the request if the cookie now belongs to someone other than the person on screen.
+  if (session.user) opts.headers['X-Understory-User'] = session.user.id;
   if (json !== undefined) {
     opts.body = JSON.stringify(json);
     opts.headers['Content-Type'] = 'application/json';
@@ -39,7 +42,9 @@ export const api = {
 
 /** One EventSource per page; server events are re-published on the bus. */
 export function connectEvents() {
-  const source = new EventSource(`/api/events?client=${clientId}`);
+  const source = new EventSource(`/api/events?client=${clientId}&user=${encodeURIComponent(session.user?.id || '')}`);
+  // A refused reconnect (signed out, or someone else signed in) closes for good: ask once, which reloads on 401.
+  source.onerror = () => { if (source.readyState === EventSource.CLOSED) api.get('/api/settings').catch(() => {}); };
   source.onmessage = (e) => {
     const ev = JSON.parse(e.data);
     if (ev.type === 'db') bus.emit('db:' + ev.collection, ev);

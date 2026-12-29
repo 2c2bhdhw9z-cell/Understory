@@ -170,9 +170,11 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
     const now = Date.now();
     const json = (name, value) => ({ name, data: Buffer.from(JSON.stringify(value, null, 2)), modified: now });
     const items = vfs.all(uid).sort((a, b) => a.path.localeCompare(b.path));
+    // Some unzip tools read "\\" as a folder separator, which would let a name climb out of the chosen folder.
+    const safe = (p) => p.replaceAll('\\', '_');
     const entries = items.map((f) => (f.type === 'dir'
-      ? { name: `files${f.path}/`, modified: f.modified }
-      : { name: `files${f.path}`, data: store.readBin(vfs.blob(uid, f.id)), modified: f.modified }));
+      ? { name: `files${safe(f.path)}/`, modified: f.modified }
+      : { name: `files${safe(f.path)}`, data: store.readBin(vfs.blob(uid, f.id)), modified: f.modified }));
     const collections = {};
     for (const name of db.names(uid)) {
       const docs = db.list(uid, name);
@@ -233,7 +235,7 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
       if (!name.startsWith('files/') || name.endsWith('/.DS_Store')) continue;
       const parts = name.slice(6).split('/').filter(Boolean);
       if (!parts.length) continue;
-      if (!parts.every(isName)) { out.invalid++; continue; }
+      if (parts.length > 40 || !parts.every(isName)) { out.invalid++; continue; }
       for (let i = 1; i < parts.length; i++) dirs.add('/' + parts.slice(0, i).join('/'));
       if (name.endsWith('/')) dirs.add('/' + parts.join('/'));
       else files.set('/' + parts.join('/'), data);
@@ -345,7 +347,7 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
       if (!/^[\w.:-]{1,100}$/.test(rid) || rid === '__proto__' || Object.hasOwn(mine, rid)) continue;
       const at = Number(r?.at);
       // A one-off reminder whose time has passed would fire the moment it arrived.
-      if (!Number.isFinite(at) || (at <= Date.now() && !r.repeat)) continue;
+      if (!Number.isFinite(at) || at < Date.UTC(1900, 0, 1) || at >= Date.UTC(9999, 0, 1) || (at <= Date.now() && !r.repeat)) continue;
       out.reminders++;
       if (apply) system.setReminder(uid, rid, r);
     }
