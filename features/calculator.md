@@ -1,0 +1,24 @@
+## Calculator
+- Type a sum: open Calculator, type 2+3*4 on the keyboard (the answer previews as you type) and press Enter to get 14.
+- Keypad: click 7, ×, 8, = to get 56; after a result, an operator carries on from it and a digit starts again.
+- Copy an answer: click the copy icon next to the result.
+- Percent like a pocket calculator: type 200+10% and press Enter to get 220.
+- Scientific mode: click "Scientific", then sin, 3, 0, ), = to get 0.5; x², xʸ, n!, ln, log, cube root, π and e are there too.
+- Degrees or radians: in Scientific mode sin(30) is 0.5 with "DEG"; switch to "RAD" and cos(pi) is -1.
+- Clear errors: type 1/0 and press Enter; it says "Cannot divide by zero" and keeps what you typed.
+- History: every answer is listed under "History"; click the sum to edit it again or the answer to insert it, "Clear history" empties it (with Undo), and it is still there after a reload.
+- Tidy the history: right-click a line (or focus it and press Delete) to remove it, with Undo.
+- Recall earlier sums: press the up and down arrows in the expression field to walk through history.
+- Memory keys: MS stores the answer, M+ and M− add or subtract, MR inserts it, MC clears; "M = …" shows what is held, even after a reload.
+- Programmer mode: click "Programmer", type 255 and see HEX FF, OCT 377 and BIN 1111 1111 at once; click a base row to type in that base.
+- Bit operations: in Programmer mode use AND, OR, XOR, NOT, <<, >> (for example 1<<4 OR 1) and press Enter.
+- Word size and sign: choose 8, 16, 32 or 64-bit and "Signed" / "Unsigned" to see two's complement wrap-around (8-bit: 127+1 shows -128).
+- Bit toggles: in Programmer mode click any bit in the grid to flip it.
+- Unit converter: click "Convert", pick Length, Mass, Temperature, Volume, Area, Speed, Data or Time, and type in either box; every other unit is listed underneath.
+- Swap and copy units: press the two-arrows button to swap the units, or "Copy result".
+- Days between dates: click "Dates", choose From and To to see days, weeks, years/months and weekdays.
+- Add or subtract time from a date: under "Add or subtract" enter years, months, weeks or days to get the resulting weekday and date.
+- Graph functions: click "Graph", type x^2/4-3 in a "y =" box (add up to six with "Add function"; click the coloured dot to hide one).
+- Zoom and pan the graph: scroll to zoom, drag to pan, use the zoom buttons or "Reset view".
+- Trace values: move the pointer over the graph to read x and every y at that point.
+- Zeros, peaks and crossings: switch on "Zeros, peaks and crossings" to mark and list them; click one to centre the graph on it.
