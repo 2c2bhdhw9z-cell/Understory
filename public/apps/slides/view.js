@@ -79,8 +79,8 @@ export function fitStyle(slide) {
 // contenteditable="plaintext-only" keeps pasted markup out where the browser supports it.
 const PLAIN = (() => {
   const d = document.createElement('div');
-  try { d.contentEditable = 'plaintext-only'; } catch { return 'true'; }
-  return d.contentEditable === 'plaintext-only' ? 'plaintext-only' : 'true';
+  try { d.contentEditable = 'plaintext-only'; } catch { return ''; }
+  return d.contentEditable === 'plaintext-only' ? 'plaintext-only' : '';
 })();
 
 const hills = `<svg class="sl-deco sl-hills" viewBox="0 0 1280 190" preserveAspectRatio="none" aria-hidden="true" style="fill:var(--s-accent)">
@@ -108,7 +108,7 @@ export function slideHTML(slide, { theme = 'moss', editable = false, image, show
     }).join('');
     const empty = !String(slide[field] || '').trim();
     return editable
-      ? `<ul class="sl-list${empty ? ' is-empty' : ''}" contenteditable="true" role="textbox" aria-multiline="true" aria-label="${label}" data-field="${field}" data-list="1">${items}</ul>`
+      ? `<ul class="sl-list${empty ? ' is-empty' : ''}" contenteditable="" role="textbox" aria-multiline="true" aria-label="${label}" data-field="${field}" data-list="1">${items}</ul>`
       : `<ul class="sl-list">${items}</ul>`;
   };
   const picture = () => {

@@ -141,5 +141,44 @@ await withOS(async (os) => {
     await win.locator('.journal-chart').waitFor();
     await close(win);
   }
+  // Slides: make a deck, type under the slide, present with taps and swipes, move and delete by finger.
+  {
+    const win = await os.open('slides');
+    await win.getByRole('button', { name: 'New deck: Blank' }).tap();
+    await page.getByRole('button', { name: 'Create', exact: true }).tap();
+    const words = win.getByRole('group', { name: 'Slide text' });
+    await words.locator('[name=title]').fill('Woods');
+    await expectText(win.locator('.slides-stage h1'), 'Woods');
+    assert.ok((await win.locator('.slides-stage').boundingBox()).width > 370, 'the slide uses the width');
+    await win.getByRole('button', { name: 'New slide', exact: true }).tap();
+    await page.locator('.slides-choice', { hasText: 'Bullets' }).tap();
+    await words.locator('[name=body]').fill('Oak\nHazel');
+    const list = win.locator('.slides-stage .sl-list');
+    await expectText(list, 'Hazel');
+    assert.equal(await list.evaluate((e) => getComputedStyle(e).fontSize), '38px', 'the slide keeps its own type size');
+    await win.locator('.slides-thumb').first().tap();
+    await win.getByRole('button', { name: /^Present/ }).tap();
+    const show = page.locator('.sp');
+    const at = (n) => expectText(show.locator('.sp-count'), `${n} / 2`);
+    await at(1);
+    await page.touchscreen.tap(280, 300);
+    await at(2);
+    await touch.swipe(80, 300, 320, 300);
+    await at(1);
+    await touch.swipe(320, 300, 80, 300);
+    await at(2);
+    await page.touchscreen.tap(30, 300);
+    await at(1);
+    await show.getByRole('button', { name: /^Stop presenting/ }).tap();
+    await show.waitFor({ state: 'detached' });
+    await touch.hold(win.locator('.slides-thumb').nth(1));
+    await page.getByRole('menuitem', { name: 'Move earlier' }).tap();
+    await expectText(win.locator('.slides-under'), 'Slide 1 of 2 · Bullets');
+    await win.getByRole('button', { name: 'Delete slide' }).tap();
+    await expectText(win.locator('.slides-under'), 'Slide 1 of 1');
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).tap();
+    await expectText(win.locator('.slides-under'), 'of 2');
+    await close(win);
+  }
 }, PHONE);
 console.log('phone writing ok');
