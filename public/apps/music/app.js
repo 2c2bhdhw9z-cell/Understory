@@ -267,8 +267,14 @@ function Music({ ctx }) {
     ctx.fs.move(file.path, ctx.paths.join(ctx.paths.dirname(file.path), name + ext)).catch((e) => ctx.toast(e.message));
   };
 
+  /** Where row i sits in the queue or playlist `ids`; the same song can be in there twice. */
+  const position = (ids, i) => {
+    let skip = tracks.slice(0, i).filter((f) => f.id === tracks[i].id).length;
+    return ids.findIndex((id) => id === tracks[i].id && skip-- === 0);
+  };
+
   const playTrack = (i) => {
-    if (shownView === 'queue' && !query) player.jump(i);
+    if (shownView === 'queue') player.jump(position(st.queue, i));
     else player.playList(tracks.map((f) => f.id), i);
   };
 
@@ -283,7 +289,7 @@ function Music({ ctx }) {
       { label: 'Add to new playlist…', icon: 'plus', onClick: () => newPlaylist([file.id]) },
       'separator',
     ];
-    const at = shownView === 'queue' ? st.queue.indexOf(file.id) : playlist ? playlist.tracks.indexOf(file.id) : -1;
+    const at = shownView === 'queue' ? position(st.queue, i) : playlist ? position(playlist.tracks, i) : -1;
     if (shownView === 'queue') {
       items.push(
         { label: 'Move up', icon: 'arrow-up', disabled: at <= 0, onClick: () => player.move(at, at - 1) },
@@ -295,7 +301,7 @@ function Music({ ctx }) {
       items.push(
         { label: 'Move up', icon: 'arrow-up', disabled: at <= 0, onClick: () => swap(-1) },
         { label: 'Move down', icon: 'arrow-down', disabled: at >= playlist.tracks.length - 1, onClick: () => swap(1) },
-        { label: 'Remove from playlist', icon: 'x', onClick: () => setTracks(playlist, playlist.tracks.filter((id) => id !== file.id)) },
+        { label: 'Remove from playlist', icon: 'x', onClick: () => setTracks(playlist, playlist.tracks.filter((_, j) => j !== at)) },
       );
     }
     items.push(
@@ -448,12 +454,13 @@ function Music({ ctx }) {
   const dropRow = (e, i) => {
     if (!sortable || !carries(e)) return;
     e.preventDefault();
-    const { i: from, id } = dragged.current;
+    const { i: from } = dragged.current;
     endDrag();
     if (shownView === 'queue') player.move(from, i);
     else {
-      const next = playlist.tracks.filter((x) => x !== id);
-      next.splice(playlist.tracks.indexOf(tracks[i].id), 0, id);
+      const next = playlist.tracks.slice();
+      const [moved] = next.splice(position(playlist.tracks, from), 1);
+      next.splice(position(playlist.tracks, i), 0, moved);
       setTracks(playlist, next);
     }
   };
@@ -471,7 +478,10 @@ function Music({ ctx }) {
     if (shownView === 'library') trash(file);
     else if (!sortable) return;
     else if (shownView === 'queue') player.remove(i);
-    else setTracks(playlist, playlist.tracks.filter((id) => id !== file.id));
+    else {
+      const at = position(playlist.tracks, i);
+      setTracks(playlist, playlist.tracks.filter((_, j) => j !== at));
+    }
   };
 
   return html`<div class=${cls('app music', dropping && 'dropping')} data-state=${player.playing ? 'playing' : current ? 'paused' : 'idle'} data-track=${current ? title(current) : ''} data-time=${player.time.toFixed(2)}
@@ -520,7 +530,7 @@ function Music({ ctx }) {
         ${shownView !== 'now' && tracks.length > 0 && html`<ul class="music-list" aria-label=${heading}>
           ${tracks.map((f, i) => {
             const isNow = shownView === 'queue' && !query ? i === st.index : f.id === player.id;
-            return html`<li key=${shownView === 'queue' ? i + f.id : f.id} class=${cls('music-track', isNow && 'now', over_ === i && 'over')} draggable="true" onContextMenu=${(e) => menu(e, f, i)}
+            return html`<li key=${shownView === 'library' ? f.id : i + f.id} class=${cls('music-track', isNow && 'now', over_ === i && 'over')} draggable="true" onContextMenu=${(e) => menu(e, f, i)}
               onDragStart=${(e) => dragRow(e, f, i)} onDragEnd=${endDrag} onDragOver=${(e) => { if (sortable && carries(e)) { e.preventDefault(); setOver(i); } }} onDrop=${(e) => dropRow(e, i)} onKeyDown=${(e) => rowKey(e, f, i)}>
               <button type="button" class="music-play" aria-label=${`Play ${title(f)}`} onClick=${() => (isNow ? player.toggle() : playTrack(i))}>
                 <span class="music-num">${isNow ? html`<${Icon} name=${player.playing ? 'pause' : 'play'} size=${14} />` : i + 1}</span>
