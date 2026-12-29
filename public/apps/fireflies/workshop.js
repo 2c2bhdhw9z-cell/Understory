@@ -16,7 +16,7 @@ const WORD = { '.': 'grass', a: 'amber firefly', A: 'amber bloom', b: 'blue fire
 const blank = (n) => ({ w: n, h: n, rows: Array(n).fill('.'.repeat(n)) });
 const resize = (d, n) => ({ w: n, h: n, rows: [...Array(n).keys()].map((y) => (d.rows[y] || '').slice(0, n).padEnd(n, '.')) });
 
-export function Workshop({ ctx, gardens, setGardens, onBack, onPlay }) {
+export function Workshop({ ctx, gardens, setGardens, onBack, onPlay, openFile }) {
   const [draft, setDraft] = usePref(ctx, 'draft', blank(5));
   const [tool, setTool] = useState('a');
   const [result, setResult] = useState(null); // { text, par } for the draft as it is now
@@ -57,6 +57,18 @@ export function Workshop({ ctx, gardens, setGardens, onBack, onPlay }) {
     const garden = same || (await keep(par));
     if (garden) onPlay(garden.id);
   });
+  const share = async (g) => {
+    const path = await ctx.saveFile({ defaultName: `${g.name.replace(/[/\\]/g, '-')}.fireflies`, extensions: ['.fireflies'] });
+    if (!path) return;
+    try {
+      await ctx.fs.write(path, JSON.stringify({ name: g.name, w: g.w, h: g.h, rows: g.rows }));
+      ctx.toast(`Saved to ${path}`);
+    } catch (e) { ctx.toast(`Could not save: ${e.message}`); }
+  };
+  const pick = async () => {
+    const path = await ctx.pickFile({ extensions: ['.fireflies'] });
+    if (path) openFile(path);
+  };
   const remove = async (g) => {
     if (await ctx.confirm(`Delete the garden “${g.name}”?`, { title: 'Delete garden', ok: 'Delete', danger: true })) setGardens((list) => list.filter((x) => x.id !== g.id));
   };
@@ -91,12 +103,14 @@ export function Workshop({ ctx, gardens, setGardens, onBack, onPlay }) {
         <${Button} icon="check" disabled=${busy} onClick=${() => check()}>Check<//>
         <${Button} icon="play" variant="primary" disabled=${busy} onClick=${playNow}>Save and play<//>
         <${Button} icon="save" disabled=${busy} onClick=${() => check(keep)}>Save<//>
+        <${Button} icon="folder-open" variant="ghost" onClick=${pick}>Open file…<//>
         <span class="fireflies-result" role="status">${busy ? 'Checking…' : result?.text || 'Paint fireflies and as many blooms of the same colour.'}</span>
       </div>
       ${gardens.length > 0 && html`<div class="fireflies-saved"><h3>Saved gardens</h3>${gardens.map((g) => html`<div class="row fireflies-garden" key=${g.id}>
         <span class="grow ellipsis">${g.name} <span class="muted small">${g.w}×${g.h} · par ${g.par}</span></span>
         <${Button} small icon="play" onClick=${() => onPlay(g.id)}>Play<//>
         <${Button} small icon="pencil" onClick=${() => change({ w: g.w, h: g.h, rows: g.rows })}>Edit<//>
+        <${Button} small icon="share-2" title="Save as a file you can send to someone" onClick=${() => share(g)}>To Files<//>
         <${IconButton} icon="trash-2" title=${`Delete ${g.name}`} onClick=${() => remove(g)} />
       </div>`)}</div>`}
     </div>

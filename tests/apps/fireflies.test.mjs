@@ -1,6 +1,6 @@
 /** Fireflies: every level proved solvable, then played by clicking. Screenshots: tests/shots/fireflies-*.png */
 import { withOS, until, expectText, assert, sleep } from '../harness.mjs';
-import { parse, flash, solve, solved, problem, generate, hash } from '../../public/apps/fireflies/engine.js';
+import { parse, flash, solve, solved, problem, generate, hash, readGarden } from '../../public/apps/fireflies/engine.js';
 import { LEVELS } from '../../public/apps/fireflies/levels.js';
 
 const step = (name) => { if (process.env.STEPS) console.log('-', name); };
@@ -26,6 +26,10 @@ const spec = { w: 6, h: 6, trees: 4, ponds: 2, moss: 1, a: 2, b: 1, minPar: 5, m
 const daily = generate(hash('2026-12-29#0'), spec);
 assert.deepEqual(daily, generate(hash('2026-12-29#0'), spec));
 assert.equal(solve(daily).moves.length, daily.par);
+
+// Shared files are checked before anything is trusted.
+assert.equal(readGarden(JSON.stringify({ name: 'x', w: 5, h: 5, rows: ['a....', '.....', '..A..', '.....', '.....'], par: 99 })).par, 2);
+for (const bad of ['nope', '{}', '{"w":9,"h":9,"rows":[]}', JSON.stringify({ w: 5, h: 5, rows: ['a....', '.....', '.....', '.....', '.....'] })]) assert.throws(() => readGarden(bad));
 
 await withOS(async (os) => {
   const { page } = os;
@@ -137,8 +141,29 @@ await withOS(async (os) => {
   await expectText(win.locator('.fireflies-win'), 'Solved with 2 lanterns');
   await until(async () => (await prefs()).gardens?.[0]?.name === 'Test patch', 'garden saved');
 
-  step('saved gardens: edit, save, play, delete; painting by keyboard');
+  step('share a garden as a file, delete it, and open the file again');
   await button('All puzzles').click();
+  await button('Workshop').click();
+  await win.getByRole('button', { name: 'To Files' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+  const file = '/Documents/Test patch.fireflies';
+  await until(async () => (await os.api('GET', `/api/fs/stat?path=${encodeURIComponent(file)}`)).status === 200, 'file written');
+  await win.getByRole('button', { name: 'Delete Test patch' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Delete' }).click();
+  await until(async () => (await prefs()).gardens?.length === 0, 'deleted');
+  win = await os.open('fireflies', { path: file });
+  await expectText(win.locator('.fireflies-name'), 'Test patch');
+  await expectText(win.locator('.fireflies-par'), 'Best possible 2');
+  await button('Puzzles').click();
+  await button('Workshop').click();
+  await button('Open file…').click();
+  await page.locator('.modal').getByRole('button', { name: 'Test patch.fireflies' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
+  await expectText(win.locator('.fireflies-name'), 'Test patch');
+  assert.equal((await prefs()).gardens.length, 1, 'no second copy');
+
+  step('saved gardens: edit, save, play, delete; painting by keyboard');
+  await button('Puzzles').click();
   await button('Workshop').click();
   await win.getByRole('button', { name: 'Edit' }).click();
   await win.getByRole('tab', { name: '6×6' }).click();

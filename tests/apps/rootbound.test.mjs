@@ -123,6 +123,10 @@ await withOS(async (os) => {
   await button('See the board').click();
   await over().waitFor({ state: 'detached' });
   await button('Show result').click();
+  const map = (await prefs()).game.seed;
+  await button('Same patch').click();
+  await until(async () => (await prefs()).game.actions.length === 0 && (await prefs()).game.seed === map, 'rematch on the same map');
+  await expectText(win.locator('.rootbound-score.you'), '+0 a turn');
 
   step('losing: only ever ending the turn against Old growth');
   await win.getByRole('tab', { name: 'Old growth' }).click();

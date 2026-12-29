@@ -1,6 +1,6 @@
 // Rootbound: your roots against the computer's, racing for the water under the forest floor.
 import { html, render, useState, useEffect, useRef, useMemo, usePref, Button, IconButton, Segmented, cls } from '@os/ui';
-import { replay, legal, frontier, costOf, neighbours, W, H, STONE, WATER, CLAY, MAX_ROUNDS } from './engine.js';
+import { replay, legal, frontier, costOf, sip, neighbours, W, H, STONE, WATER, CLAY, MAX_ROUNDS } from './engine.js';
 import { chooseTurn, LEVELS } from './ai.js';
 import { Soil } from './board.js';
 import { chime } from './sound.js';
@@ -154,10 +154,10 @@ function Rootbound({ ctx }) {
     setMessage(cells.length ? `Try the numbered square${cells.length > 1 ? 's, in order' : ''}.` : 'Nothing useful to grow: end the turn.');
   };
   const inPlay = current.actions.length > 0 && !full.state.over;
-  const start = async (nextLevel = level) => {
+  const start = async (nextLevel = level, seed = newSeed()) => {
     if (inPlay && !(await ctx.confirm('The game in progress will be dropped.', { title: 'Start a new game?', ok: 'New game' }))) return;
     setLevel(nextLevel);
-    setGame({ seed: newSeed(), level: nextLevel, actions: [], recorded: false });
+    setGame({ seed, level: nextLevel, actions: [], recorded: false });
     setShown(0);
     setPeek(false);
     setHint([]);
@@ -192,6 +192,8 @@ function Rootbound({ ctx }) {
   const [mine, theirs] = s.score;
   const needed = Math.floor(s.total / 2) + 1;
   const left = s.drops.reduce((a, b) => a + b, 0);
+  // What each side's roots would drink if its turn ended now.
+  const intake = [0, 1].map((p) => s.drops.reduce((sum, d, i) => sum + (d ? sip(s, i, p) : 0), 0));
   const report = (p) => {
     const t = s.last[p];
     if (!t) return null;
@@ -224,14 +226,15 @@ function Rootbound({ ctx }) {
           <p>${s.over.why === 'majority' ? `${s.over.winner ? 'It' : 'You'} ${s.over.winner ? WHY.majority : 'hold more than half of all the water'}.` : WHY[s.over.why]}</p>
           <p class="rootbound-final">${mine} to ${theirs}</p>
           <div class="row wrap"><${Button} variant="primary" icon="refresh-cw" onClick=${() => start(current.level)}>Play again<//>
+          <${Button} icon="repeat" title="A rematch on the very same map" onClick=${() => start(current.level, current.seed)}>Same patch<//>
           <${Button} icon="bar-chart-3" onClick=${() => showStats(ctx, stats, () => setStats({}))}>Statistics<//>
           <${Button} icon="eye" variant="ghost" onClick=${() => { setPeek(true); back(); }}>See the board<//></div>
         </div>`}
       </div>
       <aside class="rootbound-side">
         <div class="rootbound-scores">
-          <div class=${cls('rootbound-score you', s.turn === 0 && !s.over && 'turn')}><span>You</span><b data-score="you">${mine}</b></div>
-          <div class=${cls('rootbound-score foe', s.turn === 1 && !s.over && 'turn')}><span>Computer</span><b data-score="foe">${theirs}</b></div>
+          <div class=${cls('rootbound-score you', s.turn === 0 && !s.over && 'turn')}><span>You</span><small title="Drops your roots drink at the end of each turn">+${intake[0]} a turn</small><b data-score="you">${mine}</b></div>
+          <div class=${cls('rootbound-score foe', s.turn === 1 && !s.over && 'turn')}><span>Computer</span><small title="Drops its roots drink at the end of each turn">+${intake[1]} a turn</small><b data-score="foe">${theirs}</b></div>
         </div>
         <div class="rootbound-meter" aria-hidden="true"><i class="you" style=${`width:${(mine / s.total) * 100}%`}></i><i class="foe" style=${`width:${(theirs / s.total) * 100}%`}></i><u></u></div>
         <div class="small muted rootbound-need">First to ${needed} of ${s.total} drops · ${left} left · round ${s.round} · ${levelName(current.level)}</div>

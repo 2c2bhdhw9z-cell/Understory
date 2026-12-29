@@ -12,3 +12,4 @@
 - Workshop: click "Workshop", paint fireflies, blooms, trees, ponds and moss, then "Check" to have the solver say how many lanterns it needs.
 - Your own gardens: in the Workshop click "Save and play" (or "Save"), name it, and it appears on the chooser and in the saved list with Play, Edit and delete.
 - Saved progress: stars, best moves and a half-played board are kept on the server and come back after a reload.
+- Share gardens as files: in the Workshop click "To Files" beside a saved garden to write a .fireflies file; open it from Files (double-click) or with "Open file…" to play it.

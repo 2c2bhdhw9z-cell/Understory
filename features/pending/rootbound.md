@@ -11,3 +11,5 @@
 - Saved game: close the window or reload the page and the same board, roots and scores come back.
 - Keyboard play: arrows move the cursor, Enter or Space grows, N starts a new game.
 - Sounds and help: soft plucks and drips, a speaker button to mute, and "How to play" behind the ? button.
+- Intake at a glance: each score card shows "+n a turn", the drops those roots will drink at the end of each turn.
+- Rematch: after a game click "Same patch" to play the very same map again.

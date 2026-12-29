@@ -1,6 +1,6 @@
 // Fireflies: hang a lantern, and every firefly that can see it flies over. Bring each one to a bloom.
 import { html, render, useState, useEffect, useRef, useMemo, usePref, Button, IconButton, Icon, cls, fmt } from '@os/ui';
-import { parse, flash, solved, solve, generate, hash, stars } from './engine.js';
+import { parse, flash, solved, solve, generate, hash, stars, readGarden } from './engine.js';
 import { CHAPTERS, LEVELS } from './levels.js';
 import { chime } from './sound.js';
 import { Board } from './board.js';
@@ -220,6 +220,22 @@ function Fireflies({ ctx }) {
   const day = screen.startsWith('day:') ? screen.slice(4) : fmt.iso();
 
   const open = (key) => { setScreen(key); ctx.setTitle(''); };
+
+  // A garden someone shared as a file: from Files, a letter or a chat, or the Workshop's "Open file".
+  const openFile = async (path) => {
+    try {
+      const garden = readGarden(await ctx.fs.readText(path));
+      const id = Math.random().toString(36).slice(2, 9);
+      const kept = ctx.prefs.get('gardens', []).find((g) => g.rows.join() === garden.rows.join());
+      if (!kept) setGardens((list) => [...list.filter((g) => g.name !== garden.name), { id, ...garden }].slice(-40));
+      open(`g:${kept?.id || id}`);
+    } catch (e) { ctx.toast(`Cannot open that garden. ${e.message}`); }
+  };
+  useEffect(() => {
+    const take = (args) => { if (args?.path) { openFile(args.path); ctx.remember({}); } };
+    take(ctx.args);
+    return ctx.onArgs(take);
+  }, []);
   const daily = () => {
     setGrowing(true);
     setTimeout(() => { dailyLevel(fmt.iso()); setGrowing(false); open(`day:${fmt.iso()}`); }, 30);
@@ -243,7 +259,7 @@ function Fireflies({ ctx }) {
 
   if (growing) return html`<div class="app fireflies"><div class="empty"><${Icon} name="sparkles" size=${38} /><h3>Growing today's puzzle…</h3></div></div>`;
   let view;
-  if (screen === 'workshop') view = html`<${Workshop} ctx=${ctx} gardens=${gardens} setGardens=${setGardens} onBack=${() => open('home')} onPlay=${(id) => open(`g:${id}`)} />`;
+  if (screen === 'workshop') view = html`<${Workshop} ctx=${ctx} gardens=${gardens} setGardens=${setGardens} onBack=${() => open('home')} onPlay=${(id) => open(`g:${id}`)} openFile=${openFile} />`;
   else if (puzzle) {
     const id = puzzle.id || puzzle.key;
     view = html`<${Play} ctx=${ctx} puzzle=${puzzle} key=${puzzle.key} muted=${muted} setMuted=${setMuted}

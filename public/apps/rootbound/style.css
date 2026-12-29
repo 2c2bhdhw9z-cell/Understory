@@ -43,6 +43,7 @@
 .rootbound-scores { display: flex; flex-direction: column; gap: 6px; }
 .rootbound-score { display: flex; align-items: baseline; justify-content: space-between; padding: 6px 10px; border-radius: var(--radius-s); border: 1px solid var(--border); background: var(--surface); }
 .rootbound-score b { font: 700 24px var(--font-display); }
+.rootbound-score small { margin-left: auto; margin-right: 10px; font-size: 11px; color: var(--muted); white-space: nowrap; }
 .rootbound-score span::before { content: ''; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 7px; }
 .rootbound-score.you span::before { background: var(--rb-you); box-shadow: 0 0 0 1px var(--text-2); }
 .rootbound-score.foe span::before { background: var(--rb-foe); }
@@ -64,7 +65,7 @@
 .rootbound-key .stone { background: #9a9ea3; }
 .rootbound-key .water { background: #3587c4; }
 .rootbound-key .compost { background: #9fce6a; }
-.rootbound-over { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, 92%); padding: 18px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+.rootbound-over { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(320px, 92%); padding: 18px; text-align: center; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow); animation: rootbound-appear 0.3s ease-out 0.6s both; }
 .rootbound-over .row { justify-content: center; }
 .rootbound-final { font: 700 26px var(--font-display); }
 .rootbound-help { font-size: 13px; }
@@ -77,13 +78,15 @@
   .rootbound-row { flex-direction: column; }
   .rootbound-side { width: auto; border-left: 0; border-top: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; align-items: center; padding: 8px; gap: 8px; }
   .rootbound-scores { flex-direction: row; }
-  .rootbound-score { gap: 10px; padding: 2px 8px; }
+  .rootbound-score { gap: 8px; padding: 2px 8px; }
+  .rootbound-score small { margin: 0; }
   .rootbound-score b { font-size: 18px; }
   .rootbound-meter { flex: 1; min-width: 80px; }
   .rootbound-need { width: 100%; }
   .rootbound-log, .rootbound-key { display: none; }
 }
 
+@keyframes rootbound-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes rootbound-grow { from { stroke-dashoffset: 1; } to { stroke-dashoffset: 0; } }
 @keyframes rootbound-pulse { from { opacity: 0.65; } to { opacity: 1; } }
 @keyframes rootbound-rise { from { opacity: 1; transform: translateY(0); } 70% { opacity: 1; } to { opacity: 0; transform: translateY(-18px); } }

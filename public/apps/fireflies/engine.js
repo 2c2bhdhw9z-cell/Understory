@@ -154,4 +154,20 @@ export function generate(seed, { w = 6, h = 6, trees = 4, ponds = 2, moss = 1, a
   return null;
 }
 
+/** Reads a shared .fireflies file. Nothing in it is trusted: the shape is checked and the par worked out again. */
+export function readGarden(text) {
+  const bad = 'This is not a garden file.';
+  let data;
+  try { data = JSON.parse(text); } catch { throw new Error(bad); }
+  const n = data?.w;
+  if (![5, 6, 7].includes(n) || data.h !== n || !Array.isArray(data.rows) || data.rows.length !== n
+    || !data.rows.every((r) => typeof r === 'string' && r.length === n && /^[.T~maAbB]+$/.test(r))) throw new Error(bad);
+  const garden = { name: String(data.name || 'Shared garden').trim().slice(0, 40) || 'Shared garden', w: n, h: n, rows: data.rows };
+  const why = problem(garden);
+  if (why) throw new Error(why);
+  const answer = solve(garden, { maxDepth: 14, maxStates: 200_000 });
+  if (!answer || !answer.moves.length) throw new Error('This garden cannot be solved.');
+  return { ...garden, par: answer.moves.length };
+}
+
 export const stars = (moves, par) => (moves <= par ? 3 : moves <= par + 2 ? 2 : 1);
