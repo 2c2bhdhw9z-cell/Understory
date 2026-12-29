@@ -394,3 +394,57 @@ await withOS(async (os) => {
   await os.shot('slides-narrow-extras');
   console.log('slides extras ok');
 });
+
+// the remaining controls named in the feature list
+await withOS(async (os) => {
+  await os.register('ada');
+  const page = os.page;
+  const win = await os.open('slides');
+  await win.getByRole('button', { name: 'New deck: Project update' }).click();
+  await page.getByRole('button', { name: 'Create', exact: true }).click();
+  const thumbs = win.locator('.slides-thumb');
+  await thumbs.nth(3).waitFor();
+  const slides = async () => (await deckOf(os, 'Project update')).slides;
+  await thumbs.nth(3).click();
+  await win.getByRole('button', { name: 'Layout' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Quote', exact: true }).click();
+  await until(async () => (await slides())[3].layout === 'quote', 'layout changed');
+  await thumbs.nth(3).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Move up' }).click();
+  await until(async () => (await slides())[2].layout === 'quote', 'moved up');
+  await thumbs.nth(2).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Move down' }).click();
+  await until(async () => (await slides())[3].layout === 'quote', 'moved down');
+  await win.getByRole('button', { name: 'Duplicate slide (Ctrl+D)' }).click();
+  await until(async () => (await slides()).length === 5, 'duplicate button');
+  await win.getByRole('button', { name: 'Delete slide' }).click();
+  await until(async () => (await slides()).length === 4, 'delete button');
+  // paste a picture onto a title slide with nothing on it, then fit it
+  await win.getByRole('button', { name: 'Add slide' }).click();
+  await sleep(300);
+  await page.evaluate(async () => {
+    const c = document.createElement('canvas'); c.width = 40; c.height = 20; c.getContext('2d').fillRect(0, 0, 40, 20);
+    const blob = await new Promise((r) => c.toBlob(r, 'image/png'));
+    const d = new DataTransfer(); d.items.add(new File([blob], 'image.png', { type: 'image/png' }));
+    document.activeElement.dispatchEvent(new ClipboardEvent('paste', { clipboardData: d, bubbles: true, cancelable: true }));
+  });
+  await win.locator('.slides-stage .sl-pic img').waitFor();
+  await win.getByRole('button', { name: 'Show whole picture' }).click();
+  await until(async () => (await slides()).some((s) => s.fit === 'contain'), 'whole picture');
+  await win.getByRole('button', { name: 'Fill the frame' }).waitFor();
+  await win.getByRole('button', { name: 'Replace picture' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: /\.png$/ }).first().click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click();
+  // right-click steps back while presenting; T resets the timer
+  await thumbs.nth(1).click();
+  await win.getByRole('button', { name: 'Present' }).click();
+  await expectText(page.locator('.sp-count'), '2 / 5');
+  await sleep(1600);
+  await page.keyboard.press('t');
+  await expectText(page.locator('.sp-time'), '00:00');
+  await page.locator('.sp-main').click({ button: 'right', position: { x: 300, y: 300 } });
+  await expectText(page.locator('.sp-count'), '1 / 5');
+  await page.locator('.sp').getByRole('button', { name: 'Stop presenting (Esc)' }).click();
+  await page.locator('.sp').waitFor({ state: 'detached' });
+  console.log('slides controls ok');
+});
