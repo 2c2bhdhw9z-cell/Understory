@@ -72,7 +72,8 @@ export function createUploader(onChange) {
         ...item, id: ++seq, name: item.path.split('/').pop(), size: item.file.size, loaded: 0,
         status: 'waiting', abort: new AbortController(),
       }));
-      jobs = [...jobs, ...added];
+      // Finished uploads make way for the new batch; failures stay until dismissed.
+      jobs = [...jobs.filter((j) => j.status !== 'done' && j.status !== 'cancelled'), ...added];
       emit();
       const finished = new Promise((resolve) => idle.push(() => resolve(added)));
       pump();

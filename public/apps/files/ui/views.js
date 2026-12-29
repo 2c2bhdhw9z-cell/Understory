@@ -1,5 +1,5 @@
 /** The grid and list views, thumbnails and the inline rename box. */
-import { html, useState, useEffect, useRef, Icon, cls } from '@os/ui';
+import { html, useState, useEffect, useLayoutEffect, useRef, Icon, cls } from '@os/ui';
 import { fileUrl } from './preview.js';
 import { iconFor, kindLabel, kindOf, parentOf, placeLabel, sizeLabel, whenLabel } from '../lib/util.js';
 
@@ -17,7 +17,8 @@ function RenameInput({ item, onDone }) {
   const [value, setValue] = useState(item.name);
   const ref = useRef();
   const busy = useRef(false);
-  useEffect(() => {
+  // Before paint, so a fast typist never has the selection changed under their fingers.
+  useLayoutEffect(() => {
     const input = ref.current;
     input.focus();
     const dot = item.name.lastIndexOf('.');

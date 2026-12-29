@@ -908,7 +908,7 @@ function Files({ ctx }) {
       ` : html`
         ${inFolder && html`
           ${tool('folder-plus', 'New folder', newFolder)}
-          ${tool('file-plus', 'New file', newFile, false, 'New text file')}
+          ${tool('file-plus', 'New text file', newFile)}
           ${tool('upload', 'Upload', () => fileInput.current.click(), false, 'Upload files from your computer')}
           <${Sep} />`}
         <${IconButton} icon="scissors" title="Cut (Ctrl+X)" disabled=${!selected.length} onClick=${() => cut(selected)} />
