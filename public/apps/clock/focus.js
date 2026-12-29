@@ -2,6 +2,7 @@
 import { html, useState, useEffect, useRef, Button, IconButton, EmptyState, fmt, cls } from '@os/ui';
 import { useTick } from './store.js';
 import { PHASES, nextPhase, span } from './time.js';
+import { isTouch } from '/core/device.js';
 
 export const minutesText = (m) => (m >= 60 ? `${Math.floor(m / 60)} h ${m % 60} min` : `${m} min`);
 
@@ -91,7 +92,7 @@ export function Focus({ ctx, actions, focus, setFocus, config, setConfig, sessio
       <h3>${day === today ? 'Today' : fmt.date(`${day}T00:00`)} <span class="muted" data-testid="daily">${minutesText(total)} · ${listed.length} session${listed.length === 1 ? '' : 's'}</span></h3>
       ${day !== today && html`<${Button} small variant="ghost" icon="arrow-left" onClick=${showToday}>Back to today<//>`}
       <div class="clock-week" role="img" aria-label=${`Last seven days: ${week.map((d) => `${d.label} ${d.minutes} minutes`).join(', ')}`}>
-        ${week.map((d) => html`<div title=${`${d.label}: ${minutesText(d.minutes)}`}><span><i style=${`height:${(d.minutes / peak) * 100}%`}></i></span><small>${d.label}</small></div>`)}</div>
+        ${week.map((d) => html`<div title=${`${d.label}: ${minutesText(d.minutes)}`}><span><i style=${`height:${(d.minutes / peak) * 100}%`}></i></span><small>${d.label}</small>${isTouch() && html`<small>${d.minutes ? d.minutes + 'm' : '–'}</small>`}</div>`)}</div>
       ${sessions && !listed.length && html`<${EmptyState} icon="target" title="Nothing logged today" hint="Finished focus sessions are listed here." />`}
       <ul class="clock-list">${listed.map((s) => html`<li key=${s.id} ref=${s.id === highlight ? marked : null} class=${cls('clock-session', s.id === highlight && 'mark')}>
         <span class="mono small">${fmt.time(new Date(`${s.date}T${s.start}`))}</span><span class="grow ellipsis">${s.label}</span><span class="small muted">${minutesText(s.minutes)}</span>

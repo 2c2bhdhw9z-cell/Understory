@@ -128,3 +128,15 @@
 .clock-session { display: flex; align-items: center; gap: 10px; border-bottom: 1px solid var(--border); padding: 2px 0; }
 
 @media (prefers-reduced-motion: reduce) { .clock-alert-now { animation: none; } }
+
+/* ---------------------------------------------------------------- touch */
+html.touch .clock .clock-tabs button { min-height: 44px; }
+html.touch .clock .clock-day { height: 40px; font-size: 12px; }
+html.touch .clock .clock-preset { min-height: 38px; display: inline-flex; align-items: center; }
+html.touch .clock .clock-preset-own button { min-height: 36px; min-width: 24px; }
+html.touch .clock :is(.clock-alarm, .clock-city-tools, .clock-timer, .clock-session) .iconbtn { width: 36px; height: 36px; }
+html.touch .clock .clock-upnext { min-height: 40px; }
+html.touch .clock .clock-shift input { min-height: 36px; }
+html.touch .clock .clock-check { min-height: 36px; }
+html.phone .clock .clock-days { flex: 1 1 100%; flex-wrap: nowrap; }
+html.phone .clock .clock-day { flex: 1; min-width: 0; padding: 0; }
