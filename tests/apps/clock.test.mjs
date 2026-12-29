@@ -185,13 +185,17 @@ await withOS(async (os) => {
   await expectText(win.locator('.clock-ring-time'), '30:00');
   await sleep(500);
   const prefs = (await os.api('GET', '/api/prefs/clock')).data;
-  await os.api('PUT', '/api/prefs/clock', { ...prefs, focus: { phase: 'focus', state: 'running', count: 0, label: 'Write the report', length: 30 * 60000, startedAt: Date.now() - 30 * 60000, endsAt: Date.now() + 2500 } });
+  const due = Date.now() + 2500;
+  await os.api('PUT', '/api/prefs/clock', { ...prefs, focus: { phase: 'focus', state: 'running', count: 0, label: 'Write the report', length: 30 * 60000, startedAt: Date.now() - 30 * 60000, endsAt: due } });
+  await os.api('PUT', '/api/reminders/clock.focus', { app: 'clock', at: due, title: 'Focus session done', body: 'Time for a break.' });
   await page.reload();
   win = page.locator('.window[data-app="clock"]');
   await win.getByRole('alertdialog', { name: 'Focus session done' }).waitFor();
   await expectText(win.getByTestId('daily'), '30 min · 1 session');
   await expectText(win.locator('.clock-ring'), 'Short break');
   assert.equal((await docs('focussessions')).length, 1);
+  // The notification still goes out although the open app noticed the end first.
+  await until(async () => (await os.api('GET', '/api/notifications')).data.some((n) => n.title === 'Focus session done'), 'focus notification');
   await os.shot('clock-focus');
   await win.getByRole('button', { name: 'Dismiss' }).click();
 

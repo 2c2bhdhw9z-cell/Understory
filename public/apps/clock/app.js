@@ -58,7 +58,8 @@ function App({ ctx }) {
     };
     live.current.focus = after;
     setFocus(after);
-    actions.syncFocus(after);
+    // Wait a moment: the server sends this phase's notification first, then the next reminder is set.
+    setTimeout(() => actions.syncFocus(live.current.focus), 1500);
   };
 
   // Look at the time four times a second; only a change in what is ringing re-draws anything.
