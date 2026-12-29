@@ -11,7 +11,7 @@
 - Emoji picker: press the smiley beside the message box and click an emoji to insert it.
 - Message search: type in "Search messages" and click a result to jump to it.
 - Notifications: get a message while looking elsewhere (or with Chat closed) and press Open; mentions with @username notify too.
-- Room notifications: the Notifying/Muted button in a room's header switches them.
+- Room notifications: press "Notify me" in a room's header to be told about new messages there, and "Notifying" to stop (posting in a room turns it on).
 - Unsent text is kept per conversation, even after a reload.
 - Mention suggestions: type @ and part of a username, then press Enter or click the suggestion.
 - Delete your own room: use the bin in the header or right-click the room, then confirm.
