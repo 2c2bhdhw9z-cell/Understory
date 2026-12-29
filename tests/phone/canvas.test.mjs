@@ -237,6 +237,34 @@ const flows = {
     await page.locator('.window[data-app="notes"]').waitFor();
     await os.shot('phone-rings-flow');
   },
+
+  async fireflies(os, hand) {
+    const { page } = os;
+    const win = await os.open('fireflies');
+    await win.getByRole('button', { name: 'Start' }).tap();
+    const say = win.locator('.fireflies-say');
+    await until(async () => /^Tap the flower/.test(await say.innerText()), 'instructions say tap');
+    await win.getByRole('button', { name: 'How to play' }).tap();
+    await page.getByRole('button', { name: 'Got it' }).tap();
+    const flower = win.locator('[data-cell="14"]');
+    assert.ok((await flower.boundingBox()).width >= 44, 'squares are finger sized');
+    const b = await flower.boundingBox();
+    await hand.hold(b.x + b.width / 2, b.y + b.height / 2);
+    await win.locator('.fireflies-preview').first().waitFor();
+    assert.match(await win.locator('.fireflies-moves').innerText(), /0/, 'holding only previews');
+    await os.shot('phone-fireflies-preview');
+    await flower.tap();
+    await win.locator('.fireflies-win').waitFor();
+    await win.locator('.fireflies-win').getByRole('button', { name: 'Next puzzle' }).tap();
+    await until(async () => (await win.locator('.fireflies-name').innerText()).startsWith('2 '), 'the next puzzle');
+    await win.getByRole('button', { name: 'Hint (H)' }).tap();
+    await win.locator('.fireflies-cell.hint').waitFor();
+    await win.locator('.fireflies-cell.hint').tap();
+    await until(async () => /1/.test(await win.locator('.fireflies-moves').innerText()), 'a lantern hung');
+    await win.getByRole('button', { name: 'Undo (U)' }).tap();
+    await until(async () => /0/.test(await win.locator('.fireflies-moves').innerText()), 'undone');
+    await os.shot('phone-fireflies-flow');
+  },
 };
 
 const only = process.argv.slice(2);
