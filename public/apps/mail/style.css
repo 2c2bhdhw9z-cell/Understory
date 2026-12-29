@@ -58,7 +58,8 @@
 @container (max-width: 760px) {
   .mail .sidebar { width: 48px; padding-left: 4px; padding-right: 4px; }
   .mail .sidebar .side-item .grow { display: none; }
-  .mail .sidebar .side-item { justify-content: center; gap: 2px; padding-left: 2px; padding-right: 2px; }
+  .mail .sidebar .side-item { justify-content: center; gap: 2px; padding-left: 2px; padding-right: 2px; position: relative; }
+  .mail .sidebar .side-item .count { position: absolute; top: 2px; right: 3px; margin: 0; font-size: 9.5px; line-height: 1; }
   .mail-list { width: auto; flex: 1; border-right: 0; }
   .mail-reader { display: none; }
   .mail-reading .mail-list { display: none; }

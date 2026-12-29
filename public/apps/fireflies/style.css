@@ -3,6 +3,7 @@
 .fireflies-play, .fireflies-workshop { display: flex; flex-direction: column; flex: 1; min-height: 0; outline: none; }
 .fireflies-play .toolbar .title { min-width: 0; flex: 0 1 auto; }
 .fireflies-name { max-width: 240px; }
+.fireflies-play { container-type: inline-size; }
 .fireflies-play .toolbar { flex-wrap: nowrap; }
 .fireflies-play .toolbar .chip { flex: none; white-space: nowrap; }
 /* A narrow window keeps the toolbar on one line: the back button shows its arrow only. */
@@ -61,7 +62,7 @@
 .fireflies-fly.home::after { content: ''; position: absolute; inset: 14%; border-radius: 50%; border: 2px solid #fff3c4; }
 .fireflies-fly.blue.home::after { border-color: #d4f0ff; }
 .fireflies-say { min-height: 30px; }
-.fireflies-win { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, 92%); padding: 18px; text-align: center; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow); }
+.fireflies-win { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(340px, 92%); padding: 18px; text-align: center; background: var(--surface); color: var(--text); border: 1px solid var(--border); border-radius: var(--radius-l); box-shadow: var(--shadow); animation: fireflies-appear 0.3s ease-out 0.6s both; }
 .fireflies-bigstars .fireflies-stars { gap: 8px; margin-bottom: 6px; }
 .fireflies-winbtns { justify-content: center; }
 .fireflies-help { font-size: 13px; }
@@ -83,4 +84,5 @@
 .fireflies-garden { padding: 4px 0; border-bottom: 1px solid var(--border); }
 
 @keyframes fireflies-pulse { from { opacity: 0.7; } to { opacity: 1; } }
+@keyframes fireflies-appear { from { opacity: 0; } to { opacity: 1; } }
 @keyframes fireflies-fade { to { opacity: 0; } }

@@ -5,7 +5,7 @@
 .writer-title.input:hover, .writer-title.input:focus { border-color: var(--border); background: var(--bg); }
 .writer-state { min-width: 52px; }
 .writer-format { gap: 2px; }
-.writer-format .writer-select.input { padding: 3px 6px; font-size: 12px; height: 28px; width: auto; max-width: 124px; }
+.writer-format .writer-select.input { padding: 3px 24px 3px 8px; font-size: 12px; height: 28px; width: auto; max-width: 124px; }
 .writer-format .writer-size.input { width: 58px; }
 .writer-glyph { font: 600 15px var(--font-ui); }
 .writer-swatch { border-bottom: 3px solid; line-height: 15px; padding: 0 2px; }
