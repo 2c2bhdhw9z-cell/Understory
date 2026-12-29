@@ -1,0 +1,10 @@
+{
+  "name": "Journal",
+  "description": "Daily entries with mood, tags, prompts and an optional passphrase lock",
+  "category": "Write",
+  "order": 4,
+  "icon": "icon.svg",
+  "window": { "width": 1040, "height": 680, "minWidth": 440, "minHeight": 400 },
+  "single": true,
+  "collections": [{ "name": "journal", "label": "Journal entry", "title": "date", "text": ["body"] }]
+}
