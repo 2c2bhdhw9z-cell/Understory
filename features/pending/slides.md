@@ -19,3 +19,7 @@
 - Skip a slide: right-click its thumbnail and choose Skip when presenting.
 - Export a web page: Export > Download as a web page gives one .html file that presents itself offline, pictures included.
 - Print: Export > Print or save as PDF (one slide per page) or Print with speaker notes.
+- Deck from a note: on the deck shelf click From a note and pick one; headings become slides, list items bullets, paragraphs speaker notes and "> quotes" their own slide.
+- Text size and centring: under the slide, A− and A+ shrink or grow the words and Centre centres them.
+- Slide numbers: press Numbers under the slide to number every slide, also while presenting and in exports.
+- Roots: under the notes, + Link ties the deck to a note, task, event or file.

@@ -1,6 +1,7 @@
 // Slides: a shelf of .deck files and an editor where you type straight onto the slide.
 import { html, render, useState, useEffect, useRef, useLayoutEffect, useAutosave, SaveState, Button, IconButton, Icon, EmptyState, cls, fmt, downloadBlob } from '@os/ui';
-import { THEMES, LAYOUTS, TRANSITIONS, TEMPLATES, blankSlide, parseDeck, serialize, uid } from './model.js';
+import { Roots } from '/core/roots.js';
+import { THEMES, LAYOUTS, TRANSITIONS, TEMPLATES, blankSlide, parseDeck, serialize, uid, clampSize, slidesFromNote } from './model.js';
 import { slideHTML, readList, readText, ensureSlideCss, imageUrls, fitStyle, themeStyle } from './view.js';
 import { present } from './present.js';
 import { deckHTML, printDeck } from './export.js';
@@ -34,7 +35,7 @@ function App({ ctx }) {
     : html`<${Shelf} ctx=${ctx} onOpen=${openDeck} />`;
 }
 
-const Mini = ({ ctx, slide, theme }) => html`<div class="slides-mini" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: slideHTML(slide, { theme, image: imageUrls(ctx) }) }}></div>`;
+const Mini = ({ ctx, slide, theme, number = null }) => html`<div class="slides-mini" aria-hidden="true" dangerouslySetInnerHTML=${{ __html: slideHTML(slide, { theme, number, image: imageUrls(ctx) }) }}></div>`;
 
 // ---------------------------------------------------------------- shelf
 
@@ -65,6 +66,21 @@ function Shelf({ ctx, onOpen }) {
     await ctx.fs.write(path, serialize({ theme: template.theme, transition: 'fade', slides }));
     onOpen(path);
   };
+  const fromNote = async () => {
+    const notes = (await ctx.db('notes').list()).filter((n) => !n.trashed).sort((a, b) => b.updatedAt - a.updatedAt);
+    const note = await ctx.modal(({ close }) => html`<h3>Make a deck from a note</h3>
+      <p class="muted small">Headings become slides, list items become bullets, and “> quotes” get a slide of their own.</p>
+      <div class="file-picker">
+        ${!notes.length && html`<p class="muted pad">You have no notes yet.</p>`}
+        ${notes.map((n) => html`<button type="button" class="list-item" key=${n.id} onClick=${() => close(n)}><${Icon} name="file-text" size=${15} /><span class="grow ellipsis">${n.title || 'Untitled note'}</span></button>`)}
+      </div>
+      <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button></div>`);
+    if (!note) return;
+    const name = safeName(note.title || '') || 'Deck from a note';
+    const path = await freePath(ctx, DIR, name, '.deck');
+    await ctx.fs.write(path, serialize({ theme: 'fern', transition: 'fade', slides: slidesFromNote(note.title || 'Untitled', note.body) }));
+    onOpen(path);
+  };
   const openOther = async () => {
     const path = await ctx.pickFile({ extensions: ['.deck'], folder: DIR });
     if (path) onOpen(path);
@@ -89,7 +105,7 @@ function Shelf({ ctx, onOpen }) {
   ]);
 
   return html`<div class="app slides-app slides-shelf">
-    <div class="toolbar"><strong>Slides</strong><span class="spacer"></span><${Button} icon="folder-open" onClick=${openOther}>Open from Files<//></div>
+    <div class="toolbar"><strong>Slides</strong><span class="spacer"></span><${Button} icon="notebook-pen" onClick=${fromNote}>From a note<//><${Button} icon="folder-open" onClick=${openOther}>Open from Files<//></div>
     <div class="slides-scroll">
       <h3>Start a new deck</h3>
       <div class="slides-cards">
@@ -490,7 +506,7 @@ function Editor({ ctx, initialPath, onClose }) {
           ${deck.slides.map((s, i) => html`<li key=${s.id} class=${cls('slides-thumb', i === index && 'active', s.skip && 'skipped', drop?.i === i && (drop.after ? 'drop-after' : 'drop-before'))}
             aria-label=${`Slide ${i + 1}${s.skip ? ' (skipped)' : ''}`} aria-current=${i === index ? 'true' : undefined} ...${dnd(i)}
             onClick=${() => { select(i); strip.current.focus({ preventScroll: true }); }} onContextMenu=${(e) => slideMenu(e, i)}>
-            <span class="slides-n">${i + 1}</span><${Mini} ctx=${ctx} slide=${s} theme=${deck.theme} /></li>`)}
+            <span class="slides-n">${i + 1}</span><${Mini} ctx=${ctx} slide=${s} theme=${deck.theme} number=${deck.numbers ? i + 1 : null} /></li>`)}
         </ol>
         <div class="slides-side-actions">
           <${IconButton} icon="plus" title="Add slide" onClick=${() => add()} />
@@ -499,19 +515,24 @@ function Editor({ ctx, initialPath, onClose }) {
         </div>
       </div>
       <div class="slides-main">
-        <${Canvas} ctx=${ctx} slide=${slide} theme=${deck.theme} rev=${rev} stageRef=${stage}
+        <${Canvas} ctx=${ctx} slide=${slide} theme=${deck.theme} rev=${rev} stageRef=${stage} number=${deck.numbers ? index + 1 : null}
           onField=${(field, value) => patch(curRef.current, { [field]: value }, { tag: `${slide.id}:${field}`, redraw: false })}
           onPick=${pickPicture} onUpload=${uploadPicture} onLeave=${() => strip.current.focus({ preventScroll: true })} />
         <div class="slides-under">
           <span class="muted small">Slide ${index + 1} of ${deck.slides.length} · ${LAYOUTS.find((l) => l.id === slide.layout).name}</span>
           <span class="spacer"></span>
-          ${(slide.layout === 'bullets' || slide.layout === 'columns') && html`<span class="muted small slides-hint">Tab indents a bullet</span>
+          <${Button} small title="Smaller text on this slide" aria-label="Smaller text" disabled=${slide.size <= -3} onClick=${() => patch(index, { size: clampSize(slide.size - 1) })}>A−<//>
+          <${Button} small title="Larger text on this slide" aria-label="Larger text" disabled=${slide.size >= 3} onClick=${() => patch(index, { size: clampSize(slide.size + 1) })}>A+<//>
+          ${slide.layout !== 'number' && slide.layout !== 'image' && html`<${Button} small active=${slide.center} aria-pressed=${slide.center} title="Centre the words on this slide" onClick=${() => patch(index, { center: !slide.center })}>Centre<//>`}
+          <${Button} small active=${deck.numbers} aria-pressed=${!!deck.numbers} title="Show slide numbers on every slide" onClick=${() => change((d) => ({ ...d, numbers: !d.numbers }))}>Numbers<//>
+          ${(slide.layout === 'bullets' || slide.layout === 'columns') && html`
             <${Button} small active=${slide.reveal} aria-pressed=${slide.reveal} title="While presenting, show one bullet per click" onClick=${() => patch(index, { reveal: !slide.reveal })}>One by one<//>`}
           ${slide.layout === 'image' && slide.image && html`
             <${Button} small onClick=${pickPicture}>Replace picture<//>
             <${Button} small title="Switch between filling the frame and showing the whole picture" onClick=${() => patch(index, { fit: slide.fit === 'cover' ? 'contain' : 'cover' })}>${slide.fit === 'cover' ? 'Show whole picture' : 'Fill the frame'}<//>`}
         </div>
         <${Notes} slide=${slide} rev=${rev} onInput=${(value) => patch(curRef.current, { notes: value }, { tag: `${slide.id}:notes`, redraw: false })} />
+        ${fileId.current && html`<${Roots} ctx=${ctx} item=${`file:${fileId.current}`} class="slides-roots" />`}
       </div>
     </div>
     <input type="file" accept="image/*" hidden ref=${upload} aria-label="Picture file" onChange=${(e) => { const f = e.target.files[0]; e.target.value = ''; if (f) uploadPicture(f); }} />
@@ -533,7 +554,7 @@ function Notes({ slide, rev, onInput }) {
 }
 
 /** The slide being edited. Its DOM is written only when `rev` or the slide changes, never while you type. */
-function Canvas({ ctx, slide, theme, rev, stageRef, onField, onPick, onUpload, onLeave }) {
+function Canvas({ ctx, slide, theme, rev, number, stageRef, onField, onPick, onUpload, onLeave }) {
   const area = useRef();
   const [scale, setScale] = useState(0.5);
   const latest = useRef(slide);
@@ -553,7 +574,7 @@ function Canvas({ ctx, slide, theme, rev, stageRef, onField, onPick, onUpload, o
   useLayoutEffect(() => {
     const holder = stageRef.current.firstElementChild;
     const active = holder.contains(document.activeElement) ? document.activeElement.dataset.field : null;
-    holder.innerHTML = slideHTML(slide, { theme, editable: true, image: imageUrls(ctx) });
+    holder.innerHTML = slideHTML(slide, { theme, number, editable: true, image: imageUrls(ctx) });
     const img = holder.querySelector('.sl-pic img');
     if (img) img.onerror = () => { img.replaceWith(Object.assign(document.createElement('button'), { type: 'button', className: 'sl-pick', textContent: 'Picture not found. Choose another' })); holder.querySelector('.sl-pick').dataset.action = 'pick'; };
     if (active) {
@@ -564,7 +585,7 @@ function Canvas({ ctx, slide, theme, rev, stageRef, onField, onPick, onUpload, o
         getSelection().collapseToEnd();
       }
     }
-  }, [slide.id, slide.layout, slide.image, slide.fit, theme, rev]);
+  }, [slide.id, slide.layout, slide.image, slide.fit, theme, number, rev]);
 
   const commit = (el) => {
     const list = !!el.dataset.list;

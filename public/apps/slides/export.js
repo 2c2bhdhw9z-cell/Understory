@@ -76,7 +76,7 @@ export async function deckHTML(deck, ctx, { title, mode = 'show' } = {}) {
   const [image, fonts] = await Promise.all([pictures(deck, ctx), fontCss()]);
   const slides = deck.slides.filter((s) => !s.skip);
   const pages = slides.map((s, i) => {
-    const slide = slideHTML(s, { theme: deck.theme, image });
+    const slide = slideHTML(s, { theme: deck.theme, image, number: deck.numbers ? deck.slides.indexOf(s) + 1 : null });
     const note = `<div class="note">${escapeHtml(s.notes || '')}</div>`;
     if (mode === 'notes') return `<section class="page"><div class="frame">${slide}</div><div class="note"><b>Slide ${i + 1}</b>\n${escapeHtml(s.notes || '')}</div></section>`;
     if (mode === 'print') return `<section class="page">${slide}</section>`;

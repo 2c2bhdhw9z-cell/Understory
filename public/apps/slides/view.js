@@ -17,7 +17,7 @@ export const SLIDE_CSS = `
 .sl .sl-box{position:absolute;display:flex;flex-direction:column;overflow:hidden}
 .sl-title .sl-box{left:110px;right:110px;top:90px;bottom:150px;justify-content:center;gap:30px}
 .sl-title h1{font-size:calc(100px * var(--fit,1))}
-.sl .sl-sub{font-size:36px;color:var(--s-muted);white-space:pre-wrap;overflow-wrap:break-word}
+.sl .sl-sub{font-size:calc(36px * var(--size,1));color:var(--s-muted);white-space:pre-wrap;overflow-wrap:break-word}
 .sl .sl-head{position:absolute;left:92px;right:92px;top:62px;font-size:calc(58px * var(--tfit,1))}
 .sl .sl-rule{position:absolute;left:94px;top:150px;width:90px;height:7px;border-radius:4px;background:var(--s-accent)}
 .sl-bullets .sl-box{left:92px;right:92px;top:196px;bottom:50px}
@@ -48,6 +48,12 @@ export const SLIDE_CSS = `
 .sl-section .sl-box{left:130px;right:110px;top:90px;bottom:140px;justify-content:flex-end;gap:20px}
 .sl-section .sl-kicker{font-size:30px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--s-accent)}
 .sl-section h1{font-size:calc(92px * var(--fit,1))}
+.sl .sl-page{position:absolute;right:30px;bottom:20px;font-size:22px;color:var(--s-muted);font-variant-numeric:tabular-nums}
+.sl.sl-center .sl-head{text-align:center}
+.sl.sl-center .sl-rule{left:595px}
+.sl.sl-center .sl-box{align-items:center;text-align:center}
+.sl.sl-center .sl-box>h1,.sl.sl-center .sl-box>h3,.sl.sl-center .sl-box>blockquote,.sl.sl-center .sl-box>div{align-self:stretch}
+.sl.sl-center .sl-list{width:fit-content;max-width:100%;text-align:left}
 `;
 
 export const themeStyle = (id) => {
@@ -66,7 +72,8 @@ export function fitStyle(slide) {
   if (slide.layout === 'title' || slide.layout === 'section') fit = long(slide.title, 34, 70);
   if (slide.layout === 'quote') fit = long(slide.quote, 130, 260);
   if (slide.layout === 'number') fit = slide.number.length > 10 ? 0.4 : slide.number.length > 6 ? 0.62 : 1;
-  return `--fit:${fit};--tfit:${long(slide.title, 36, 64)}`;
+  const size = 1 + 0.13 * (slide.size || 0);
+  return `--fit:${fit * size};--tfit:${long(slide.title, 36, 64) * size};--size:${size}`;
 }
 
 // contenteditable="plaintext-only" keeps pasted markup out where the browser supports it.
@@ -84,7 +91,7 @@ const leaf = `<svg class="sl-deco sl-leaf" viewBox="0 0 100 100" aria-hidden="tr
  * HTML of one slide (the element with class "sl" included).
  * opts: theme, editable, image(path) → url, shown = number of bullets revealed so far.
  */
-export function slideHTML(slide, { theme = 'moss', editable = false, image, shown = null } = {}) {
+export function slideHTML(slide, { theme = 'moss', editable = false, image, shown = null, number = null } = {}) {
   const text = (tag, field, label, cls = '', multi = false) => {
     const value = slide[field] || '';
     if (!editable) return value.trim() ? `<${tag} class="${cls}">${escapeHtml(value)}</${tag}>` : '';
@@ -120,7 +127,8 @@ export function slideHTML(slide, { theme = 'moss', editable = false, image, show
     number: () => `${hills}<div class="sl-box">${text('div', 'number', 'Number', 'sl-big')}${text('h2', 'title', 'What it counts')}${text('div', 'subtitle', 'A detail', 'sl-sub', true)}</div>`,
     section: () => `${hills}<div class="sl-band"></div><div class="sl-box">${text('div', 'kicker', 'Part', 'sl-kicker')}${text('h1', 'title', 'Section name')}${text('div', 'subtitle', 'Subtitle', 'sl-sub', true)}</div>`,
   }[slide.layout];
-  return `<div class="sl sl-${slide.layout}" style="${themeStyle(theme)};${fitStyle(slide)}">${body()}</div>`;
+  const page = number ? `<div class="sl-page">${number}</div>` : '';
+  return `<div class="sl sl-${slide.layout}${slide.center ? ' sl-center' : ''}" style="${themeStyle(theme)};${fitStyle(slide)}">${body()}${page}</div>`;
 }
 
 /** Text of an edited list, one line per bullet; a leading tab marks a sub-bullet. */

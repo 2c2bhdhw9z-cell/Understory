@@ -62,7 +62,7 @@ export function present({ deck, start = 0, image, onExit }) {
   };
   const fitNext = () => { const el = nextBox.firstElementChild; if (el?.classList.contains('sp-fit')) el.style.transform = `scale(${nextBox.clientWidth / 1280})`; };
 
-  const htmlFor = (s, visible) => slideHTML(s, { theme: deck.theme, image, shown: bulletsOf(s) ? visible : null });
+  const htmlFor = (s, visible) => slideHTML(s, { theme: deck.theme, image, shown: bulletsOf(s) ? visible : null, number: deck.numbers ? deck.slides.indexOf(s) + 1 : null });
 
   function hudText() {
     count.textContent = `${at + 1} / ${list.length}`;

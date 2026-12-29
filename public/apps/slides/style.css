@@ -55,7 +55,8 @@
 .slides-stage .sl-pick{font:600 30px Figtree,sans-serif;background:transparent;color:var(--s-fg);border:3px dashed var(--s-muted);border-radius:16px;padding:26px 40px;cursor:pointer}
 .slides-stage .sl-pick:hover{border-color:var(--s-accent)}
 .slides-under{display:flex;gap:8px;align-items:center;padding:4px 14px;flex-wrap:wrap}
-.slides-notes{margin:0 14px 10px;height:64px;min-height:44px;resize:vertical;font:inherit;flex:none}
+.slides-roots{margin:0 14px 8px}
+.slides-notes{margin:0 14px 8px;height:64px;min-height:44px;resize:vertical;font:inherit;flex:none}
 
 .sp{position:fixed;inset:0;z-index:100000;background:#000;color:#f4f6ef;display:flex;font-family:var(--font-ui);outline:none;user-select:none}
 .sp-main{position:relative;flex:1;min-width:0;overflow:hidden;cursor:pointer}

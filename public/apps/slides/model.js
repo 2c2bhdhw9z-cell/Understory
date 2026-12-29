@@ -31,10 +31,12 @@ export const uid = () => Math.random().toString(36).slice(2, 10);
 const TEXT_FIELDS = ['title', 'subtitle', 'body', 'body2', 'head1', 'head2', 'image', 'caption', 'quote', 'author', 'number', 'kicker', 'notes', 'transition'];
 
 export function blankSlide(layout = 'bullets', values = {}) {
-  const s = { id: uid(), layout, fit: 'cover', reveal: false, skip: false };
+  const s = { id: uid(), layout, fit: 'cover', reveal: false, skip: false, center: false, size: 0 };
   for (const f of TEXT_FIELDS) s[f] = '';
   return { ...s, ...values };
 }
+
+export const clampSize = (n) => Math.max(-3, Math.min(3, Math.round(Number(n) || 0)));
 
 /** Reads a .deck file. Throws when it is not one; fills in whatever is missing. */
 export function parseDeck(text) {
@@ -48,11 +50,13 @@ export function parseDeck(text) {
     out.fit = s.fit === 'contain' ? 'contain' : 'cover';
     out.reveal = !!s.reveal;
     out.skip = !!s.skip;
+    out.center = !!s.center;
+    out.size = clampSize(s.size);
     if (s.id && !seen.has(String(s.id))) out.id = String(s.id);
     seen.add(out.id);
     return out;
   });
-  return { theme: themeOf(d.theme).id, transition: TRANSITIONS.some((t) => t.id === d.transition) ? d.transition : 'fade', slides: slides.length ? slides : [blankSlide('title')] };
+  return { theme: themeOf(d.theme).id, transition: TRANSITIONS.some((t) => t.id === d.transition) ? d.transition : 'fade', numbers: !!d.numbers, slides: slides.length ? slides : [blankSlide('title')] };
 }
 
 export const serialize = (deck) => JSON.stringify({ kind: 'understory-deck', version: 1, ...deck }, null, 1);
@@ -78,3 +82,52 @@ export const TEMPLATES = [
     ],
   },
 ];
+
+const plain = (s) => s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/\[\[([^\]|]+)(?:\|[^\]]+)?\]\]/g, '$1').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1')
+  .replace(/(\*\*|__|~~|`)/g, '').replace(/(^|\s)[*_]([^*_]+)[*_](?=\s|[.,;:!?]|$)/g, '$1$2').trim();
+
+/**
+ * Slides from a Markdown note: the title opens, every heading starts a slide, list items become bullets,
+ * paragraphs beside a list become speaker notes, "> quotes" get their own slide.
+ */
+export function slidesFromNote(title, markdown) {
+  const slides = [blankSlide('title', { title })];
+  let heading = title;
+  let items = [];
+  let paras = [];
+  let quote = [];
+  let headed = false;
+  let code = false;
+  const flushQuote = () => {
+    if (quote.length) slides.push(blankSlide('quote', { quote: quote.join(' ') }));
+    quote = [];
+  };
+  const emit = () => {
+    const bullets = items.length ? items : paras;
+    const notes = items.length ? paras.join('\n') : '';
+    for (let i = 0; i < bullets.length; i += 6) {
+      slides.push(blankSlide('bullets', { title: heading, body: bullets.slice(i, i + 6).join('\n'), notes: i ? '' : notes }));
+    }
+    if (!bullets.length && headed) slides.push(blankSlide('section', { title: heading }));
+    items = [];
+    paras = [];
+    headed = false;
+  };
+  const flush = () => { flushQuote(); emit(); };
+  for (const raw of String(markdown || '').replace(/\r/g, '').split('\n')) {
+    if (/^\s*```/.test(raw)) { code = !code; continue; }
+    if (code || !raw.trim() || /^\s*([-*_])(\s*\1){2,}\s*$/.test(raw) || /^\s*\|/.test(raw)) continue;
+    const h = /^#{1,6}\s+(.*)/.exec(raw);
+    if (h) { flush(); heading = plain(h[1]); headed = true; continue; }
+    const q = /^\s*>\s?(.*)/.exec(raw);
+    if (q) { if (plain(q[1])) { if (!quote.length) emit(); quote.push(plain(q[1])); } continue; }
+    flushQuote();
+    const m = /^(\s*)(?:[-*+]|\d+[.)])\s+(?:\[[ xX]\]\s*)?(.*)/.exec(raw);
+    const text = plain(m ? m[2] : raw);
+    if (!text) continue;
+    if (m) items.push((m[1].length >= 2 ? '\t' : '') + text);
+    else paras.push(text);
+  }
+  flush();
+  return slides;
+}

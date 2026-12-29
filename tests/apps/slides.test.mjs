@@ -311,3 +311,70 @@ await withOS(async (os) => {
 
   console.log('slides edges ok');
 });
+
+// a deck from a note, text size, centring, numbers, roots and the rest of the menus
+await withOS(async (os) => {
+  await os.register('ada');
+  const page = os.page;
+  const note = { title: 'Winter plan', body: '# Goals\n- Plant **oaks**\n- Read more\n  - slowly\nA remark for me.\n\n> Slow is smooth.\n\n## Later\n\n## Why\nBecause it matters.', pinned: false, trashed: false };
+  await os.api('POST', '/api/db/notes', note);
+  const win = await os.open('slides');
+  await win.getByRole('button', { name: 'Maximize' }).click().catch(() => {});
+  await win.getByRole('button', { name: 'From a note' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Winter plan' }).click();
+  await win.locator('.slides-thumb').nth(4).waitFor();
+  const d = await deckOf(os, 'Winter plan');
+  assert.deepEqual(d.slides.map((s) => s.layout), ['title', 'bullets', 'quote', 'section', 'bullets']);
+  assert.equal(d.slides[1].body, 'Plant oaks\nRead more\n\tslowly');
+  assert.equal(d.slides[1].notes, 'A remark for me.');
+  assert.equal(d.slides[4].body, 'Because it matters.');
+  await win.locator('.slides-thumb').nth(1).click();
+  const size = () => win.locator('.slides-stage .sl-list').evaluate((e) => parseFloat(getComputedStyle(e).fontSize));
+  const before = await size();
+  await win.getByRole('button', { name: 'Larger text' }).click();
+  await until(async () => (await size()) > before, 'larger');
+  await win.getByRole('button', { name: 'Smaller text' }).click();
+  await win.getByRole('button', { name: 'Smaller text' }).click();
+  await until(async () => (await size()) < before, 'smaller');
+  await win.getByRole('button', { name: 'Centre' }).click();
+  await win.getByRole('button', { name: 'Numbers' }).click();
+  await expectText(win.locator('.slides-stage .sl-page'), '2');
+  await until(async () => { const x = await deckOf(os, 'Winter plan'); return x.numbers && x.slides[1].center && x.slides[1].size === -1; }, 'saved look');
+  await os.shot('slides-note');
+  // a root from the deck to the note
+  await win.getByRole('button', { name: /Link/ }).last().click();
+  await page.getByLabel('Search items to link').fill('Winter');
+  await page.getByRole('dialog').locator('.list-item', { hasText: 'Note' }).first().click();
+  await until(async () => (await os.api('GET', '/api/links')).data.links.length === 1, 'root tied');
+  await win.locator('.root-chip').waitFor();
+  // present from the thumbnail menu
+  await win.locator('.slides-thumb').nth(2).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Present from here' }).click();
+  await expectText(page.locator('.sp-count'), '3 / 5');
+  await expectText(page.locator('.sp-layer:not(.sp-leaving) .sl-page'), '3');
+  await page.keyboard.press('Escape');
+  await page.locator('.sp').waitFor({ state: 'detached' });
+  // export menu: save to Files, print with notes, download the deck
+  await win.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: 'Save the web page to Files' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=' + encodeURIComponent('/Documents/Winter plan.html'))).status === 200, 'html saved');
+  await win.getByRole('button', { name: 'Export' }).click();
+  await page.getByRole('menuitem', { name: 'Print with speaker notes' }).click();
+  await expectText(page.frameLocator('iframe.slides-print').locator('.page .note').nth(1), 'A remark for me.');
+  await win.getByRole('button', { name: 'Export' }).click();
+  const [dl] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Download the deck file (.deck)' }).click()]);
+  assert.equal(dl.suggestedFilename(), 'Winter plan.deck');
+  // open from Files and rename on the shelf
+  await win.getByRole('button', { name: 'Back to your decks' }).click();
+  await win.getByRole('button', { name: 'Options for Winter plan' }).click();
+  await page.getByRole('menuitem', { name: 'Rename…' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Spring plan');
+  await page.getByRole('button', { name: 'Rename', exact: true }).click();
+  await win.getByRole('button', { name: 'Open Spring plan' }).waitFor();
+  await win.getByRole('button', { name: 'Open from Files' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Spring plan.deck' }).click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click();
+  await win.locator('.slides-thumb').nth(4).waitFor();
+  console.log('slides extras ok');
+});
