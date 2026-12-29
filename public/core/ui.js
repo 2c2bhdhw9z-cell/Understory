@@ -119,25 +119,33 @@ export function usePref(ctx, key, initial) {
  * queue() may get a per-call save function as second argument, so switching documents never writes to the wrong one.
  */
 export function useAutosave(ctx, save, delay = 600) {
-  const s = useRef({ timer: null, pending: null, chain: Promise.resolve() }).current;
+  const s = useRef({ timer: null, pending: null, jobs: [], chain: Promise.resolve() }).current;
   const saveRef = useRef(save);
   saveRef.current = save;
   const [status, setStatus] = useState('saved');
-  const flush = useCallback(() => {
+  const exec = useCallback(async (job) => {
+    if (job.started) return;
+    job.started = true;
+    try {
+      await job.fn(job.value);
+      if (!s.pending) setStatus('saved');
+    } catch (e) {
+      setStatus('error');
+      ctx.toast('Could not save: ' + e.message);
+    }
+    s.jobs = s.jobs.filter((j) => j !== job);
+  }, []);
+  const flush = useCallback((ev) => {
     clearTimeout(s.timer);
     const job = s.pending;
-    if (!job) return s.chain;
     s.pending = null;
-    setStatus('saving');
-    s.chain = s.chain.then(async () => {
-      try {
-        await job.fn(job.value);
-        if (!s.pending) setStatus('saved');
-      } catch (e) {
-        setStatus('error');
-        ctx.toast('Could not save: ' + e.message);
-      }
-    });
+    if (job) {
+      setStatus('saving');
+      s.jobs.push(job);
+      s.chain = s.chain.then(() => exec(job));
+    }
+    // While the page closes, promise callbacks no longer run: send everything still waiting right now.
+    if (ev?.type === 'pagehide') for (const j of [...s.jobs]) exec(j);
     return s.chain;
   }, []);
   const queue = useCallback((value, fn) => {

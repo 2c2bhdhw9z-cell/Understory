@@ -78,11 +78,11 @@ export function prompt(label, { title, value = '', placeholder = '', ok = 'OK', 
     useEffect(() => {
       ref.current.focus();
       const dot = value.lastIndexOf('.');
-      ref.current.setSelectionRange?.(0, dot > 0 ? dot : value.length);
+      if (['text', 'password', 'search', 'url', 'tel'].includes(type)) ref.current.setSelectionRange(0, dot > 0 ? dot : String(value).length);
     }, []);
-    return html`<form class="col" onSubmit=${(e) => { e.preventDefault(); if (allowEmpty || text.trim()) close(text); }}>
+    return html`<form class="col" onSubmit=${(e) => { e.preventDefault(); if (allowEmpty || String(text).trim()) close(text); }}>
       ${title && html`<h3>${title}</h3>`}<label class="col">${label}<input ref=${ref} class="input" type=${type} value=${text} placeholder=${placeholder} onInput=${(e) => setText(e.target.value)} /></label>
-      <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button><button class="btn btn-primary" disabled=${!allowEmpty && !text.trim()}>${ok}</button></div></form>`;
+      <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button><button class="btn btn-primary" disabled=${!allowEmpty && !String(text).trim()}>${ok}</button></div></form>`;
   });
 }
 
