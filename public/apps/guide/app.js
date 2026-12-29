@@ -85,7 +85,7 @@ function Grove({ list, got, picked, onPick }) {
       class=${cls('guide-plot', got[d.id] ? 'found' : 'unfound', picked === d.id && 'picked')} data-discovery=${d.id}
       role="button" tabindex="0" aria-label=${`${d.title}: ${got[d.id] ? 'found' : 'not found yet'}`}
       onClick=${() => onPick(d.id)} onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(d.id); } }}
-      dangerouslySetInnerHTML=${{ __html: `${isTouch() ? '<circle cy="-14" r="30" fill="transparent"/>' : ''}<g class="guide-grow">${body(d)}</g>` }}></g>`)}
+      dangerouslySetInnerHTML=${{ __html: `${isTouch() ? '<circle cy="-14" r="18" fill="transparent"/>' : ''}<g class="guide-grow">${body(d)}</g>` }}></g>`)}
   </svg></div>`;
 }
 
