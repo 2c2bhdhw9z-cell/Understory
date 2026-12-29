@@ -6,7 +6,7 @@
 - Items per app: "Your items by app" counts your notes, tasks, events, files and more; click a bar to open that app.
 - Open windows: every open window is listed; click "Focus" to bring one forward (even when minimized), the minus button to minimize it or "Close" to shut it.
 - Live event log: create a note or open an app and it appears under "Live events"; "Pause" holds the list still and "Clear" empties it.
-- Recent activity: click any line under "Recent activity" to open that note or file.
+- Recent activity: click a note or file under "Recent activity" to open it.
 - Browser and screen facts: "This browser and screen" shows browser, system, screen and window size, language, time zone and network.
 - Biggest files: under "Your storage", click a file to see it in Files.
 - Coming up: waiting reminders (alarms, events, tasks) are listed with their time; click one to open its app.
