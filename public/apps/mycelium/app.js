@@ -189,8 +189,10 @@ function Mycelium({ ctx }) {
     if (picking && ref && ref !== picking) { grow(picking, ref); setPicking(null); return; }
     setSelected(ref);
     const wide = root.current.clientWidth >= 720;
-    // In a narrow window the card covers the lower part, so the node moves up above it.
-    if (ref && (center || !wide)) setTimeout(() => web.current.center(ref, 0, wide ? 0 : host.current.clientHeight * 0.62), 80);
+    if (!ref) return;
+    // In a narrow window the card covers the lower part. A clicked node moves only after a double-click would have landed.
+    const below = wide ? 0 : host.current.clientHeight * 0.62;
+    setTimeout(() => (center ? web.current.center(ref, 0, below) : web.current.reveal(ref, below)), center ? 80 : 450);
   };
   const link = async (a, b) => {
     try {

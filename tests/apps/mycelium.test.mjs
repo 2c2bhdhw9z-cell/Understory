@@ -153,3 +153,19 @@ await withOS(async (os) => {
   await os.shot('mycelium-narrow');
 });
 console.log('mycelium extras ok');
+
+// double-click opens; a file node and a board can be linked and filtered
+await withOS(async (os) => {
+  await os.register('fay');
+  const note = (await os.api('POST', '/api/db/notes', { title: 'Pond liner', body: 'Measure twice.' })).data;
+  const task = (await os.api('POST', '/api/db/tasks', { title: 'Order liner', notes: '', done: false, tags: [], subtasks: [] })).data;
+  await os.api('POST', '/api/links', { a: `doc:notes:${note.id}`, b: `doc:tasks:${task.id}` });
+  const win = await os.open('mycelium');
+  await win.getByRole('button', { name: 'Maximize' }).click().catch(() => {});
+  await until(async () => (await win.locator('.mycelium-sr li').count()) === 2, 'two');
+  await sleep(2500);
+  const p = await win.locator('canvas').evaluate((c, ref) => c.web.pointOf(ref), `doc:notes:${note.id}`);
+  await os.page.mouse.dblclick(p.x, p.y);
+  await os.page.locator('.window[data-app="notes"]').waitFor();
+});
+console.log('mycelium double-click ok');

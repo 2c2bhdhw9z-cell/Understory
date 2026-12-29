@@ -39,13 +39,12 @@ export function createWeb(canvas, host, on) {
   const resize = () => {
     const r = host.getBoundingClientRect();
     if (!r.width || !r.height) return;
-    if (width) { view.x += (r.width - width) / 2; view.y += (r.height - height) / 2; }
-    else { view.x = r.width / 2; view.y = r.height / 2; }
+    if (!width) { view.x = r.width / 2; view.y = r.height / 2; }
     width = r.width; height = r.height;
     const d = devicePixelRatio || 1;
     canvas.width = width * d; canvas.height = height * d;
     g.setTransform(d, 0, 0, d, 0, 0);
-    if (!fitted && nodes.size) { fit(false); fitted = true; }
+    if ((!fitted || !userMoved) && nodes.size) { fit(false); fitted = true; }
     draw(performance.now());
   };
   const sizeWatch = new ResizeObserver(resize);
@@ -301,7 +300,7 @@ export function createWeb(canvas, host, on) {
     if (!d) return;
     if (d.pan) { if (!d.moved) on.select(null); }
     else if (d.moved) { d.node.pinned = true; on.moved(d.node.ref, Math.round(d.node.x), Math.round(d.node.y)); }
-    else on.select(d.node.ref);
+    else { userMoved = true; on.select(d.node.ref); }
   };
   canvas.addEventListener('pointerup', release);
   canvas.addEventListener('pointercancel', () => { drag = null; linking = null; });
@@ -359,6 +358,13 @@ export function createWeb(canvas, host, on) {
       userMoved = true;
       const z = Math.max(view.z, 1);
       glide = { z, x: (width - inset) / 2 - n.x * z, y: (height - below) / 2 - n.y * z };
+    },
+    /** Glides to a node only if it is outside the visible part of the canvas. */
+    reveal(ref, below = 0) {
+      const n = nodes.get(ref);
+      if (!n) return;
+      const p = toScreen(n);
+      if (p.x < 30 || p.x > width - 30 || p.y < 30 || p.y > height - below - 40) this.center(ref, 0, below);
     },
     fit: () => { userMoved = false; fit(); },
     zoomBy,
