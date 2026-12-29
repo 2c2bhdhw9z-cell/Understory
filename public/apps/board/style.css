@@ -41,3 +41,8 @@
 .board-pill { pointer-events: auto; display: flex; align-items: center; gap: 4px; padding: 3px 8px 3px 4px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
 .board-name { max-width: 220px; font-family: var(--font-display); font-weight: 600; }
 .board-guide { stroke: var(--accent-line); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; opacity: 0.85; }
+/* Narrow: every tool stays on one row. */
+.board-narrow .board-bar:not(.board-style) { gap: 0; padding: 4px; }
+.board-narrow .board-bar:not(.board-style) .iconbtn { width: 28px; }
+.board-narrow .board-bar:not(.board-style) .board-sep { margin: 0 1px; }
+.board-narrow .board-bar:not(.board-style) > .btn { font-size: 0; gap: 0; padding: 6px 7px; }
