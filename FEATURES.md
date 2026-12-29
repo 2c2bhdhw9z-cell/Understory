@@ -428,13 +428,13 @@ Every line was tried in a real browser by someone other than its builder. 461 fe
 - Scale lock: on the Melody tab choose a Key and scale, then switch "Scale lock" off to see every semitone and on to see only the scale.
 - Playing with the computer keyboard: press A S D F G H J K L (Q to P an octave up while "Scale lock" is on), Z and X change octave, 1 to 8 play the drums, Space plays or stops.
 - On-screen keys and drum pads: click or slide across the keys at the bottom of the window, or click the drum pads above them.
-- Record what you play: press "Record", play keys or number keys, and they appear in the pattern you are looking at.
+- Record what you play: while stopped press "Record", play keys or number keys, and they appear in the pattern on screen.
 - Metronome: press the stopwatch button next to Record, then Play.
 - Synth presets and sound design: on the Sound tab pick a preset, change the wave, envelope, filter cutoff or resonance, and press "Test sound".
 - Delay and reverb: on the Sound tab move "Delay mix", "Feedback", the delay Time, "Reverb mix" and "Room size", then press "Test sound".
 - Tempo, tap tempo and swing: type in Tempo, press "Tap" in time, or move the Swing slider.
 - Per-track volume, mute and solo: use M, S and the slider beside each drum, and the same beside the sound name on the Melody tab.
-- Patterns A to D: switch with the A to D buttons, use the "Copy pattern" and "Paste over this pattern" buttons, or right-click a letter to copy it into another.
+- Patterns A to D: switch with the A to D buttons, copy and paste with the two icons after "32 steps", or right-click a letter to copy it into another.
 - Song arrangement: on the Arrange tab add patterns, move or remove them, then press "Play the whole song".
 - Undo and redo: press Ctrl+Z and Ctrl+Shift+Z, or the arrows in the toolbar.
 - Forest ambience: on the Forest tab switch "Forest ambience" on and set Rain, Birds and Wind.
