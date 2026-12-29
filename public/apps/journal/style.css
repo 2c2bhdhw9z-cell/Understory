@@ -72,3 +72,36 @@
 .journal-bar { height: 10px; background: var(--surface-3); border-radius: 6px; overflow: hidden; }
 .journal-bar i { display: block; height: 100%; border-radius: 6px; }
 @media print { .journal-side { display: none; } }
+
+/* ---- phones ---- */
+html.phone .journal .toolbar { flex-wrap: nowrap; gap: 2px; padding: 4px 6px; }
+html.phone .journal .toolbar .btn-small { min-height: 36px; }
+html.phone .journal .toolbar .segmented button { min-width: 40px; min-height: 34px; justify-content: center; }
+/* Icons only: the words stay as each button's name. */
+html.phone .journal .toolbar .segmented button { font-size: 0; }
+html.phone .journal .toolbar .segmented .icon { width: 17px; height: 17px; }
+html.phone .journal.narrow .journal-side { width: min(320px, 90%); }
+html.phone .journal-heathead .iconbtn { width: 40px; height: 40px; }
+html.phone .journal-day { font-size: 13px; min-height: 36px; }
+html.phone .journal-item { min-height: 46px; font-size: 14px; }
+html.phone .journal-side .search { min-height: 40px; }
+html.phone .journal-side .search .iconbtn { width: 36px; height: 36px; }
+html.phone .journal-page { padding: 12px 14px 20px; gap: 10px; }
+html.phone .journal-head h2 { font-size: 17px; }
+html.phone .journal-head .iconbtn { width: 38px; height: 38px; }
+html.phone .journal-moods > span:first-child { width: 100%; }
+html.phone .journal-mood { min-height: 38px; }
+html.phone .journal-prompt { flex-wrap: wrap; justify-content: flex-end; gap: 4px 6px; padding: 8px 8px 6px 12px; }
+html.phone .journal-prompt > .grow { flex: 1 1 75%; }
+html.phone .journal-prompt .btn { min-height: 36px; }
+html.phone .journal-prompt .iconbtn { width: 38px; height: 38px; }
+html.phone .journal-promptoff { min-height: 36px; }
+html.phone .journal-tags .chip { min-height: 34px; padding-right: 0; }
+html.phone .journal-tagx { min-width: 34px; min-height: 34px; align-items: center; justify-content: center; }
+html.phone .journal-tagname { min-height: 34px; align-items: center; }
+html.phone .journal-taginput { min-height: 36px; min-width: 100px; }
+html.phone .journal-insights { padding: 12px 14px; }
+html.phone .journal-insights .row { flex-wrap: wrap; gap: 6px; }
+html.phone .journal-insights .segmented button { min-height: 36px; }
+html.phone .journal-year { grid-template-rows: repeat(7, 20px); grid-auto-columns: 20px; gap: 3px; }
+html.phone .journal-leaf { width: 20px; height: 20px; border-radius: 10px 3px 10px 3px; }

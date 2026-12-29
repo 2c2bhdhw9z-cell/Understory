@@ -113,5 +113,33 @@ await withOS(async (os) => {
     await win.locator('.reader-open', { hasText: 'Field notes' }).waitFor();
     await close(win);
   }
+  // Journal: no keyboard until the page is tapped, a one-row toolbar with More, delete and undo, the calendar drawer.
+  {
+    const win = await os.open('journal');
+    const entry = win.getByLabel('Journal entry');
+    await entry.waitFor();
+    assert.ok(!['INPUT', 'TEXTAREA'].includes(await page.evaluate(() => document.activeElement.tagName)), 'no keyboard on open');
+    assert.ok((await win.locator('.toolbar').boundingBox()).height < 52, 'toolbar is one row');
+    await win.getByRole('radio', { name: 'Calm' }).tap();
+    await entry.tap();
+    await page.keyboard.type('Frost on the brook');
+    await win.getByRole('button', { name: /^More/ }).tap();
+    await page.getByRole('menuitem', { name: 'Encrypt…' }).waitFor();
+    await page.getByRole('menuitem', { name: 'Daily reminder…' }).waitFor();
+    // A tap anywhere else closes a menu (its listeners start a tick after it opens).
+    await sleep(100);
+    await win.locator('.journal-head h2').tap();
+    await page.locator('.menu').waitFor({ state: 'detached' });
+    await win.getByRole('button', { name: 'Delete entry' }).tap();
+    await until(async () => (await entry.inputValue()) === '', 'deleted');
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).tap();
+    await until(async () => (await entry.inputValue()) === 'Frost on the brook', 'restored');
+    await win.getByRole('button', { name: 'Calendar and entries' }).tap();
+    await win.locator('.journal-item', { hasText: 'Frost on the brook' }).tap();
+    await win.locator('.journal-side').waitFor({ state: 'detached' });
+    await win.getByRole('tab', { name: 'Moods' }).tap();
+    await win.locator('.journal-chart').waitFor();
+    await close(win);
+  }
 }, PHONE);
 console.log('phone writing ok');

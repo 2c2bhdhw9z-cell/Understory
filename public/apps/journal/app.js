@@ -4,6 +4,7 @@ import {
   Button, IconButton, Icon, SearchBox, Segmented, EmptyState, cls, fmt, downloadBlob,
 } from '@os/ui';
 import * as vault from './crypto.js';
+import { isPhone } from '/core/device.js';
 import {
   MOODS, moodOf, promptFor, parseDate, isDate, addDays, addMonths, longDate, shortDate, words, isEmpty, streaks, toMarkdown,
 } from './model.js';
@@ -61,7 +62,7 @@ function Unlock({ onUnlock }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const input = useRef();
-  useEffect(() => input.current.focus(), []);
+  useEffect(() => { if (!isPhone()) input.current.focus(); }, []); // a phone's keyboard waits to be asked
   const submit = async (e) => {
     e.preventDefault();
     if (!pass || busy) return;
@@ -117,8 +118,10 @@ function Year({ entries, today, onPick }) {
   const shown = entries.filter((e) => e.date >= start && e.date <= today);
   const written = shown.length;
   const total = shown.reduce((n, e) => n + words(e.body), 0);
+  const scroller = useRef();
+  useEffect(() => { if (isPhone()) scroller.current.scrollLeft = scroller.current.scrollWidth; }, []);
   return html`<h3>The last year</h3>
-    <div class="journal-year" role="group" aria-label=${`${written} days written in the last year`}>
+    <div ref=${scroller} class="journal-year" role="group" aria-label=${`${written} days written in the last year`}>
       ${days.map((d) => {
         const e = byDate.get(d);
         const mood = e && moodOf(e.mood);
@@ -139,8 +142,8 @@ function MoodChart({ entries, today, onPick }) {
     const m = byDate.get(d)?.mood;
     if (m) points.push({ i, d, m });
   }
-  const W = 640;
-  const H = 220;
+  const W = isPhone() ? 360 : 640; // drawn near its real size, so the labels stay readable
+  const H = isPhone() ? 240 : 220;
   const x = (i) => 64 + (i * (W - 76)) / (span - 1);
   const y = (m) => 16 + ((5 - m) * (H - 46)) / 4;
   const counts = MOODS.map((mo) => points.filter((p) => p.m === mo.v).length);
@@ -177,7 +180,7 @@ function TagEditor({ tags, all, onChange, onFind }) {
     <${Icon} name="tag" size=${14} />
     ${tags.map((t) => html`<span class="chip" key=${t}><button type="button" class="journal-tagname" title=${`Find entries tagged ${t}`} onClick=${() => onFind('#' + t)}>#${t}</button>
       <button type="button" class="journal-tagx" aria-label=${`Remove tag ${t}`} title=${`Remove tag ${t}`} onClick=${() => onChange(tags.filter((x) => x !== t))}><${Icon} name="x" size=${11} /></button></span>`)}
-    <input class="journal-taginput" list="journal-taglist" aria-label="Add tag" placeholder="Add tag, press Enter" value=${text}
+    <input class="journal-taginput" list="journal-taglist" aria-label="Add tag" placeholder=${isPhone() ? 'Add tag' : 'Add tag, press Enter'} enterkeyhint="done" value=${text}
       onInput=${(e) => setText(e.target.value)} onBlur=${add}
       onKeyDown=${(e) => {
         if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); add(); }
@@ -438,13 +441,12 @@ function Journal({ ctx }) {
     setDraft({ date, ...EMPTY });
     ctx.toast('Entry deleted.', { action: 'Undo', onAction: async () => { const { createdAt, updatedAt, ...d } = copy; await col.create(d).catch((e) => ctx.toast(e.message)); } });
   };
-  const exportMenu = (ev) => {
-    if (!entries.length) return ctx.toast('There is nothing to export yet.');
+  const exportItems = () => {
     const oldest = [...entries].reverse();
     const md = () => toMarkdown(oldest);
     const json = () => JSON.stringify(oldest.map(({ date: d, body, mood, tags }) => ({ date: d, body, mood, tags })), null, 2);
     const warn = async () => !encrypted || ctx.confirm('The exported file is not encrypted. Anyone who has it can read your entries.', { title: 'Export readable text?', ok: 'Export' });
-    ctx.contextMenu(ev, [
+    return [
       { label: 'Download Markdown', icon: 'download', onClick: async () => { if (await warn()) downloadBlob(`journal-${today}.md`, md(), 'text/markdown'); } },
       { label: 'Download JSON', icon: 'download', onClick: async () => { if (await warn()) downloadBlob(`journal-${today}.json`, json(), 'application/json'); } },
       { label: 'Save Markdown to Files…', icon: 'save', onClick: async () => {
@@ -452,8 +454,10 @@ function Journal({ ctx }) {
         const path = await ctx.saveFile({ defaultName: `journal-${today}.md`, extensions: ['.md'] });
         if (path) { await ctx.fs.write(path, md()); ctx.toast(`Saved to ${path}`); }
       } },
-    ]);
+    ];
   };
+  const nothing = () => ctx.toast('There is nothing to export yet.');
+  const exportMenu = (ev) => (entries.length ? ctx.contextMenu(ev, exportItems()) : nothing());
   const reminder = async () => {
     const list = await ctx.reminders.list().catch(() => []);
     const on = list.some((r) => r.id === 'journal-daily');
@@ -469,6 +473,17 @@ function Journal({ ctx }) {
     ctx.prefs.set('remindAt', value.trim());
     ctx.toast(`Reminder set for ${value.trim()} every day.`);
   };
+  /** The toolbar buttons that do not fit across a phone. */
+  const moreMenu = (ev) => ctx.contextMenu(ev, [
+    { label: 'Daily reminder…', icon: 'bell', onClick: reminder },
+    ...(locked ? [] : entries.length ? exportItems() : [{ label: 'Export journal', icon: 'download', onClick: nothing }]),
+    'separator',
+    ...(!encrypted ? [{ label: 'Encrypt…', icon: 'shield', onClick: enable }] : locked ? [] : [
+      { label: 'Lock', icon: 'lock', onClick: forget },
+      { label: 'Change passphrase', icon: 'key-round', onClick: changePassphrase },
+      { label: 'Turn off encryption', icon: 'unlock', onClick: disable },
+    ]),
+  ]);
   const usePrompt = () => {
     const line = `> ${promptFor(date, promptShift)}\n\n`;
     edit({ body: draft.body.trim() ? `${draft.body.replace(/\n+$/, '')}\n\n${line}` : line });
@@ -505,11 +520,12 @@ function Journal({ ctx }) {
       <${IconButton} icon="chevron-right" title="Next day" disabled=${date >= today} onClick=${() => go(addDays(date, 1))} />
       <${Button} small onClick=${() => go(today)}>Today</${Button}>
       <div class="spacer"></div>
-      <${IconButton} icon="bell" title="Daily writing reminder" onClick=${reminder} />
+      ${!isPhone() && html`<${IconButton} icon="bell" title="Daily writing reminder" onClick=${reminder} />`}
       <${Segmented} options=${[{ value: 'write', label: 'Write', icon: 'notebook-pen' }, { value: 'moods', label: 'Moods', icon: 'line-chart' }]} value=${view} onChange=${setView} />
-      ${!locked && html`<${IconButton} icon="download" title="Export journal" onClick=${exportMenu} />`}
-      ${!encrypted && (narrow ? html`<${IconButton} icon="shield" title="Encrypt…" onClick=${enable} />` : html`<${Button} small icon="shield" onClick=${enable}>Encrypt…</${Button}>`)}
-      ${encrypted && !locked && html`<${Button} small icon="lock" onClick=${forget}>Lock</${Button}><${IconButton} icon="key-round" title="Change passphrase" onClick=${changePassphrase} /><${IconButton} icon="unlock" title="Turn off encryption" onClick=${disable} />`}
+      ${isPhone() ? html`<${IconButton} icon="more-horizontal" title="More: reminder, export, encryption" onClick=${moreMenu} />` : html`
+        ${!locked && html`<${IconButton} icon="download" title="Export journal" onClick=${exportMenu} />`}
+        ${!encrypted && (narrow ? html`<${IconButton} icon="shield" title="Encrypt…" onClick=${enable} />` : html`<${Button} small icon="shield" onClick=${enable}>Encrypt…</${Button}>`)}
+        ${encrypted && !locked && html`<${Button} small icon="lock" onClick=${forget}>Lock</${Button}><${IconButton} icon="key-round" title="Change passphrase" onClick=${changePassphrase} /><${IconButton} icon="unlock" title="Turn off encryption" onClick=${disable} />`}`}
     </div>
     <div class="app-row">
       ${narrow && drawer && html`<div class="journal-shade" onClick=${() => setDrawer(false)}></div>`}
