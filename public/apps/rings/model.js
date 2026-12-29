@@ -28,15 +28,16 @@ export async function loadData(ctx) {
   ]);
 
   const days = new Map(); // day -> Map(ref -> item)
-  const add = (ref, at, action, info) => {
+  // timed: false for things that carry only a date (a habit check-off): no clock time is shown for them.
+  const add = (ref, at, action, info, timed = true) => {
     if (!at || !Number.isFinite(at)) return;
     const day = dayKey(at);
     if (!days.has(day)) days.set(day, new Map());
     const items = days.get(day);
     const old = items.get(ref);
-    if (!old) items.set(ref, { ref, day, at, action, ...info });
+    if (!old) items.set(ref, { ref, day, at, action, timed, ...info });
     else {
-      old.at = Math.max(old.at, at);
+      if (timed && (!old.timed || at > old.at)) Object.assign(old, { at, timed });
       if (RANK[action] > RANK[old.action]) old.action = action;
     }
   };
@@ -57,7 +58,7 @@ export async function loadData(ctx) {
       if (doc.updatedAt - doc.createdAt > 60_000) add(ref, doc.updatedAt, 'edited', info);
       if (c.name === 'tasks' && doc.done && doc.doneAt) add(ref, typeof doc.doneAt === 'number' ? doc.doneAt : Date.parse(doc.doneAt), 'finished', info);
       if (c.name === 'habits') {
-        for (const [d, on] of Object.entries(doc.days || {})) if (on) add(ref, parseDay(d).getTime(), 'checked off', info);
+        for (const [d, on] of Object.entries(doc.days || {})) if (on) add(ref, parseDay(d).setHours(0, 0, 0, 0), 'checked off', info, false);
       }
       if (c.name === 'contacts' && /-\d\d-\d\d$/.test(doc.birthday || '')) birthdays.push({ ref, md: doc.birthday.slice(-5), action: 'has a birthday', ...info });
       if ((c.name === 'journal' || c.name === 'events') && /^\d{4}-\d\d-\d\d$/.test(doc.date || '')) {

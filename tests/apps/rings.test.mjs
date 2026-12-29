@@ -141,6 +141,9 @@ await withOS(async (os) => {
   await win.locator('.rings-filters').getByRole('button', { name: /^Tasks/ }).click();
   assert.equal(await win.locator('.rings-timeline .rings-item', { hasText: 'Water the ferns' }).count(), 0);
   await win.locator('.rings-filters').getByRole('button', { name: /^All apps/ }).click();
+  // A habit check-off has a date but no time, so none is made up for it.
+  const ticked = win.locator('.rings-timeline .rings-item', { hasText: 'checked off' }).first();
+  assert.doesNotMatch(await ticked.innerText(), /\d\d:\d\d/);
   await os.type(win.getByRole('textbox', { name: 'Search activity' }), 'chore 4');
   await until(async () => (await win.locator('.rings-timeline .rings-item').count()) === 2, 'search narrows');
   await os.shot('rings-timeline');

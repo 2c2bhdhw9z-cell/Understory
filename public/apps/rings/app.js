@@ -16,7 +16,7 @@ function Item({ item, data, onOpen, onMenu, time = true }) {
     <img src=${appIcon(item.app)} alt="" />
     <span class="grow"><span class="rings-title ellipsis">${item.title}</span>
       <span class="muted small ellipsis">${data.appNames[item.app] || item.app} · ${state}</span></span>
-    ${time && item.at && html`<span class="muted small">${fmt.time(item.at)}</span>`}
+    ${time && item.timed && html`<span class="muted small">${fmt.time(item.at)}</span>`}
   </button>`;
 }
 
@@ -116,8 +116,7 @@ function Rhythm({ data }) {
   const hours = Array(24).fill(0);
   for (const [day, items] of data.days) {
     week[(parseDay(day).getDay() + 6) % 7] += items.length;
-    // Habit check-offs carry a date but no time of day.
-    for (const it of items) if (it.action !== 'checked off') hours[new Date(it.at).getHours()]++;
+    for (const it of items) if (it.timed) hours[new Date(it.at).getHours()]++;
   }
   const names = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
   const topDay = week.indexOf(Math.max(...week));
