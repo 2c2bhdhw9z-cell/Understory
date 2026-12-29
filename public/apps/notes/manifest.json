@@ -4,6 +4,8 @@
   "category": "Write",
   "order": 2,
   "icon": "icon.svg",
-  "window": { "width": 920, "height": 600, "minWidth": 520, "minHeight": 320 },
+  "window": { "width": 1140, "height": 700, "minWidth": 520, "minHeight": 360 },
+  "opens": [".md", ".txt"],
+  "openPriority": 20,
   "collections": [{ "name": "notes", "label": "Note", "title": "title", "text": ["body"] }]
 }
