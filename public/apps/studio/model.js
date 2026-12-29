@@ -1,7 +1,8 @@
 // The song document (saved as /Music/*.song) and the note arithmetic around it.
 import { DRUMS, PRESETS } from './synth.js';
 
-export const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+// ASCII sharps and flats: the music symbols are missing from many fonts and showed as blanks.
+export const NOTE_NAMES = ['C', 'C#', 'D', 'Eb', 'E', 'F', 'F#', 'G', 'Ab', 'A', 'Bb', 'B'];
 export const SCALES = {
   minor: [0, 2, 3, 5, 7, 8, 10],
   major: [0, 2, 4, 5, 7, 9, 11],
