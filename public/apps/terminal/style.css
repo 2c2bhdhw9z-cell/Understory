@@ -55,3 +55,12 @@
 .terminal-cap { color: var(--accent-ink); font-weight: 700; }
 .terminal-stem { color: var(--text-2); }
 .terminal-ground { color: var(--success); }
+
+/* ---------------------------------------------------------------- touch */
+.terminal-keys { display: flex; gap: 4px; flex: none; padding: 5px 6px; background: var(--surface-2); border-top: 1px solid var(--border); }
+.terminal-keys .btn { flex: 1; min-width: 0; min-height: 42px; justify-content: center; padding: 0 4px; font-size: 14px; }
+html.touch .terminal-bar .iconbtn { width: 36px; height: 36px; flex: none; }
+html.touch .terminal-tab [role='tab'] { min-height: 36px; }
+html.touch .terminal-tab .iconbtn { width: 30px; height: 30px; margin-right: 0; }
+html.touch .terminal-choices { gap: 6px; padding-top: 6px; }
+html.touch .terminal-choices span { padding: 6px 10px; border: 1px solid var(--border); border-radius: var(--radius-s); }

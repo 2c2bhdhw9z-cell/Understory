@@ -6,6 +6,7 @@ import { expandHistory } from './shell/history.js';
 import { complete } from './shell/complete.js';
 import { tilde, dirname, join, isInside } from './shell/paths.js';
 import { stat, human } from './commands/util.js';
+import { isTouch } from '/core/device.js';
 
 let tabSeq = 0;
 
@@ -274,18 +275,40 @@ export function createTab({ app, cwd = '/', cwdId = 'root' }) {
 
   const hasSelection = () => input.selectionStart !== input.selectionEnd;
 
+  /** Return: run what is on the line. */
+  function send() {
+    const text = input.value;
+    input.value = '';
+    position = null;
+    choices.textContent = '';
+    if (search) endSearch(true);
+    submit(text);
+  }
+
+  // A finger can pick one of the offered completions.
+  if (isTouch()) {
+    input.setAttribute('enterkeyhint', 'send');
+    choices.addEventListener('click', (e) => {
+      const label = e.target.closest('span')?.textContent;
+      if (!label) return;
+      const head = input.value.slice(0, input.selectionStart);
+      const quote = ['"', "'"].find((q) => head.split(q).length % 2 === 0);
+      const cut = Math.max(head.lastIndexOf(quote || ' '), head.lastIndexOf('/')) + 1;
+      const word = head.slice(0, cut) + (quote ? label : label.replace(/ /g, '\\ ')) + (label.endsWith('/') ? '' : `${quote || ''} `);
+      input.value = word + input.value.slice(head.length);
+      input.setSelectionRange(word.length, word.length);
+      choices.textContent = '';
+    });
+  }
+
   input.addEventListener('keydown', (e) => {
     if (e.isComposing) return;
     if (e.key !== 'Tab') choices.textContent = '';
     if (search && searchKey(e)) return;
     const ctrl = e.ctrlKey && !e.altKey && !e.metaKey && !e.shiftKey;
     const key = e.key.toLowerCase();
-    if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) {
-      const text = input.value;
-      input.value = '';
-      position = null;
-      submit(text);
-    } else if (e.key === 'ArrowUp' && !e.altKey && !e.ctrlKey) recall(-1);
+    if (e.key === 'Enter' && !e.altKey && !e.ctrlKey && !e.metaKey) send();
+    else if (e.key === 'ArrowUp' && !e.altKey && !e.ctrlKey) recall(-1);
     else if (e.key === 'ArrowDown' && !e.altKey && !e.ctrlKey) recall(1);
     else if (e.key === 'Tab' && !e.shiftKey && !e.ctrlKey && !e.altKey) completeAtCursor();
     else if (e.key === 'PageUp' || e.key === 'PageDown') root.scrollBy({ top: (e.key === 'PageUp' ? -0.9 : 0.9) * root.clientHeight });
@@ -322,6 +345,8 @@ export function createTab({ app, cwd = '/', cwdId = 'root' }) {
   const focus = () => input.focus({ preventScroll: true });
 
   function activate(data) {
+    // Tapping a link runs it without raising the on-screen keyboard.
+    const focus = () => { if (!isTouch() || data.fill) input.focus({ preventScroll: true }); };
     if (data.run) submit(data.run);
     else if (data.fill) input.value = data.fill;
     else if (data.app) return void ctx.openApp(data.app, data.args ? JSON.parse(data.args) : undefined);
@@ -408,6 +433,9 @@ export function createTab({ app, cwd = '/', cwdId = 'root' }) {
     focus,
     interrupt,
     clear,
+    send,
+    recall,
+    complete: completeAtCursor,
     title: () => (scope.cwd === '/' ? '~' : scope.cwd.split('/').pop()),
     isFresh: () => !used && !input.value,
     prefill(text) {
