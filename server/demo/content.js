@@ -62,9 +62,9 @@ export function notes(t) {
     )],
     ['oak', 33, 3, 'The Grandmother oak', lines(
       'Girth 4.9 m at chest height, which puts her near 300 years old. June says her father measured 4.6 m in 1971.',
-      '', '![The Grandmother oak](/Pictures/Grandmother-oak.png)', '',
-      'Living in her: a treecreeper in the bark, tawny owls in the hollow limb (see the [[Wildlife log]]), two lichens Priya wants photographed.',
+      '', 'Living in her: a treecreeper in the bark, tawny owls in the hollow limb (see the [[Wildlife log]]), two lichens Priya wants photographed.',
       '', '**Rules:** no digging under the crown, no vehicles, keep the ivy.',
+      '', '![The Grandmother oak](/Pictures/Grandmother-oak.png)',
       '', '#trees #wildlife',
     )],
     ['wildlife', 30, 0, 'Wildlife log', lines(
