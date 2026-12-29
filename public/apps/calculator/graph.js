@@ -2,6 +2,7 @@
 import { html, useState, useEffect, useRef, useMemo, usePref, IconButton, Button, Switch, cls } from '@os/ui';
 import { compile, format } from './engine.js';
 import { keyPoints } from './analyze.js';
+import { isTouch } from '/core/device.js';
 
 // Curve colours come from theme variables, so they stay readable in both themes.
 const COLORS = ['--accent-line', '--info', '--warning', '--danger', '--text', '--muted'];
@@ -37,6 +38,8 @@ export function Graph({ ctx }) {
   const box = useRef();
   const probe = useRef();
   const drag = useRef(null);
+  const fingers = useRef(new Map()); // every pointer on the plot, so that two can pinch
+  const moved = useRef(false);
   const curves = parseAll(list);
   const viewRef = useRef(view);
   viewRef.current = view;
@@ -179,16 +182,43 @@ export function Graph({ ctx }) {
   }, [size.w, size.h]);
 
   const at = (e) => { const r = canvas.current.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
-  const down = (e) => { drag.current = [e.clientX, e.clientY]; e.target.setPointerCapture(e.pointerId); e.target.focus({ preventScroll: true }); };
+  const down = (e) => {
+    fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
+    moved.current = fingers.current.size > 1;
+    drag.current = [e.clientX, e.clientY]; e.target.setPointerCapture(e.pointerId); e.target.focus({ preventScroll: true });
+  };
+  const pinch = (e) => {
+    const [a, b] = [...fingers.current.values()];
+    fingers.current.set(e.pointerId, [e.clientX, e.clientY]);
+    const [c, d] = [...fingers.current.values()];
+    const [mx, my] = [(c[0] + d[0]) / 2, (c[1] + d[1]) / 2];
+    pan(mx - (a[0] + b[0]) / 2, my - (a[1] + b[1]) / 2);
+    const r = canvas.current.getBoundingClientRect();
+    zoomAt((Math.hypot(c[0] - d[0], c[1] - d[1]) || 1) / (Math.hypot(a[0] - b[0], a[1] - b[1]) || 1), mx - r.left, my - r.top);
+  };
+  const traceAt = (e) => {
+    // The trace clings to a marked point when the pointer comes near it.
+    const x = toX(at(e)[0], viewRef.current);
+    const near = points.find((p) => Math.abs(p.x - x) * viewRef.current.scale < (e.pointerType === 'touch' ? 14 : 6));
+    setTrace(near ? near.x : x);
+  };
   const move = (e) => {
+    if (fingers.current.size === 2 && fingers.current.has(e.pointerId)) return pinch(e);
     if (drag.current) {
+      // A finger wobbles when it taps: that is not yet a drag.
+      if (e.pointerType === 'touch' && !moved.current && Math.hypot(e.clientX - drag.current[0], e.clientY - drag.current[1]) < 8) return undefined;
+      moved.current = true;
       pan(e.clientX - drag.current[0], e.clientY - drag.current[1]);
       drag.current = [e.clientX, e.clientY];
     }
-    // The trace clings to a marked point when the pointer comes near it.
-    const x = toX(at(e)[0], viewRef.current);
-    const near = points.find((p) => Math.abs(p.x - x) * viewRef.current.scale < 6);
-    setTrace(near ? near.x : x);
+    if (e.pointerType !== 'touch') traceAt(e);
+    return undefined;
+  };
+  const lift = (e) => {
+    fingers.current.delete(e.pointerId);
+    drag.current = fingers.current.size ? [...fingers.current.values()][0] : null;
+    // A tap reads the curves where the finger was.
+    if (e.type === 'pointerup' && e.pointerType === 'touch' && !moved.current) traceAt(e);
   };
   const show = (p) => { setView({ ...view, cx: p.x, cy: p.y }); setTrace(p.x); };
   const onKey = (e) => {
@@ -231,7 +261,7 @@ export function Graph({ ctx }) {
         ${f.error && html`<div class="calc-error small">${f.error}</div>`}
       </div>`)}
       ${list.length < MAX_FUNCTIONS && html`<${Button} small icon="plus" onClick=${add}>Add function<//>`}
-      <div class="muted small">Drag to pan, scroll to zoom, point at the plot to trace. x is in radians.</div>
+      <div class="muted small">${isTouch() ? 'Drag to pan, pinch to zoom, tap the plot to trace.' : 'Drag to pan, scroll to zoom, point at the plot to trace.'} x is in radians.</div>
       <${Switch} checked=${marking} onChange=${setMarking} label="Zeros, peaks and crossings" />
       ${marking && html`<ul class="calc-points" aria-label="Points in view">
         ${points.map((p) => html`<li><button type="button" title="Centre the graph on this point" onClick=${() => show(p)}>
@@ -243,15 +273,15 @@ export function Graph({ ctx }) {
         <canvas ref=${canvas} style=${`width:${size.w}px;height:${size.h}px`} tabindex="0" role="img"
           aria-label="Graph. Arrow keys pan, plus and minus zoom, Shift with left or right arrow moves the trace, 0 resets."
           data-theme-tick=${theme} data-scale=${view.scale} data-cx=${view.cx} data-cy=${view.cy}
-          onPointerDown=${down} onPointerMove=${move} onPointerUp=${() => { drag.current = null; }} onPointerCancel=${() => { drag.current = null; }}
-          onPointerLeave=${() => { if (!drag.current) setTrace(null); }} onKeyDown=${onKey}></canvas>
+          onPointerDown=${down} onPointerMove=${move} onPointerUp=${lift} onPointerCancel=${lift}
+          onPointerLeave=${(e) => { if (!drag.current && e.pointerType !== 'touch') setTrace(null); }} onKeyDown=${onKey}></canvas>
       </div>
       <div class="calc-zoom">
         <${IconButton} icon="zoom-in" title="Zoom in" onClick=${() => zoomAt(1.4)} />
         <${IconButton} icon="zoom-out" title="Zoom out" onClick=${() => zoomAt(1 / 1.4)} />
         <${IconButton} icon="target" title="Reset view" onClick=${() => { setView(HOME); setTrace(null); }} />
       </div>
-      <div class="calc-trace mono" aria-live="polite">${trace === null ? 'Point at the plot to read values.' : html`<span>x = ${format(Number(trace.toPrecision(5)))}</span>
+      <div class="calc-trace mono" aria-live="polite">${trace === null ? (isTouch() ? 'Tap the plot to read values.' : 'Point at the plot to read values.') : html`<span>x = ${format(Number(trace.toPrecision(5)))}</span>
         ${curves.map((f, i) => f.on && f.fn && html`<span style=${`color: var(${COLORS[f.color % COLORS.length]})`}>y${i + 1} = ${Number.isFinite(f.fn(trace)) ? format(Number(f.fn(trace).toPrecision(5))) : 'undefined'}</span>`)}`}</div>
     </div>
   </div>`;

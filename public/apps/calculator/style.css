@@ -119,3 +119,14 @@
 .calc-trace { flex: none; display: flex; flex-wrap: wrap; gap: 4px 16px; padding: 5px 12px; border-top: 1px solid var(--border); background: var(--surface-2); font-size: 12px; min-height: 28px; }
 .calc-narrow .calc-graph { flex-direction: column; }
 .calc-narrow .calc-funcs { width: auto; max-height: 40%; border-right: 0; border-bottom: 1px solid var(--border); }
+
+/* ---------------------------------------------------------------- touch */
+html.touch .calc .calc-tabs button { min-height: 40px; min-width: 44px; justify-content: center; }
+html.touch .calc :is(.calc-bar, .calc-answer, .calc-func, .calc-history-head) .iconbtn { width: 36px; height: 36px; }
+html.touch .calc .calc-zoom .iconbtn { width: 40px; height: 40px; }
+html.touch .calc .calc-swatch { position: relative; width: 22px; height: 22px; margin: 0 6px; }
+html.touch .calc .calc-swatch::after { content: ''; position: absolute; inset: -9px; }
+html.touch .calc .calc-bitrow { flex-wrap: wrap; }
+html.touch .calc .calc-bit { width: 30px; height: 36px; font-size: 13px; }
+html.touch .calc :is(.calc-keys-ops, .calc-keys-digits) { grid-auto-rows: 40px; }
+html.touch .calc :is(.calc-chip, .calc-points button, .calc-history li button) { min-height: 36px; }
