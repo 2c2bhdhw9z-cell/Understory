@@ -124,7 +124,8 @@ function Rootbound({ ctx }) {
     const next = [...current.actions, action];
     const after = replay(current.seed, next);
     setShown(next.length);
-    setHint([]);
+    // Following the numbered squares keeps the rest of the hint up until the turn passes.
+    setHint((h) => (h[0] === action && after.state.turn === 0 && !after.state.over ? h.slice(1) : []));
     setMessage('');
     save(next);
     const drank = after.state.turn !== full.state.turn || after.state.over ? after.state.last[0]?.drank : null;
