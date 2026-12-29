@@ -29,3 +29,4 @@
 - Go to file: press Ctrl+P (or the compass button), type part of a name and press Enter.
 - Drag to organise: drag a file or folder onto a folder in the tree to move it; drop files from your computer onto the tree to add them.
 - SVG and pictures: open an .svg file and click "Preview" to see it; clicking a picture in the tree opens it in its own app.
+- Safe preview: a page with an endless loop (`while (true) {}` in a script) is stopped after 1.5 s with a message, and the desktop stays usable.
