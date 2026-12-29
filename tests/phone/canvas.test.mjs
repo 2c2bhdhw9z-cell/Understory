@@ -75,6 +75,49 @@ const flows = {
     await sleep(500);
     await os.shot('phone-sketch-flow');
   },
+
+  async board(os, hand) {
+    const { page } = os;
+    // A wide board, as made on a computer: it must open readable, not at a tenth of its size.
+    const note = (x) => ({ id: 'n' + x, type: 'note', x, y: 0, w: 180, h: 150, text: 'Note ' + x, color: 'sun' });
+    await os.api('POST', '/api/db/boards', { name: 'Wide', elements: [note(0), note(900), note(1800)], text: '' });
+    const win = await os.open('board');
+    const zoom = win.getByRole('button', { name: 'Zoom level' });
+    await until(async () => parseInt(await zoom.innerText(), 10) >= 60, 'opens at a readable size');
+    const board = async () => {
+      const list = (await os.api('GET', '/api/db/boards')).data;
+      return (list.docs || list)[0].elements;
+    };
+    const stage = await win.getByRole('application', { name: 'Whiteboard' }).boundingBox();
+    const [x, y] = [stage.x + stage.width / 2, stage.y + stage.height * 0.7];
+    await win.getByRole('button', { name: 'Pen', exact: true }).tap();
+    await hand.drag([x - 80, y], [x + 80, y + 30]);
+    await until(async () => (await board()).some((e) => e.type === 'pen'), 'a line under the finger');
+    assert.ok(await unscrolled(page), 'drawing scrolled the page');
+
+    const before = parseInt(await zoom.innerText(), 10);
+    await hand.two([[x - 30, y], [x + 30, y]], [[x - 90, y], [x + 90, y]]);
+    await until(async () => parseInt(await zoom.innerText(), 10) > before * 2, 'pinch zooms in');
+    await hand.two([[x - 40, y], [x + 40, y]], [[x - 40, y - 60], [x + 40, y - 60]]);
+    await sleep(600);
+    assert.equal((await board()).filter((e) => e.type === 'pen').length, 1, 'gestures drew nothing');
+
+    await win.getByRole('button', { name: 'Zoom to fit everything (Shift+1)' }).tap();
+    await win.getByRole('button', { name: 'Sticky note', exact: true }).tap();
+    await hand.tapAt(x, y - 120);
+    await win.getByLabel('Text on the board').fill('Written by finger');
+    await hand.tapAt(x, y + 40);
+    await until(async () => (await board()).some((e) => e.text === 'Written by finger'), 'a note typed');
+    // Select tool: drag the new note, then hold it for its menu.
+    const at = async () => (await board()).find((e) => e.text === 'Written by finger');
+    const from = await at();
+    await hand.drag([x, y - 120], [x, y - 40]);
+    await until(async () => (await at()).y > from.y + 40, 'the note follows the finger');
+    await hand.hold(x, y - 40);
+    await page.getByRole('menuitem', { name: 'Delete' }).tap();
+    await until(async () => !(await at()), 'deleted from the menu');
+    await os.shot('phone-board-flow');
+  },
 };
 
 const only = process.argv.slice(2);

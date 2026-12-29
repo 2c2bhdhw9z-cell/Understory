@@ -1,6 +1,7 @@
 // Board: an endless whiteboard. State lives in one mutable object; `redraw` paints it, `commit` records undo and saves.
 import { html, render, h, useState, useEffect, useRef, useLayoutEffect, useAutosave, SaveState, Icon, IconButton, cls } from '@os/ui';
 import { Roots, docRef } from '/core/roots.js';
+import { isPhone, isTouch } from '/core/device.js';
 import {
   INKS, PAPERS, PAPER_INK, FONT, WIDTHS, HL_WIDTHS, TEXT_SIZES, BOXED, WRITABLE, uid, fitElement, noteLayout, wrap, paperValue,
   arrowEnds, boundsOf, unionBounds, hitTest, pick, simplify, drawElement, toPreact,
@@ -126,7 +127,7 @@ function Board({ ctx }) {
   const saver = useAutosave(ctx, null, 350);
   const stage = useRef();
   const root = useRef();
-  const [narrow, setNarrow] = useState(false);
+  const [narrow, setNarrow] = useState(() => isPhone());
   const [side, setSide] = useState(() => ctx.prefs.get('side', true));
   const [drawer, setDrawer] = useState(false);
 
@@ -154,6 +155,7 @@ function Board({ ctx }) {
   const redo = () => travel(s.future, s.past);
 
   // ---------------------------------------------------------------- view
+  const viewKey = (id) => (isPhone() ? 'phone-view:' : 'view:') + id;
   const rect = () => stage.current.getBoundingClientRect();
   const toWorld = (e) => { const r = rect(); return { x: (e.clientX - r.left - s.view.x) / s.view.z, y: (e.clientY - r.top - s.view.y) / s.view.z }; };
   const middle = () => { const r = rect(); return { x: (r.width / 2 - s.view.x) / s.view.z, y: (r.height / 2 - s.view.y) / s.view.z }; };
@@ -161,7 +163,7 @@ function Board({ ctx }) {
     s.view = view; redraw();
     clearTimeout(s.viewTimer);
     const id = s.id;
-    s.viewTimer = setTimeout(() => ctx.prefs.set('view:' + id, view), 600);
+    s.viewTimer = setTimeout(() => ctx.prefs.set(viewKey(id), view), 600);
   };
   const zoomAt = (z, px = rect().width / 2, py = rect().height / 2) => {
     const k = clamp(z, 0.1, 6);
@@ -174,6 +176,15 @@ function Board({ ctx }) {
     if (!b) return setView({ x: r.width / 2, y: r.height / 2, z: 1 });
     const z = clamp(Math.min((r.width - 60) / (b.w || 1), (r.height - 190) / (b.h || 1)), 0.1, 1.4);
     setView({ z, x: r.width / 2 - (b.x + b.w / 2) * z, y: r.height / 2 - (b.y + b.h / 2) * z + 20 });
+  };
+  // A phone is too narrow to show a whole board legibly: open it at a readable size, from its top left.
+  const showBoard = () => {
+    const b = isPhone() && stage.current && unionBounds(s.els, mapById(s.els));
+    if (!b) return zoomFit();
+    const r = rect();
+    const z = clamp(Math.min((r.width - 24) / (b.w || 1), (r.height - 200) / (b.h || 1)), 0.65, 1.2);
+    const along = (room, from, length, pad) => (length * z <= room - 2 * pad ? (room - length * z) / 2 : pad) - from * z;
+    setView({ z, x: along(r.width, b.x, b.w, 12), y: along(r.height, b.y, b.h, 110) });
   };
 
   // ---------------------------------------------------------------- text
@@ -357,10 +368,10 @@ function Board({ ctx }) {
     try { doc = await col.get(id); } catch { ctx.toast('That board no longer exists.'); return; }
     Object.assign(s, { id, name: doc.name, els: (doc.elements || []).filter((e) => e.type !== 'text' || e.text.trim()), past: [], future: [], sel: new Set(), drag: null, missing: new Set() });
     ctx.prefs.set('last', id); ctx.remember({ id }); ctx.setTitle(doc.name);
-    const view = ctx.prefs.get('view:' + id, null);
+    const view = ctx.prefs.get(viewKey(id), null);
     setDrawer(false);
     redraw();
-    if (view) { s.view = view; redraw(); } else requestAnimationFrame(zoomFit);
+    if (view) { s.view = view; redraw(); } else requestAnimationFrame(showBoard);
     checkPictures();
     refreshCards();
   };
@@ -375,9 +386,9 @@ function Board({ ctx }) {
     const doc = await col.create({ name: freeName(base || template?.name || 'Board'), elements, text: elements.map((e) => e.text).filter(Boolean).join('\n') });
     s.boards = [...s.boards.filter((b) => b.id !== doc.id), doc];
     await open(doc.id);
-    if (template) requestAnimationFrame(zoomFit);
+    if (template) requestAnimationFrame(showBoard);
   };
-  const useTemplate = (t) => { if (s.els.length) return create(t); add(t.make()); s.sel = new Set(); requestAnimationFrame(zoomFit); };
+  const useTemplate = (t) => { if (s.els.length) return create(t); add(t.make()); s.sel = new Set(); requestAnimationFrame(showBoard); };
   const rename = async (b) => {
     const name = (await ctx.prompt('Board name', { title: 'Rename board', value: b.name }))?.trim();
     if (!name) return;
@@ -446,9 +457,55 @@ function Board({ ctx }) {
     }
   };
 
+  // Two fingers zoom and pan the board; whatever the first finger had begun is taken back.
+  const fingers = (s.fingers ||= new Map());
+  const pinchState = () => {
+    const [a, b] = [...fingers.values()];
+    const r = rect();
+    return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2 - r.left, y: (a.y + b.y) / 2 - r.top };
+  };
+  const startPinch = () => {
+    const d = s.drag;
+    if (d && d.kind !== 'pan' && d.kind !== 'tap') s.els = d.before;
+    if (d?.kind === 'marquee') s.sel = d.keep;
+    s.drag = null; s.bind = null; s.guides = null; s.fading = new Set();
+    const p = pinchState();
+    s.pinch = { d: p.d, z: s.view.z, x: (p.x - s.view.x) / s.view.z, y: (p.y - s.view.y) / s.view.z };
+    redraw();
+  };
+  const pinchMove = () => {
+    const p = pinchState();
+    const z = clamp((s.pinch.z * p.d) / s.pinch.d, 0.1, 6);
+    setView({ z, x: p.x - s.pinch.x * z, y: p.y - s.pinch.y * z });
+  };
+
+  /** What the note, text, picture and card tools do at a point. */
+  const placeAt = (tool, p) => {
+    if (tool === 'note') {
+      const el = { id: uid(), type: 'note', x: p.x - 90, y: p.y - 30, w: 180, h: 150, text: '', color: s.paper };
+      add([el]); startEdit(el.id, false);
+    } else if (tool === 'text') {
+      const under = pick(s.els, p, 4 / s.view.z, mapById(s.els));
+      if (under?.type === 'text' || under?.type === 'note') { s.tool = 'select'; return startEdit(under.id); }
+      const size = TEXT_SIZES[s.size];
+      const el = fitElement({ id: uid(), type: 'text', x: p.x, y: p.y - size * 0.65, w: 0, h: 0, text: '', size, color: s.color });
+      add([el]); startEdit(el.id, false);
+    } else if (tool === 'image') chooseImage(p);
+    else if (tool === 'card') addCard(p);
+  };
+
   const down = (e) => {
     if (e.button === 2 || !s.id) return;
     e.preventDefault();
+    if (e.pointerType === 'touch') {
+      if (e.isPrimary) { fingers.clear(); s.pinch = null; }
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (fingers.size > 1) {
+        stage.current.setPointerCapture(e.pointerId);
+        if (fingers.size === 2) startPinch();
+        return;
+      }
+    }
     finishEdit();
     if (drawer) setDrawer(false);
     stage.current.focus({ preventScroll: true });
@@ -488,22 +545,19 @@ function Board({ ctx }) {
     } else if (tool === 'arrow' || tool === 'line') {
       const t = bindTarget(p);
       s.drag = { ...base, kind: 'connect', el: { id: uid(), type: 'arrow', a: { x: p.x, y: p.y, id: t?.id }, b: { x: p.x, y: p.y }, color: s.color, sw: WIDTHS[s.size], head: tool === 'arrow', text: '' } };
-    } else if (tool === 'note') {
-      const el = { id: uid(), type: 'note', x: p.x - 90, y: p.y - 30, w: 180, h: 150, text: '', color: s.paper };
-      add([el]); startEdit(el.id, false);
-    } else if (tool === 'text') {
-      const under = pick(s.els, p, 4 / s.view.z, mapById(s.els));
-      if (under?.type === 'text' || under?.type === 'note') { s.tool = 'select'; return startEdit(under.id); }
-      const size = TEXT_SIZES[s.size];
-      const el = fitElement({ id: uid(), type: 'text', x: p.x, y: p.y - size * 0.65, w: 0, h: 0, text: '', size, color: s.color });
-      add([el]); startEdit(el.id, false);
-    } else if (tool === 'image') chooseImage(p);
-    else if (tool === 'card') addCard(p);
+    } else if (e.pointerType === 'touch') {
+      // Wait for the finger to lift: it may be the first of two, and the keyboard only opens then.
+      s.drag = { ...base, kind: 'tap' };
+    } else placeAt(tool, p);
     redraw();
   };
 
   const move = (e) => {
     if (!stage.current) return;
+    if (e.pointerType === 'touch' && fingers.has(e.pointerId)) {
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (s.pinch) { if (fingers.size > 1) pinchMove(); return; }
+    }
     const p = toWorld(e);
     s.mouse = p;
     const d = s.drag;
@@ -511,7 +565,8 @@ function Board({ ctx }) {
       if (s.tool === 'arrow' || s.tool === 'line') { const id = bindTarget(p)?.id || null; if (id !== s.bind) { s.bind = id; redraw(); } }
       return;
     }
-    if (!d.moved && d.kind !== 'draw' && d.kind !== 'erase' && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < 3) return;
+    // A finger wobbles more than a mouse does.
+    if (!d.moved && d.kind !== 'draw' && d.kind !== 'erase' && Math.hypot(e.clientX - d.sx, e.clientY - d.sy) < (e.pointerType === 'touch' ? 8 : 3)) return;
     d.moved = true;
     const dx = p.x - d.p.x;
     const dy = p.y - d.p.y;
@@ -603,13 +658,19 @@ function Board({ ctx }) {
     redraw();
   };
 
-  const up = () => {
+  const up = (e) => {
+    if (e.pointerType === 'touch') {
+      fingers.delete(e.pointerId);
+      if (s.pinch) { if (fingers.size < 2) s.pinch = null; return; }
+    }
     const d = s.drag;
     if (!d) return;
     s.drag = null;
     s.bind = null;
     s.guides = null;
-    if (d.kind === 'draw') {
+    if (d.kind === 'tap') {
+      if (!d.moved && e.type === 'pointerup') placeAt(s.tool, d.p);
+    } else if (d.kind === 'draw') {
       s.els = s.els.map((x) => (x.id === d.el.id ? { ...d.el, pts: simplify(d.el.pts, 0.7 / s.view.z) } : x));
       commit(d.before);
     } else if (d.kind === 'erase') {
@@ -638,6 +699,10 @@ function Board({ ctx }) {
   const menu = (e) => {
     if (isTyping(e.target)) return;
     e.preventDefault();
+    if (isTouch()) {
+      if (s.pinch || (s.tool !== 'select' && fingers.size)) return;
+      s.drag = null; // the held finger is asking for a menu, not dragging
+    }
     finishEdit();
     const p = toWorld(e);
     const hit = pick(s.els, p, 6 / s.view.z, mapById(s.els));
@@ -783,6 +848,9 @@ function Board({ ctx }) {
   const picked = selected();
   const box = s.tool === 'select' && !s.editing && picked.length ? unionBounds(picked, byId) : null;
   const sr = box && { x: box.x * view.z + view.x, y: box.y * view.z + view.y, w: box.w * view.z, h: box.h * view.z };
+  const touch = isTouch();
+  const grip = touch ? 20 : 10;
+  const handles = [['nw', 0, 0], ['n', 0.5, 0], ['ne', 1, 0], ['e', 1, 0.5], ['se', 1, 1], ['s', 0.5, 1], ['sw', 0, 1], ['w', 0, 0.5]].filter(([id]) => !touch || id.length === 2);
   const soloArrow = picked.length === 1 && picked[0].type === 'arrow' ? picked[0] : null;
   const screen = (p) => ({ x: p.x * view.z + view.x, y: p.y * view.z + view.y });
   const target = s.bind && byId.get(s.bind);
@@ -809,7 +877,7 @@ function Board({ ctx }) {
         ${narrow && html`<${IconButton} icon="x" size=${15} title="Close board list" onClick=${() => setDrawer(false)} />`}</div>
       <div class="board-list">
         ${(s.boards || []).map((b) => html`<div class=${cls('board-item', b.id === s.id && 'active')} key=${b.id} onContextMenu=${(e) => boardMenu(e, b)}>
-          <button type="button" class="board-item-name ellipsis" title="Open board (double-click to rename)" onClick=${() => (b.id === s.id ? setDrawer(false) : open(b.id))} onDblClick=${() => rename(b)}>${b.id === s.id ? s.name : b.name}</button>
+          <button type="button" class="board-item-name ellipsis" title=${isTouch() ? 'Open board (double-tap to rename)' : 'Open board (double-click to rename)'} onClick=${() => (b.id === s.id ? setDrawer(false) : open(b.id))} onDblClick=${() => rename(b)}>${b.id === s.id ? s.name : b.name}</button>
           <${IconButton} icon="more-horizontal" size=${14} title=${`Board actions for ${b.name}`} onClick=${(e) => { const r = e.currentTarget.getBoundingClientRect(); boardMenu({ clientX: r.left, clientY: r.bottom, preventDefault() {}, stopPropagation() {} }, b); }} />
         </div>`)}
       </div>
@@ -817,7 +885,7 @@ function Board({ ctx }) {
         <button type="button" class="btn btn-small btn-ghost" title="Show this board in the web of links" onClick=${() => ctx.openApp('mycelium', { ref: docRef('boards', s.id) })}><${Icon} name="waypoints" size=${13} /> See in Mycelium</button></div>`}
     </aside>`}
     <div class="board-wrap">
-      <div ref=${stage} class=${cls('board-stage', 'board-tool-' + s.tool, (s.space || d?.kind === 'pan') && 'board-panning')} tabindex="0" role="application" aria-label="Whiteboard"
+      <div ref=${stage} class=${cls('board-stage', 'board-tool-' + s.tool, (s.space || d?.kind === 'pan') && 'board-panning')} tabindex="0" role="application" aria-label="Whiteboard" data-no-longpress=${s.tool === 'select' ? undefined : true}
         style=${{ backgroundSize: `${24 * view.z * (view.z < 0.5 ? 4 : 1)}px ${24 * view.z * (view.z < 0.5 ? 4 : 1)}px`, backgroundPosition: `${view.x}px ${view.y}px` }}
         onPointerDown=${down} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up} onDblClick=${doubleClick} onContextMenu=${menu}
         onDragOver=${(e) => { const t = e.dataTransfer.types; if (t.includes(DRAG_TYPE) || t.includes('Files')) { e.preventDefault(); e.dataTransfer.dropEffect = 'copy'; } }}
@@ -838,11 +906,11 @@ function Board({ ctx }) {
           ${s.guides?.y !== undefined && html`<line class="board-guide" x1="0" x2="100%" y1=${screen({ x: 0, y: s.guides.y }).y} y2=${screen({ x: 0, y: s.guides.y }).y} />`}
           ${target && html`<rect class="board-bind" x=${screen(target).x - 6} y=${screen(target).y - 6} width=${target.w * view.z + 12} height=${target.h * view.z + 12} rx="8" />`}
           ${d?.kind === 'marquee' && html`<rect class="board-marquee" x=${screen({ x: Math.min(d.p.x, d.to.x), y: 0 }).x} y=${screen({ x: 0, y: Math.min(d.p.y, d.to.y) }).y} width=${Math.abs(d.to.x - d.p.x) * view.z} height=${Math.abs(d.to.y - d.p.y) * view.z} />`}
-          ${soloArrow && s.tool === 'select' && !s.editing && arrowEnds(soloArrow, byId).map((p, i) => html`<circle class="board-handle" data-handle=${i ? 'b' : 'a'} cx=${screen(p).x} cy=${screen(p).y} r="6" />`)}
+          ${soloArrow && s.tool === 'select' && !s.editing && arrowEnds(soloArrow, byId).map((p, i) => html`<circle class="board-handle" data-handle=${i ? 'b' : 'a'} cx=${screen(p).x} cy=${screen(p).y} r=${grip * 0.6} />`)}
           ${sr && !soloArrow && html`<g>
             <rect class="board-selbox" x=${sr.x - 4} y=${sr.y - 4} width=${sr.w + 8} height=${sr.h + 8} />
-            ${[['nw', 0, 0], ['n', 0.5, 0], ['ne', 1, 0], ['e', 1, 0.5], ['se', 1, 1], ['s', 0.5, 1], ['sw', 0, 1], ['w', 0, 0.5]].map(([id, fx, fy]) => html`
-              <rect class=${'board-handle board-h-' + id} data-handle=${id} x=${sr.x - 4 + (sr.w + 8) * fx - 5} y=${sr.y - 4 + (sr.h + 8) * fy - 5} width="10" height="10" rx="2" />`)}
+            ${handles.map(([id, fx, fy]) => html`
+              <rect class=${'board-handle board-h-' + id} data-handle=${id} x=${sr.x - 4 + (sr.w + 8) * fx - grip / 2} y=${sr.y - 4 + (sr.h + 8) * fy - grip / 2} width=${grip} height=${grip} rx=${grip / 5} />`)}
           </g>`}
         </svg>
         ${s.editing && byId.get(s.editing.id) && html`<${Editor} key=${s.editing.id} el=${byId.get(s.editing.id)} byId=${byId} view=${view} ink=${theme.ink} onInput=${typed} onDone=${(refocus) => finishEdit(refocus === true)} />`}
@@ -875,7 +943,7 @@ function Board({ ctx }) {
       </div>
 
       ${s.id && !s.els.length && !s.drag && s.tool === 'select' && html`<div class="board-hint">
-        <p>Draw with the tools above, or double-click anywhere to write.</p>
+        <p>Draw with the tools above, or ${touch ? 'double-tap' : 'double-click'} anywhere to write.</p>
         <div class="row wrap">${TEMPLATES.map((t) => html`<button type="button" class="btn" key=${t.id} onClick=${() => useTemplate(t)}>${t.name}</button>`)}</div>
       </div>`}
 
