@@ -181,6 +181,82 @@ await withOS(async (os) => {
   await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
   await until(async () => (await list('carddecks')).length === 4 && (await card('Dunnock')), 'deck back');
 
+  step('rename, daily limit, right-click menu, reset');
+  await button('Decks').click();
+  await deck('Knots').getByRole('button', { name: 'Cards' }).click();
+  await button('Deck').click();
+  await page.getByRole('menuitem', { name: 'Rename…' }).click();
+  await page.locator('.modal input').fill('Sailing knots');
+  await page.keyboard.press('Enter');
+  await expectText(win, 'Sailing knots');
+  await button('Deck').click();
+  await page.getByRole('menuitem', { name: /New cards per day/ }).click();
+  await page.locator('.modal input').fill('5');
+  await page.keyboard.press('Enter');
+  await until(async () => (await list('carddecks')).find((d) => d.name === 'Sailing knots')?.newPerDay === 5, 'limit saved');
+  await win.locator('.cards-table tbody tr', { hasText: 'Bowline' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Reset progress' }).click();
+  await until(async () => (await card('Knot for a loop')).s === null, 'one card reset');
+  await button('Deck').click();
+  await page.getByRole('menuitem', { name: 'Reset progress' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Reset' }).click();
+  await until(async () => (await card('Joins two ropes')).s === null && (await card('Joins two ropes')).r === null, 'deck reset');
+
+  step('escape keeps what was typed in the card editor');
+  await button('Edit card Knot for a loop').click();
+  await page.locator('.modal').getByLabel('Back', { exact: true }).fill('Bowline');
+  await page.keyboard.press('Escape');
+  await until(async () => (await card('Knot for a loop')).back === 'Bowline', 'kept');
+  await page.locator('.toast').getByRole('button', { name: 'Undo' }).click();
+  await until(async () => (await card('Knot for a loop')).back === 'Bowline knot', 'undone');
+
+  step('save CSV to Files');
+  await button('Deck').click();
+  await page.getByRole('menuitem', { name: 'Save CSV to Files…' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => (await page.evaluate(() => fetch('/api/fs/raw?path=' + encodeURIComponent('/Documents/Sailing knots.csv')).then((r) => r.text()))).includes('Sheet bend'), 'file written');
+
+  step('practise leaves the schedule alone');
+  const logged = (await list('cardlog')).length;
+  await button('Practise').click();
+  await expectText(win, '0 of 3 done');
+  for (let i = 0; i < 3; i++) {
+    await page.keyboard.press('Space');
+    await win.locator('.cards-a').waitFor();
+    await page.keyboard.press('Space');
+  }
+  await expectText(win, 'All the way through');
+  assert.equal((await list('cardlog')).length, logged);
+  assert.equal((await card('Joins two ropes')).s, null);
+
+  step('type the answer');
+  await button('Back to decks').click();
+  await deck('Spanish').getByRole('button', { name: 'Study' }).click();
+  await win.getByLabel('Type answers').check();
+  const box = win.getByLabel('Your answer');
+  for (const [front, typed, verdict] of [['the tree', 'El árbol.', 'Correct'], ['the forest', 'el bosqué', 'check the accents'], ['the leaf', 'la roja 1 2', 'Not quite']]) {
+    await expectText(face(), front);
+    await box.pressSequentially(typed, { delay: 40 });
+    assert.equal(await box.inputValue(), typed, 'spaces and digits go into the box');
+    await box.press('Enter');
+    await expectText(win.locator('.cards-verdict'), verdict);
+    await page.keyboard.press('4');
+  }
+  await win.getByLabel('Type answers').uncheck();
+  await button('End').click();
+
+  step('daily reminder');
+  await button('Daily study reminder').click();
+  await page.locator('.modal input').fill('18:45');
+  await page.keyboard.press('Enter');
+  await until(async () => (await os.api('GET', '/api/reminders')).data.some((r) => r.id === 'cards-daily' && r.repeat === 'daily'), 'reminder set');
+
+  step('Ctrl+K finds a card and opens its deck');
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('Dunnock', { delay: 40 });
+  await page.locator('.palette-item, [role="option"]', { hasText: 'Dunnock' }).first().click();
+  await win.locator('.cards-found', { hasText: 'Dunnock' }).waitFor();
+
   step('narrow and light');
   await os.api('PATCH', '/api/settings', { theme: 'light' });
   await page.reload();
@@ -189,9 +265,9 @@ await withOS(async (os) => {
   await button('Decks').click();
   await os.shot('cards-light-narrow');
   await deck('Spanish').getByRole('button', { name: 'Study' }).click();
-  await expectText(face(), 'the tree');
+  await expectText(face(), 'the root');
   await page.keyboard.press('Space');
-  await expectText(face(), 'el árbol');
+  await expectText(face(), 'la raíz');
   await sleep(400);
   await os.shot('cards-light-study');
 });

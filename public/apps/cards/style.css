@@ -49,6 +49,15 @@
 .cards-rate2 { border-bottom-color: var(--warning); }
 .cards-rate3 { border-bottom-color: var(--success); }
 .cards-rate4 { border-bottom-color: var(--info); }
+.cards-typed { display: flex; justify-content: center; flex: none; }
+.cards-typed .input { width: 100%; max-width: 420px; text-align: center; }
+.cards-verdict { font-size: 13px; padding: 6px 12px; border-radius: var(--radius-s); border: 1px solid var(--border); overflow-wrap: anywhere; }
+.cards-verdict.cards-right { border-color: var(--success); }
+.cards-verdict.cards-right b { color: var(--success); }
+.cards-verdict.cards-accents { border-color: var(--warning); }
+.cards-verdict.cards-accents b { color: var(--warning); }
+.cards-verdict.cards-wrong { border-color: var(--danger); }
+.cards-verdict.cards-wrong b { color: var(--danger); }
 .cards-finished { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .cards-tiles { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
 .cards-tiles div { display: flex; flex-direction: column; padding: 12px; background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius); }

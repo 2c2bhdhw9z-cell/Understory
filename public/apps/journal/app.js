@@ -40,7 +40,7 @@ function PassphraseForm({ close, mode }) {
   };
   return html`<form class="journal-pass" onSubmit=${submit}>
     <h3>Lock your journal with a passphrase</h3>
-    <p>Entry text, mood and tags are encrypted in this browser before they are saved. The server only stores ciphertext. The dates you wrote on stay visible.</p>
+    <p>Entry text, mood and tags are encrypted in this browser before they are saved. The server only stores ciphertext. The dates you wrote on stay visible, and copies you exported earlier stay readable.</p>
     <p class="journal-warn"><${Icon} name="alert-triangle" size=${18} /><span><strong>A lost passphrase cannot be recovered.</strong> There is no reset. Without it, your entries are gone for good.</span></p>
     <label>Passphrase<input ref=${first} class="input" type="password" autocomplete="new-password" value=${a} onInput=${(e) => { setA(e.target.value); setError(''); }} /></label>
     <label>Repeat passphrase<input class="input" type="password" autocomplete="new-password" value=${b} onInput=${(e) => { setB(e.target.value); setError(''); }} /></label>
@@ -101,7 +101,28 @@ function Heatmap({ month, setMonth, date, today, info, onPick }) {
   </div>`;
 }
 
-function MoodChart({ entries, today }) {
+/** A year of days as leaves: 53 weeks, Monday at the top. */
+function Year({ entries, today, onPick }) {
+  const byDate = new Map(entries.map((e) => [e.date, e]));
+  const monday = addDays(today, -((parseDate(today).getDay() + 6) % 7));
+  const start = addDays(monday, -52 * 7);
+  const days = [];
+  for (let d = start; d <= today; d = addDays(d, 1)) days.push(d);
+  const written = days.filter((d) => byDate.has(d)).length;
+  const total = entries.reduce((n, e) => n + words(e.body), 0);
+  return html`<h3>The last year</h3>
+    <div class="journal-year" role="group" aria-label=${`${written} days written in the last year`}>
+      ${days.map((d) => {
+        const e = byDate.get(d);
+        const mood = e && moodOf(e.mood);
+        return html`<button type="button" key=${d} data-day=${d} class=${cls('journal-leaf', e && 'written')} style=${mood ? `background:${mood.color}` : ''}
+          tabindex=${e ? 0 : -1} title=${`${shortDate(d)}${mood ? ` · ${mood.name}` : e ? ' · written' : ''}`} aria-label=${shortDate(d)} onClick=${() => onPick(d)}></button>`;
+      })}
+    </div>
+    <p class="muted">${written} ${written === 1 ? 'day' : 'days'} written this year · ${total} words in all · ${entries.length ? Math.round(total / entries.length) : 0} words per entry.</p>`;
+}
+
+function MoodChart({ entries, today, onPick }) {
   const [span, setSpan] = useState(30);
   const from = addDays(today, -(span - 1));
   const byDate = new Map(entries.map((e) => [e.date, e]));
@@ -133,6 +154,7 @@ function MoodChart({ entries, today }) {
       <p class="muted">Average ${avg.toFixed(1)} of 5 across ${points.length} ${points.length === 1 ? 'day' : 'days'}.</p>
       <div class="journal-dist">${MOODS.map((mo, i) => html`<div class="journal-distrow" key=${mo.v}><span>${mo.name}</span>
         <div class="journal-bar"><i style=${`width:${(counts[i] / max) * 100}%;background:${mo.color}`}></i></div><b>${counts[i]}</b></div>`)}</div>`}
+    <${Year} entries=${entries} today=${today} onPick=${onPick} />
     ${tags.size > 0 && html`<h3>Tags</h3><div class="row wrap">${[...tags].sort((a, b) => b[1] - a[1]).slice(0, 20).map(([t, n]) => html`<span class="chip" key=${t}>#${t} · ${n}</span>`)}</div>`}
   </div>`;
 }
@@ -310,7 +332,7 @@ function Journal({ ctx }) {
           }
         }
         if (lock.off && !(await col.list()).some((d) => d.enc)) {
-          await lockCol.remove('main');
+          await lockCol.remove('main').catch((e) => { if (e.status !== 404) throw e; }); // another tab may have finished first
           setKey(null);
           ctx.toast('Encryption is off. Entries are stored as readable text again.');
         }
@@ -403,6 +425,21 @@ function Journal({ ctx }) {
       } },
     ]);
   };
+  const reminder = async () => {
+    const list = await ctx.reminders.list().catch(() => []);
+    const on = list.some((r) => r.id === 'journal-daily');
+    const value = await ctx.prompt(on ? 'Daily reminder time (leave empty to turn it off)' : 'Remind me to write every day at', { title: 'Daily reminder', value: ctx.prefs.get('remindAt', '20:00'), ok: 'Save' });
+    if (value === null) return;
+    if (!value.trim()) { await ctx.reminders.remove('journal-daily').catch(() => {}); return ctx.toast('Daily reminder off.'); }
+    const m = value.trim().match(/^([01]?\d|2[0-3]):([0-5]\d)$/);
+    if (!m) return ctx.toast('Use a time like 20:30.');
+    const at = new Date();
+    at.setHours(Number(m[1]), Number(m[2]), 0, 0);
+    if (at.getTime() <= Date.now()) at.setDate(at.getDate() + 1);
+    await ctx.reminders.set('journal-daily', { at: at.getTime(), title: 'A few lines for today?', body: 'Your journal is waiting.', repeat: 'daily' });
+    ctx.prefs.set('remindAt', value.trim());
+    ctx.toast(`Reminder set for ${value.trim()} every day.`);
+  };
   const usePrompt = () => {
     const line = `> ${promptFor(date, promptShift)}\n\n`;
     edit({ body: draft.body.trim() ? `${draft.body.replace(/\n+$/, '')}\n\n${line}` : line });
@@ -439,6 +476,7 @@ function Journal({ ctx }) {
       <${IconButton} icon="chevron-right" title="Next day" disabled=${date >= today} onClick=${() => go(addDays(date, 1))} />
       <${Button} small onClick=${() => go(today)}>Today</${Button}>
       <div class="spacer"></div>
+      <${IconButton} icon="bell" title="Daily writing reminder" onClick=${reminder} />
       <${Segmented} options=${[{ value: 'write', label: 'Write', icon: 'notebook-pen' }, { value: 'moods', label: 'Moods', icon: 'line-chart' }]} value=${view} onChange=${setView} />
       ${!locked && html`<${IconButton} icon="download" title="Export journal" onClick=${exportMenu} />`}
       ${!encrypted && (narrow ? html`<${IconButton} icon="shield" title="Encrypt…" onClick=${enable} />` : html`<${Button} small icon="shield" onClick=${enable}>Encrypt…</${Button}>`)}
@@ -462,7 +500,7 @@ function Journal({ ctx }) {
           </div>`}
       </aside>`}
       <main class="journal-main">
-        ${locked ? html`<${Unlock} onUnlock=${unlock} />` : view === 'moods' ? html`<${MoodChart} entries=${entries} today=${today} />` : html`
+        ${locked ? html`<${Unlock} onUnlock=${unlock} />` : view === 'moods' ? html`<${MoodChart} entries=${entries} today=${today} onPick=${go} />` : html`
           <div class="journal-page">
             <div class="row journal-head">
               <h2 class="grow">${longDate(date)}${date === today ? html` <span class="chip">Today</span>` : ''}</h2>
@@ -484,7 +522,7 @@ function Journal({ ctx }) {
                   <${IconButton} icon="x" title="Hide prompts" onClick=${() => setPromptsOff(true)} /></div>`}
               <textarea ref=${text} class="journal-text" aria-label="Journal entry" spellcheck="true" value=${draft.body}
                 placeholder=${date === today ? 'What happened today?' : 'What do you remember from this day?'} onInput=${(e) => edit({ body: e.target.value })}></textarea>
-              <div class="row journal-foot"><${TagEditor} tags=${draft.tags} all=${allTags} onChange=${(tags) => edit({ tags })} onFind=${(q) => { setQuery(q); setDrawer(true); }} />
+              <div class="row journal-foot"><${TagEditor} key=${date} tags=${draft.tags} all=${allTags} onChange=${(tags) => edit({ tags })} onFind=${(q) => { setQuery(q); setDrawer(true); }} />
                 <span class="muted small">${words(draft.body)} ${words(draft.body) === 1 ? 'word' : 'words'}</span></div>
               ${memories.length > 0 && html`<section class="journal-memories"><h3>On this day</h3>
                 ${memories.map((m) => html`<button type="button" class="journal-memory" key=${m.label} onClick=${() => go(m.e.date)}>

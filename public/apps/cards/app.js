@@ -7,16 +7,25 @@ import {
   RATINGS, STARTERS, fresh, answer, nextLabel, dueLabel, items, waiting, nextItem, cardsFromCSV, toCSV, dayStart,
 } from './model.js';
 
+const tidy = (s) => s.normalize('NFC').toLowerCase().replace(/[.,;:!?¡¿"']/g, '').replace(/\s+/g, ' ').trim();
+const bare = (s) => tidy(s).normalize('NFD').replace(/\p{M}/gu, '');
+/** How a typed answer compares: 'right', 'accents' (only the accents differ) or 'wrong'. */
+const judge = (typed, real) => (tidy(typed) === tidy(real) ? 'right' : bare(typed) === bare(real) ? 'accents' : 'wrong');
+const VERDICT = { right: 'Correct', accents: 'Nearly: check the accents', wrong: 'Not quite' };
+
 const useNow = (ms) => {
   const [now, setNow] = useState(Date.now());
   useEffect(() => { const t = setInterval(() => setNow(Date.now()), ms); return () => clearInterval(t); }, []);
   return Math.max(now, Date.now());
 };
 
-function CardForm({ close, card, title }) {
-  const [front, setFront] = useState(card.front);
-  const [back, setBack] = useState(card.back);
-  const [reverse, setReverse] = useState(!!card.reverse);
+function CardForm({ close, card, title, draft }) {
+  const [front, setFrontState] = useState(draft.front);
+  const [back, setBackState] = useState(draft.back);
+  const [reverse, setReverseState] = useState(draft.reverse);
+  const setFront = (v) => { draft.front = v; setFrontState(v); };
+  const setBack = (v) => { draft.back = v; setBackState(v); };
+  const setReverse = (v) => { draft.reverse = v; setReverseState(v); };
   const first = useRef();
   useEffect(() => first.current.focus(), []);
   const submit = (e) => {
@@ -28,7 +37,7 @@ function CardForm({ close, card, title }) {
     <label>Front<textarea ref=${first} class="input" rows="3" value=${front} onInput=${(e) => setFront(e.target.value)}></textarea></label>
     <label>Back<textarea class="input" rows="3" value=${back} onInput=${(e) => setBack(e.target.value)}></textarea></label>
     <label class="cards-check"><input type="checkbox" checked=${reverse} onChange=${(e) => setReverse(e.target.checked)} /> Also study reversed (back to front)</label>
-    <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button><button class="btn btn-primary" disabled=${!front.trim() || !back.trim()}>Save card</button></div>
+    <div class="actions"><button type="button" class="btn" onClick=${() => close('cancel')}>Cancel</button><button class="btn btn-primary" disabled=${!front.trim() || !back.trim()}>Save card</button></div>
   </form>`;
 }
 
@@ -98,6 +107,7 @@ function Deck({ ctx, deck, cards, log, today, now, focusCard, actions }) {
   return html`<div class="cards-page">
     <div class="row wrap cards-homehead"><div class="grow"><h2>${deck.name}</h2><${Counts} w=${w} />${w.held > 0 && html`<span class="muted small"> · ${w.held} new for later days</span>`}</div>
       <${Button} variant="primary" icon="play" disabled=${!(w.fresh.length + w.learning.length + w.review.length)} onClick=${() => actions.study(deck.id)}>Study</${Button}>
+      <${Button} icon="shuffle" disabled=${!mine.length} title="Go through every card without changing the schedule" onClick=${() => actions.practise(deck.id)}>Practise</${Button}>
       <${Button} icon="more-horizontal" onClick=${(e) => actions.deckMenu(e, deck)}>Deck</${Button}></div>
     <form class="cards-add" onSubmit=${add}>
       <textarea ref=${frontRef} class="input" rows="2" aria-label="Front" placeholder="Front, e.g. a question" value=${front} onInput=${(e) => setFront(e.target.value)} onKeyDown=${keys}></textarea>
@@ -123,6 +133,9 @@ function Study({ ctx, deck, cards, log, today, cardCol, logCol, editCard, done }
   const [shown, setShown] = useState(false);
   const [history, setHistory] = useState([]);
   const [count, setCount] = useState(0);
+  const [typing, setTyping] = usePref(ctx, 'typing', false);
+  const [typed, setTyped] = useState('');
+  const answerBox = useRef();
   const last = useRef(null);
   const busy = useRef(false);
   const box = useRef();
@@ -133,9 +146,9 @@ function Study({ ctx, deck, cards, log, today, cardCol, logCol, editCard, done }
   useLayoutEffect(() => {
     if (item || busy.current) return;
     const n = nextItem(w, Date.now(), count, last.current);
-    if (n) { setKey(n.key); setShown(false); }
+    if (n) { setKey(n.key); setShown(false); setTyped(''); }
   });
-  useEffect(() => { box.current?.focus({ preventScroll: true }); }, [key, shown, !!item]);
+  useLayoutEffect(() => { (answerBox.current || box.current)?.focus({ preventScroll: true }); }, [key, shown, !!item, typing]);
 
   const rate = async (rating) => {
     if (!item || !shown || busy.current) return;
@@ -164,6 +177,7 @@ function Study({ ctx, deck, cards, log, today, cardCol, logCol, editCard, done }
       setHistory((x) => x.slice(0, -1));
       setKey(h.cardId + ':' + h.dir);
       setShown(false);
+      setTyped('');
       setCount((c) => c - 1);
     } catch (e) { ctx.toast(e.message); }
     busy.current = false;
@@ -171,11 +185,13 @@ function Study({ ctx, deck, cards, log, today, cardCol, logCol, editCard, done }
   const live = useRef({});
   live.current = { rate, undo, show: () => item && setShown(true), shown };
   useEffect(() => {
+    // While an answer is being typed the keys belong to the text field.
+    const free = (fn) => (e) => (e.target.matches?.('input[type="text"], textarea') ? false : fn(e));
     const offs = [
-      ctx.shortcut('space', () => (live.current.shown ? live.current.rate(3) : live.current.show())),
-      ctx.shortcut('enter', (e) => (e.target.closest?.('button') ? false : live.current.shown ? live.current.rate(3) : live.current.show())),
-      ...RATINGS.map((r) => ctx.shortcut(String(r.v), () => { live.current.rate(r.v); })),
-      ctx.shortcut('ctrl+z', () => { live.current.undo(); }),
+      ctx.shortcut('space', free(() => { if (live.current.shown) live.current.rate(3); else live.current.show(); })),
+      ctx.shortcut('enter', free((e) => { if (e.target.closest?.('button')) return false; if (live.current.shown) live.current.rate(3); else live.current.show(); })),
+      ...RATINGS.map((r) => ctx.shortcut(String(r.v), free(() => { live.current.rate(r.v); }))),
+      ctx.shortcut('ctrl+z', free(() => { live.current.undo(); })),
     ];
     return () => offs.forEach((off) => off());
   }, []);
@@ -184,6 +200,7 @@ function Study({ ctx, deck, cards, log, today, cardCol, logCol, editCard, done }
   const [question, reply] = !item ? [] : item.dir === 's' ? [item.card.front, item.card.back] : [item.card.back, item.card.front];
   return html`<div class="cards-study" ref=${box} tabindex="-1">
     <div class="row wrap cards-studyhead"><strong class="grow ellipsis">${deck.name}</strong><${Counts} w=${w} />
+      <label class="cards-check small"><input type="checkbox" checked=${typing} onChange=${(e) => setTyping(e.target.checked)} /> Type answers</label>
       <${Button} small icon="undo-2" disabled=${!history.length} title="Undo the last answer (Ctrl+Z)" onClick=${undo}>Undo</${Button}>
       ${item && html`<${Button} small icon="pencil" onClick=${() => editCard(item.card)}>Edit</${Button}>`}
       <${Button} small onClick=${done}>End</${Button}></div>
@@ -194,12 +211,46 @@ function Study({ ctx, deck, cards, log, today, cardCol, logCol, editCard, done }
         ${item.dir === 'r' && html`<span class="chip">Reversed</span>`}
         <div class="cards-q">${question}</div>
         ${shown && html`<hr /><div class="cards-a">${reply}</div>`}
+        ${shown && typing && typed.trim() && html`<div class=${cls('cards-verdict', 'cards-' + judge(typed, reply))} role="status"><b>${VERDICT[judge(typed, reply)]}</b> You typed: ${typed}</div>`}
       </div>
+      ${typing && !shown && html`<form class="cards-typed" onSubmit=${(e) => { e.preventDefault(); setShown(true); }}>
+        <input ref=${answerBox} type="text" class="input" aria-label="Your answer" placeholder="Type the answer, then press Enter" autocomplete="off" spellcheck="false" value=${typed} onInput=${(e) => setTyped(e.target.value)} /></form>`}
       <div class="cards-answers">
-        ${!shown ? html`<button type="button" class="btn btn-primary cards-show" onClick=${() => setShown(true)}>Show answer <kbd>Space</kbd></button>`
+        ${!shown ? html`<button type="button" class="btn btn-primary cards-show" onClick=${() => setShown(true)}>Show answer ${!typing && html`<kbd>Space</kbd>`}</button>`
           : RATINGS.map((r) => html`<button type="button" key=${r.v} class=${cls('btn cards-rate', 'cards-rate' + r.v)} onClick=${() => rate(r.v)}>
               <span>${r.name}</span><b>${nextLabel(item.state, r.v, now)}</b><kbd>${r.v}</kbd></button>`)}
       </div>`}
+  </div>`;
+}
+
+/** Run through a whole deck in random order. Nothing is scheduled or counted. */
+function Practise({ ctx, deck, cards, done }) {
+  const shuffle = () => items(cards.filter((c) => c.deckId === deck.id)).map((i) => [Math.random(), i.key]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
+  const [queue, setQueue] = useState(shuffle);
+  const [total, setTotal] = useState(() => queue.length);
+  const [shown, setShown] = useState(false);
+  const box = useRef();
+  const item = items(cards).find((i) => i.key === queue[0]);
+  const next = (again) => { setQueue((q) => (again ? [...q.slice(1), q[0]] : q.slice(1))); setShown(false); };
+  useLayoutEffect(() => { box.current?.focus({ preventScroll: true }); }, [queue, shown]);
+  // A card deleted elsewhere drops out of the run.
+  useEffect(() => { if (queue.length && !item) setQueue((q) => q.slice(1)); }, [queue, !!item]);
+  const restart = () => { const q = shuffle(); setQueue(q); setTotal(q.length); setShown(false); };
+  const [question, reply] = !item ? [] : item.dir === 's' ? [item.card.front, item.card.back] : [item.card.back, item.card.front];
+  return html`<div class="cards-study" ref=${box} tabindex="-1" onKeyDown=${(e) => {
+      if (!item || e.target.closest('button')) return;
+      if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); if (shown) next(false); else setShown(true); }
+    }}>
+    <div class="row wrap cards-studyhead"><strong class="grow ellipsis">${deck.name}: practice</strong>
+      <span class="muted small">${total - queue.length} of ${total} done · your schedule is not changed</span>
+      <${Button} small onClick=${done}>End</${Button}></div>
+    ${!queue.length ? html`<div class="cards-finished"><${EmptyState} icon="check-circle" title="All the way through" hint=${`You went through ${total} ${total === 1 ? 'card side' : 'card sides'}.`}>
+        <div class="row"><${Button} variant="primary" icon="shuffle" onClick=${restart}>Again</${Button}><${Button} onClick=${done}>Back to decks</${Button}></div></${EmptyState}></div>` : item && html`
+      <div class="cards-face" key=${queue[0] + ':' + queue.length} onClick=${() => setShown(true)}>
+        <div class="cards-q">${question}</div>${shown && html`<hr /><div class="cards-a">${reply}</div>`}</div>
+      <div class="cards-answers">${!shown ? html`<button type="button" class="btn btn-primary cards-show" onClick=${() => setShown(true)}>Show answer <kbd>Space</kbd></button>` : html`
+        <button type="button" class="btn cards-rate cards-rate1" onClick=${() => next(true)}><span>Once more</span></button>
+        <button type="button" class="btn cards-rate cards-rate3" onClick=${() => next(false)}><span>Got it</span></button>`}</div>`}
   </div>`;
 }
 
@@ -285,11 +336,21 @@ function Cards({ ctx }) {
     setPage({ name: 'deck', id: d.id });
   };
   const editCard = async (card) => {
-    const next = await ctx.modal(({ close }) => html`<${CardForm} close=${close} card=${card} title="Edit card" />`);
-    if (next) await cardCol.update(card.id, next).catch((e) => ctx.toast(e.message));
+    const before = { front: card.front, back: card.back, reverse: !!card.reverse };
+    const draft = { ...before };
+    let next = await ctx.modal(({ close }) => html`<${CardForm} close=${close} card=${card} draft=${draft} title="Edit card" />`);
+    if (next === 'cancel') return;
+    // Escape or a click outside keeps what was typed, with an Undo.
+    if (!next) {
+      next = { front: draft.front.trim(), back: draft.back.trim(), reverse: draft.reverse };
+      if (!next.front || !next.back || JSON.stringify(next) === JSON.stringify(before)) return;
+      ctx.toast('Card saved.', { action: 'Undo', onAction: () => cardCol.update(card.id, before) });
+    }
+    await cardCol.update(card.id, next).catch((e) => ctx.toast(e.message));
   };
   const actions = {
     study: (id) => setPage({ name: 'study', id }),
+    practise: (id) => setPage({ name: 'practise', id }),
     addCard: (card) => cardCol.create(card).catch((e) => ctx.toast(e.message)),
     editCard,
     removeCard: async (card) => {
@@ -373,7 +434,7 @@ function Cards({ ctx }) {
 
   if (!ready) return html`<div class="app cards"><div class="app-loading muted pad">Shuffling your cards…</div></div>`;
   const props = { ctx, decks, cards, log, today, now };
-  const current = (page.name === 'deck' || page.name === 'study') && !deck ? 'home' : page.name;
+  const current = ['deck', 'study', 'practise'].includes(page.name) && !deck ? 'home' : page.name;
   return html`<div class="app cards">
     <div class="toolbar">
       <${Button} small icon=${current === 'home' ? 'layers' : 'arrow-left'} active=${current === 'home'} onClick=${() => setPage({ name: 'home' })}>Decks</${Button}>
@@ -385,6 +446,7 @@ function Cards({ ctx }) {
       ${current === 'home' && html`<${Home} ...${props} open=${(id) => setPage({ name: 'deck', id })} study=${actions.study} newDeck=${newDeck} importCSV=${(e) => chooseImport(e, null)} addStarter=${addStarter} />`}
       ${current === 'deck' && html`<${Deck} key=${deck.id} ...${props} deck=${deck} focusCard=${page.card} actions=${actions} />`}
       ${current === 'study' && html`<${Study} key=${deck.id} ...${props} deck=${deck} cardCol=${cardCol} logCol=${logCol} editCard=${editCard} done=${() => setPage({ name: 'home' })} />`}
+      ${current === 'practise' && html`<${Practise} key=${deck.id} ...${props} deck=${deck} done=${() => setPage({ name: 'home' })} />`}
       ${current === 'stats' && html`<${Stats} ...${props} />`}
     </div>
     <input ref=${file} type="file" class="hidden" accept=".csv,.tsv,.txt,text/csv" aria-label="CSV file" onChange=${async (e) => {

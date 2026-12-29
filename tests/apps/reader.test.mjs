@@ -162,6 +162,29 @@ await withOS(async (os) => {
   await expectText(text(), 'Once, in a wood.');
   await until(async () => (await record('tale'))?.progress === 1, 'a short text counts as read');
 
+  step('markdown, keyboard bookmark, time left, Escape keeps a note');
+  await writeFile('/Documents/long.md', '# Long walk\n\n' + Array.from({ length: 60 }, (_, i) => `## Mile ${i + 1}\n\n${'word '.repeat(60)}`).join('\n\n'));
+  await button('Library').click();
+  await button('Open a file').click();
+  await page.locator('.modal').getByRole('button', { name: /long\.md/ }).dblclick();
+  await expectText(win.locator('.reader-status'), '17 min left');
+  await win.locator('.reader-scroll').focus();
+  await page.keyboard.press('PageDown');
+  await until(async () => (await scroll()) > 100, 'page down scrolls');
+  await sleep(500);
+  await page.keyboard.press('Control+d');
+  await until(async () => (await record('long')).bookmarks.length === 1, 'bookmarked');
+  await button('Contents, bookmarks and highlights').click();
+  await win.getByRole('tab', { name: /Marks/ }).click();
+  await button('Delete bookmark').click();
+  await until(async () => (await record('long')).bookmarks.length === 0, 'bookmark deleted');
+  await select('word word word');
+  await button('Add note').click();
+  await page.locator('.modal textarea').pressSequentially('do not lose me', { delay: 20 });
+  await page.keyboard.press('Escape');
+  await until(async () => (await record('long')).highlights[0]?.note === 'do not lose me', 'note kept on Escape');
+  await button('Contents, bookmarks and highlights').click();
+
   step('search Ctrl+K finds a note and opens the book');
   assert.ok((await os.api('GET', '/api/search?q=carve')).data.some((r) => r.collection === 'readerbooks' && r.id === 'sample'));
 

@@ -15,3 +15,5 @@
 - Reset or delete a deck: "Deck" → "Reset progress" or "Delete deck" (deletion can be undone from the message).
 - Statistics: click "Statistics" for today's answers, recall, study streak, a 14-day chart, the coming week and card stages.
 - Daily study reminder: click the bell, type a time such as 18:30; leave it empty to turn it off.
+- Type the answer: tick "Type answers" while studying, type and press Enter; it says correct, check the accents, or not quite.
+- Practise mode: open a deck and click "Practise" to run through every card in random order without changing the schedule.

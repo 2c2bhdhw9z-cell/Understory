@@ -24,9 +24,11 @@ const sentences = (text) => (text.replace(/\s+/g, ' ').match(/[^.!?]+[.!?]*["”
   return out;
 }, []);
 
-function MarkForm({ close, mark }) {
-  const [note, setNote] = useState(mark.note || '');
-  const [color, setColor] = useState(mark.color);
+function MarkForm({ close, mark, draft }) {
+  const [note, setNoteState] = useState(draft.note);
+  const [color, setColorState] = useState(draft.color);
+  const setNote = (v) => { draft.note = v; setNoteState(v); };
+  const setColor = (v) => { draft.color = v; setColorState(v); };
   const area = useRef();
   useEffect(() => area.current.focus(), []);
   return html`<form class="reader-markform" onSubmit=${(e) => { e.preventDefault(); close({ note: note.trim(), color }); }}>
@@ -36,7 +38,7 @@ function MarkForm({ close, mark }) {
       onKeyDown=${(e) => { if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) close({ note: note.trim(), color }); }}></textarea></label>
     <div class="row" role="radiogroup" aria-label="Highlight colour">${COLORS.map((c) => html`<button type="button" key=${c.v} role="radio" aria-checked=${color === c.v} title=${c.name} aria-label=${c.name} class=${cls('reader-swatch', 'reader-hl-' + c.v, color === c.v && 'on')} onClick=${() => setColor(c.v)}></button>`)}</div>
     <div class="actions"><button type="button" class="btn btn-danger" onClick=${() => close('remove')}>Remove highlight</button>
-      <button type="button" class="btn" onClick=${() => close(null)}>Cancel</button><button class="btn btn-primary">Save</button></div>
+      <button type="button" class="btn" onClick=${() => close('cancel')}>Cancel</button><button class="btn btn-primary">Save</button></div>
   </form>`;
 }
 
@@ -55,6 +57,7 @@ function Book({ ctx, book, col, back, openPath }) {
   const [find, setFind] = useState(null); // {q, i, n} while the search bar is open
   const [pop, setPop] = useState(null); // toolbar over a selection
   const [toc, setToc] = useState([]);
+  const [left, setLeft] = useState([]);
   const [lost, setLost] = useState([]);
   const [top, setTop] = useState(rec.block || 0);
   const [voices, setVoices] = useState(() => synth?.getVoices() || []);
@@ -93,6 +96,10 @@ function Book({ ctx, book, col, back, openPath }) {
       else if (src && !/^data:/i.test(src)) img.src = ctx.fs.url(resolvePath(folder, src));
     }
     blocks.current = blocksOf(el);
+    // Words from each block to the end, for the time left.
+    const counts = blocks.current.map((b) => b.textContent.trim().split(/\s+/).length);
+    for (let i = counts.length - 2; i >= 0; i--) counts[i] += counts[i + 1];
+    setLeft(counts);
     const full = el.textContent;
     const gone = [];
     for (const h of rec.highlights || []) {
@@ -169,9 +176,16 @@ function Book({ ctx, book, col, back, openPath }) {
   const editMark = async (id) => {
     const mark = (live.current.highlights || []).find((h) => h.id === id);
     if (!mark) return;
-    const out = await ctx.modal(({ close }) => html`<${MarkForm} close=${close} mark=${mark} />`);
-    if (!out) return;
+    const draft = { note: mark.note || '', color: mark.color };
+    let out = await ctx.modal(({ close }) => html`<${MarkForm} close=${close} mark=${mark} draft=${draft} />`);
+    if (out === 'cancel') return;
     const list = live.current.highlights || [];
+    // Escape or a click outside never throws a typed note away.
+    if (!out) {
+      if (draft.note.trim() === (mark.note || '') && draft.color === mark.color) return;
+      out = { note: draft.note.trim(), color: draft.color };
+      ctx.toast('Note saved.', { action: 'Undo', onAction: () => patch({ highlights: (live.current.highlights || []).map((h) => (h.id === id ? mark : h)) }) });
+    }
     if (out === 'remove') {
       patch({ highlights: list.filter((h) => h.id !== id) });
       ctx.toast('Highlight removed.', { action: 'Undo', onAction: () => patch({ highlights: [...(live.current.highlights || []), mark] }) });
@@ -346,7 +360,7 @@ function Book({ ctx, book, col, back, openPath }) {
     ${pop && html`<div class="reader-pop" style=${`left:${pop.x}px;top:${pop.y}px`} onMouseDown=${(e) => e.preventDefault()}>
       ${COLORS.map((c) => html`<button type="button" key=${c.v} class=${cls('reader-swatch', 'reader-hl-' + c.v)} title=${`Highlight ${c.name.toLowerCase()}`} aria-label=${`Highlight ${c.name.toLowerCase()}`} onClick=${() => highlight(c.v)}></button>`)}
       <${Button} small icon="sticky-note" onClick=${() => highlight('gold', true)}>Add note</${Button}></div>`}
-    <div class="statusbar reader-status"><span>${percent}% read</span><span class="grow ellipsis">${current?.text || ''}</span><span>${highlights.length} ${highlights.length === 1 ? 'highlight' : 'highlights'}</span></div>
+    <div class="statusbar reader-status"><span>${percent}% read</span><span title="At 220 words a minute">${percent >= 100 ? 'Finished' : `${Math.max(1, Math.round((left[top] || 0) / 220))} min left`}</span><span class="grow ellipsis">${current?.text || ''}</span><span>${highlights.length} ${highlights.length === 1 ? 'highlight' : 'highlights'}</span></div>
   </div>`;
 }
 

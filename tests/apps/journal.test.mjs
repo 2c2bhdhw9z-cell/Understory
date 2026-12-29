@@ -92,6 +92,32 @@ await withOS(async (os) => {
   assert.match(md, /secretword/);
   assert.match(md, /Mood: Stormy \(1\/5\)/);
 
+  step('JSON export and a copy in Files');
+  await button('Export journal').click();
+  const [dj] = await Promise.all([page.waitForEvent('download'), page.getByRole('menuitem', { name: 'Download JSON' }).click()]);
+  assert.equal(JSON.parse(readFileSync(await dj.path(), 'utf8')).length, 4);
+  await button('Export journal').click();
+  await page.getByRole('menuitem', { name: 'Save Markdown to Files…' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => (await page.evaluate((p) => fetch(`/api/fs/raw?path=${encodeURIComponent(p)}`).then((r) => r.text()), `/Documents/journal-${today}.md`)).includes('secretword'), 'file written');
+
+  step('year of leaves and daily reminder');
+  await win.getByRole('tab', { name: 'Moods' }).click();
+  await win.locator(`.journal-leaf[data-day="${isoAgo(7)}"]`).click();
+  await until(async () => (await text().inputValue()) === 'Last week in the orchard', 'opened from the year view');
+  await button('Today').click();
+  await button('Daily writing reminder').click();
+  await page.locator('.modal input').fill('21:15');
+  await page.keyboard.press('Enter');
+  await until(async () => (await os.api('GET', '/api/reminders')).data.some((r) => r.id === 'journal-daily' && r.repeat === 'daily'), 'reminder set');
+
+  step('a second tab locks as soon as the first one encrypts');
+  const tab = await os.newPage({ context: page.context() });
+  await tab.goto(os.base);
+  await tab.locator('.dock').waitFor();
+  const tabWin = await os.open('journal', {}, tab);
+  await tabWin.getByLabel('Journal entry').waitFor();
+
   step('encrypt');
   await button('Encrypt…').click();
   const dialog = page.locator('.journal-pass');
@@ -105,8 +131,11 @@ await withOS(async (os) => {
   await until(async () => (await docs()).every((d) => d.enc && !d.body && !d.tags.length && !d.mood), 'all entries encrypted', 15000);
   const raw = JSON.stringify(await docs());
   assert.doesNotMatch(raw, /secretword|beeches|orchard|river|walk/);
-  assert.equal((await os.api('GET', '/api/search?q=secretword')).data.length, 0, 'search must not see the text');
+  const hits = async () => (await os.api('GET', '/api/search?q=secretword')).data.filter((r) => r.collection === 'journal');
+  assert.equal((await hits()).length, 0, 'search must not see the text');
   await until(async () => (await text().inputValue()).includes('secretword'), 'still readable while unlocked');
+  await expectText(tabWin, 'Your journal is locked');
+  await tab.close();
 
   step('typing while encrypted, then reload right away');
   await text().click();
@@ -140,6 +169,21 @@ await withOS(async (os) => {
   await page.getByLabel(/password/i).first().waitFor();
   await page.getByLabel(/password/i).first().fill('secret1');
   await page.keyboard.press('Enter');
+  await expectText(win, 'Your journal is locked');
+  await win.getByLabel('Passphrase').fill('mossy stones forever');
+  await win.getByLabel('Passphrase').press('Enter');
+  await text().waitFor();
+
+  step('ten quiet minutes lock it');
+  await page.clock.install();
+  await page.reload();
+  win = page.locator('.window[data-app="journal"]');
+  await win.getByLabel('Passphrase').fill('mossy stones forever');
+  await win.getByLabel('Passphrase').press('Enter');
+  await text().waitFor();
+  await page.clock.runFor('09:00');
+  await text().waitFor();
+  await page.clock.runFor('01:30');
   await expectText(win, 'Your journal is locked');
   await win.getByLabel('Passphrase').fill('mossy stones forever');
   await win.getByLabel('Passphrase').press('Enter');

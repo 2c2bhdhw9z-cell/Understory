@@ -12,3 +12,4 @@
 - Search in text: click the magnifier (or Ctrl+F), type, press Enter or the arrows to step through matches.
 - Read aloud: where the browser has speech voices, click the speaker button; pause, stop and choose the speed.
 - Bookshelf: "Library" lists what you opened with progress; × removes it from the shelf (with Undo), the file stays.
+- Time left: the status bar shows the percentage read, the minutes left and the current heading.

@@ -13,3 +13,5 @@
 - Lock and unlock: click "Lock" (reloading, closing the window, locking the screen or 10 quiet minutes also lock it); type the passphrase to read again.
 - Turn encryption off: click the open-padlock button next to "Lock" and confirm.
 - Delete entry: click the bin above the entry, then "Undo" in the message to bring it back.
+- Year of leaves: under "Moods", see the last 53 weeks day by day with word counts; click a leaf to open that day.
+- Daily writing reminder: click the bell, type a time such as 20:30; leave it empty to turn it off.
