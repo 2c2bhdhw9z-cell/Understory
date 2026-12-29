@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 686 features in 36 sections.
+Every line was tried in a real browser by someone other than its builder. 678 features in 36 sections.
 
 ## Accounts and security
 
@@ -319,23 +319,17 @@ Every line was tried in a real browser by someone other than its builder. 686 fe
 
 ## Contacts
 - Add and edit people: press "New contact", type a name, email, phone, company, address or notes; everything saves by itself and survives a reload.
-- Delete with Undo: open a contact, press "Delete", then "Undo" in the message.
 - Favourites: press the star beside a contact and open "Favourites" in the sidebar.
 - Tags and groups: type in "Add a tag" and press Enter; the tag appears in the sidebar as a group.
 - Search and sort: type in "Search contacts" (also finds notes and tags) or use "Sort by" (first name, last name, company, recently added).
 - Initials avatars: each contact gets a coloured circle with their initials; pick another under "Avatar colour".
-- Birthdays list: enter a "Birthday" and open "Birthdays" in the sidebar to see who is next, in how many days and what age.
-- Yearly birthday reminder: with a birthday set, "Remind me every year at 09:00" adds a server reminder that follows edits and deletion.
-- Import vCard: press "Import", choose "vCard from this computer…" and pick a .vcf; cards already there are skipped and Undo removes the new ones.
-- Open .vcf from Files: open any .vcf file in Files and confirm "Import".
-- Export vCard: press "Export" (the shown list) and choose "Download .vcf".
-- Find and merge duplicates: press "Find duplicates", then "Merge all"; details are combined and "Undo" splits them again.
-- Write mail: put a username in "Account here (for Mail)" (or name a contact with no email like the account) and press "Write mail"; Mail opens with them in "To". Outside addresses offer your computer's mail program.
-- Birthday without a year: tick "Year unknown" under the birthday.
-- Export one contact or save to Files: press "Export vCard" on a contact, or "Export", then "Save to Files…".
-- Import from Files: press "Import", choose "vCard from Files…".
-- Keyboard and right-click: arrow keys move through the list, Delete removes (with Undo), right-click a row for Open, Favourite, Write mail and Delete.
-- Roots links: press "+ Link" at the bottom of a contact to connect a note, task, event or file.
+- Birthdays: enter a "Birthday" (tick "Year unknown" to leave out the year) and open "Birthdays" in the sidebar to see who is next, in how many days and, with a year, their age; each has a "Remind me every year at 09:00" switch.
+- Import vCard: press "Import", then "vCard from this computer…" or "vCard from Files…" (or open a .vcf in Files and confirm "Import"); cards that add nothing new are skipped and "Undo" removes the imported ones.
+- Export vCard: press "Export" (the shown list) or "Export vCard" on a contact, then "Download .vcf" or "Save to Files…".
+- Find and merge duplicates: add two contacts with the same name, press "Find duplicates", then "Merge all"; details are combined and "Undo" splits them again.
+- Write mail: type the second account's username in "Account here (for Mail)" and press "Write mail"; Mail opens with them in "To" (for an outside email address it offers your computer's mail program).
+- Delete with Undo, keyboard and right-click: press "Delete" on a contact (or the Delete key in the list), then "Undo"; arrow keys move through the list and right-click offers Open, favourite, Write mail and Delete.
+- Roots links: press "+ Link" at the bottom of a contact and pick a note, task, event or file you have made.
 - Search from anywhere: press Ctrl+K, type a contact's name and press Enter.
 - Act on several: press "Select" (or Ctrl+click rows), then "Tag", "Favourite", "Export selected" or "Delete selected" (with Undo).
 - Copy details: press the copy button beside Email or Phone.
@@ -752,7 +746,7 @@ Every line was tried in a real browser by someone other than its builder. 686 fe
 
 ## Writer
 
-- Page view and autosave: open Writer, click "Blank" and type on the paper sheet; the top bar says "Saved" and the words survive an immediate reload.
+- Page view and autosave: open Writer (All apps), click "Blank" and type on the page; the top bar says "Saved" and the words survive an immediate reload.
 - Bold, italic, underline, strikethrough: select text and press the B, I, U or S button (or Ctrl+B, Ctrl+I, Ctrl+U, Ctrl+Shift+X).
 - Headings: choose "Heading 1" to "Heading 3" in the style box, or type # and a space at the start of a line.
 - Bulleted and numbered lists: press a list button or type "- " or "1. "; Tab and Shift+Tab change the level.
@@ -764,21 +758,19 @@ Every line was tried in a real browser by someone other than its builder. 686 fe
 - Links: select words, press Ctrl+K or the link button, enter an address and press "Save link"; click a link to Open, Edit or Remove it.
 - Horizontal rule: press the line button at the end of the formatting bar.
 - Undo and redo: press the arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
-- Tables: press the table button, set rows and columns and press "Insert"; Tab moves between cells and adds a row at the end.
-- Table editing: with the caret in a table, use the bar at the bottom (or right-click) to add or delete rows, columns or the whole table.
-- Pictures: press the picture button and choose "Upload from this computer…" or "Picture from Files…", or paste or drop an image file into the page.
-- Picture size and placing: click a picture and choose 25%, 50%, 75% or Full, an alignment, or "Remove picture".
+- Tables: press the table button, set rows and columns and press "Insert"; Tab moves between cells and adds a row at the end; with the cursor in a table, the bar at the bottom (or right-click) adds or deletes rows, columns or the table.
+- Pictures: press the picture button and choose "Upload from this computer…" or "Picture from Files…" (or paste or drop an image), then click the picture to set 25–100% width, left, centre or right, or remove it.
 - Find and replace: press Ctrl+F, type a word, step through matches with Enter, tick "Match case", or use "Replace" and "Replace all".
 - Outline: press the panel button in the top bar and click a heading to jump to it.
 - Word count and goal: read the counts in the bottom bar, then press "Set word goal" and watch the progress bar as you type.
 - Templates: on the start screen or with the new-document button choose Letter, Report, CV, Minutes or Story.
 - Rename and Save as: edit the name at the top and press Enter, or use "…" → "Save as…" and keep typing in the copy.
-- Recent documents: press the home button and click a document or "Open…"; right-click one to move it to the Trash (with Undo).
+- Recent documents: press the house button and click a document or "Open…"; right-click one to move it to the Trash (with Undo).
 - Open from Files: double-click a .page file in Files and it opens in Writer.
 - Import: use "…" → "Import from this computer…" or "Import from Files…" and pick a .md, .txt or .html file; it becomes a new document.
 - Export: use "…" → "Download as HTML", "Download as Markdown", "Download as plain text" or "Save a copy to Files…".
 - Print: press the printer button or Ctrl+P; only the document is printed.
-- Version history: press Ctrl+S to keep a version, type more, press the clock button, click the earlier time to preview it and press "Restore this version".
+- Version history: type something, press Ctrl+S to keep a version, type more, press the clock button, click the earlier time to preview it and press "Restore this version".
 - Focus mode: press the arrows button or Ctrl+Shift+F to leave only the page; Esc brings the toolbars back.
 - Whole-document style: in the "…" menu tick "Serif document font" or "Larger document text".
 - Follows Files: rename the open document in Files and Writer picks up the new name; move it to the Trash and press "Restore it".
