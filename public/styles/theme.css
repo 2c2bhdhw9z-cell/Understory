@@ -125,3 +125,6 @@
   .launcher-app { padding: 13px 4px 12px; font-size: 13.5px; }
   .launcher-app img { width: 60px; height: 60px; }
 }
+/* Daylight: accent-coloured glyphs take the deeper shade so every accent stays readable. */
+:root[data-theme='light'] .files-ic-folder, :root[data-theme='light'] .files-preview-head .icon, :root[data-theme='light'] .notes-pinmark { color: var(--accent-line); }
+:root[data-theme='light'] .studio-name:hover { color: var(--accent-ink); }
