@@ -642,7 +642,11 @@ function Tasks({ ctx }) {
       if (e.detail > 1 && Date.now() - lastClick.current.at < 700) return;
       lastClick.current = { id, at: Date.now() };
       setCursor(id);
-      if (e.ctrlKey || e.metaKey) return toggleSelect(id);
+      if (e.ctrlKey || e.metaKey) {
+        // Ctrl-click after a plain click selects both, as in a file manager.
+        if (!selected.size && openId !== id && visibleIds.includes(openId)) { anchor.current = id; return setSelected(new Set([openId, id])); }
+        return toggleSelect(id);
+      }
       if (e.shiftKey) return selectRange(id);
       if (selecting) return toggleSelect(id);
       setSelected(new Set());
@@ -686,7 +690,7 @@ function Tasks({ ctx }) {
           ${tag && html`<button type="button" class="chip tasks-filterchip" title="Stop filtering by this tag" onClick=${() => setTag(null)}>#${tag} ×</button>`}
           <span class="spacer"></span>
           <${SearchBox} value=${query} onInput=${setQuery} placeholder="Search tasks" inputRef=${searchInput} />
-          ${columns && html`<${Segmented} options=${[{ value: 'priority', label: compact ? 'Priority' : 'By priority', title: 'Columns by priority' }, { value: 'list', label: compact ? 'List' : 'By list', title: 'Columns by list' }]} value=${boardBy} onChange=${setBoardBy} />`}
+          ${columns && html`<${Segmented} options=${[{ value: 'priority', label: 'By priority', title: 'Columns by priority' }, { value: 'list', label: 'By list', title: 'Columns by list' }]} value=${boardBy} onChange=${setBoardBy} />`}
           ${compact ? html`<${IconButton} icon="arrow-up-down" title=${`Sort: ${sortName}`} onClick=${sortMenu} />`
             : html`<${Button} icon="arrow-up-down" variant="ghost" class="tasks-sort" title=${`Sort: ${sortName}`} aria-label=${`Sort: ${sortName}`} onClick=${sortMenu}>${sortName}<//>`}
           <${Segmented} options=${[{ value: 'list', icon: 'list', label: compact ? '' : 'List', title: 'List view' }, { value: 'board', icon: 'columns-2', label: compact ? '' : 'Board', title: 'Board view' }]}

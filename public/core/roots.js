@@ -31,7 +31,7 @@ function Picker({ close, exclude }) {
     <div class="file-picker">
       ${items.map((r) => html`<button type="button" class="list-item" key=${r.ref} onClick=${() => close(r.ref)}>
         <${Icon} name=${r.type === 'file' ? (r.isDir ? 'folder' : 'file-text') : 'link'} size=${15} /><span class="grow ellipsis">${r.title}</span><span class="chip">${r.label}</span></button>`)}
-      ${q && !items.length && html`<p class="muted pad">Nothing found.</p>`}
+      ${!items.length && html`<p class="muted pad">${q.trim() ? 'Nothing found.' : 'Type a word from the title of a note, task, event or file.'}</p>`}
     </div>
     <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button></div>`;
 }
