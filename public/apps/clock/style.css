@@ -9,6 +9,7 @@
 .clock-scroll > * { flex: none; }
 .clock ul { list-style: none; margin: 0; padding: 0; }
 .clock-center { justify-content: center; }
+.clock-narrow .clock-form .input.grow { flex-basis: 100%; }
 .clock-error { color: var(--danger); }
 .clock-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 

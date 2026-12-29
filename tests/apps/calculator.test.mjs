@@ -35,6 +35,13 @@ await withOS(async (os) => {
   const input = win.getByLabel('Expression');
   const key = (name) => win.getByRole('button', { name, exact: true }).click();
 
+  // The field is ready to type in as soon as the app opens.
+  await sleep(150);
+  await page.keyboard.type('1,234+1');
+  await expectText(win.locator('.calc-preview'), '= 1,235');
+  await win.getByRole('button', { name: 'Copy result' }).click();
+  await key('Clear');
+
   // Typing with the keyboard, live preview, Enter.
   await os.type(input, '2+3*4', 30);
   await expectText(win.locator('.calc-preview'), '= 14');

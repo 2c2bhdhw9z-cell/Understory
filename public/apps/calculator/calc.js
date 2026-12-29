@@ -170,6 +170,11 @@ export function Calc({ ctx, width }) {
     ctx.toast('History cleared', { action: 'Undo', onAction: () => setHistory(old) });
   };
 
+  const copy = async () => {
+    const text = format(preview);
+    try { await navigator.clipboard.writeText(text); ctx.toast(`Copied ${text}`); } catch { ctx.toast('The browser would not allow copying.'); }
+  };
+
   const keypad = (keys, extra) => html`<div class=${cls('calc-keys', extra)}>${keys.map((k) => html`
     <button type="button" key=${k.name} class=${cls('calc-key', k.kind && 'calc-key-' + k.kind)} aria-label=${k.name} title=${k.name}
       disabled=${memory === null && (k.v.do === 'mr' || k.v.do === 'mc')}
@@ -200,7 +205,8 @@ export function Calc({ ctx, width }) {
         <input ref=${input} class="calc-input" type="text" spellcheck="false" autocomplete="off" aria-label="Expression" placeholder="0"
           value=${expr} onInput=${(e) => { setExpr(e.target.value); setFresh(false); setError(''); }} onKeyDown=${onKeyDown}
           onPointerDown=${() => setFresh(false)} />
-        <output class=${cls('calc-preview', error && 'calc-error')} aria-live="polite">${error || (preview !== null && !fresh && format(preview) !== expr ? `= ${grouped(format(preview))}` : fresh && preview !== null && Math.abs(preview) >= 1000 ? grouped(expr) : '')}</output>
+        <div class="calc-answer">${preview !== null && !error && html`<${IconButton} icon="copy" title="Copy result" size=${14} onMouseDown=${(e) => e.preventDefault()} onClick=${copy} />`}
+        <output class=${cls('calc-preview grow', error && 'calc-error')} aria-live="polite">${error || (preview !== null && !fresh && format(preview) !== expr ? `= ${grouped(format(preview))}` : fresh && preview !== null && Math.abs(preview) >= 1000 ? grouped(expr) : '')}</output></div>
       </div>
       <div class=${cls('calc-pads', mode === 'scientific' && 'calc-pads-sci')}>
         ${mode === 'scientific' && keypad(SCIENCE, 'calc-keys-sci')}

@@ -87,7 +87,7 @@ export function Focus({ ctx, actions, focus, setFocus, config, setConfig, sessio
         ${week.map((d) => html`<div title=${`${d.label}: ${minutesText(d.minutes)}`}><span><i style=${`height:${(d.minutes / peak) * 100}%`}></i></span><small>${d.label}</small></div>`)}</div>
       ${sessions && !todays.length && html`<${EmptyState} icon="target" title="Nothing logged today" hint="Finished focus sessions are listed here." />`}
       <ul class="clock-list">${todays.map((s) => html`<li key=${s.id} class="clock-session">
-        <span class="mono small">${s.start}</span><span class="grow ellipsis">${s.label}</span><span class="small muted">${minutesText(s.minutes)}</span>
+        <span class="mono small">${fmt.time(new Date(`${s.date}T${s.start}`))}</span><span class="grow ellipsis">${s.label}</span><span class="small muted">${minutesText(s.minutes)}</span>
         <${IconButton} icon="trash-2" title=${`Remove session ${s.label}`} onClick=${() => remove(s)} /></li>`)}</ul>
     </section>
   </div>`;

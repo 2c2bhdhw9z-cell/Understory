@@ -3,6 +3,9 @@ import { html, usePref, Button, IconButton, cls } from '@os/ui';
 import { CATEGORIES, convert } from './units.js';
 import { evaluate, format, grouped } from './engine.js';
 
+// Mid-sentence "Kilometres" reads as "kilometres"; Celsius and Fahrenheit are names and stay.
+const said = (category, name) => (category === 'temperature' ? name : name[0].toLowerCase() + name.slice(1));
+
 const read = (text) => {
   if (!text.trim()) return null;
   try { return evaluate(text); } catch { return undefined; }
@@ -47,7 +50,7 @@ export function Convert({ ctx }) {
     </div>
     <div class="calc-conv-note">
       ${bad ? html`<span class="calc-error">That is not a number. Sums like 5*12 work too.</span>`
-        : typed !== null ? html`<span>${grouped(fromText)} ${cat.units[from][0].toLowerCase()} = <strong>${grouped(toText)}</strong> ${cat.units[to][0].toLowerCase()}</span>
+        : typed !== null ? html`<span>${grouped(fromText)} ${said(category, cat.units[from][0])} = <strong>${grouped(toText)}</strong> ${said(category, cat.units[to][0])}</span>
           <${Button} small icon="copy" onClick=${copy}>Copy result<//>` : html`<span class="muted">Type a value on either side.</span>`}
     </div>
     ${typed !== null && !bad && html`<table class="grid calc-all"><thead><tr><th>Unit</th><th>Value</th></tr></thead><tbody>

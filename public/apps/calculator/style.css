@@ -17,6 +17,8 @@
 .calc-display:focus-within { border-color: var(--accent-line); }
 .calc-last { min-height: 18px; color: var(--muted); font: 12px var(--font-mono); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .calc .calc-input { border: 0; outline: 0; background: transparent; color: var(--text); font: 30px var(--font-mono); text-align: right; width: 100%; min-width: 0; padding: 2px 0; }
+.calc-answer { display: flex; align-items: center; gap: 6px; min-height: 26px; }
+.calc-answer .iconbtn { width: 26px; height: 26px; }
 .calc-preview { display: block; min-height: 20px; color: var(--muted); font: 14px var(--font-mono); overflow-wrap: anywhere; }
 .calc-mem { font-family: var(--font-mono); max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
 .calc-pads { flex: 1; display: flex; gap: 10px; min-height: 230px; }
@@ -29,7 +31,10 @@
 .calc-key-fn { background: var(--surface); color: var(--text-2); font-size: 14px; font-weight: 500; }
 .calc-key-mem { background: transparent; color: var(--muted); font-size: 12px; }
 .calc-key-eq { background: var(--accent); color: var(--on-accent); border-color: transparent; }
-.calc-narrow .calc-pads-sci { flex-direction: column; min-height: 440px; }
+.calc-narrow .calc-pads-sci { flex-direction: column; min-height: 350px; gap: 8px; }
+.calc-narrow .calc-pads-sci .calc-keys { gap: 4px; grid-auto-rows: minmax(26px, 1fr); }
+.calc-narrow .calc-pads-sci .calc-keys-sci { flex: 4; }
+.calc-narrow .calc-pads-sci .calc-keys-basic { flex: 6; }
 
 .calc-history { width: 230px; flex: none; border-left: 1px solid var(--border); background: var(--surface-2); display: flex; flex-direction: column; min-height: 0; padding: 8px; overflow: auto; }
 .calc-history-over { position: absolute; top: 0; bottom: 0; right: 0; z-index: 20; width: min(280px, 90%); box-shadow: var(--shadow); }

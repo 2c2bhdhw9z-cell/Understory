@@ -11,6 +11,7 @@ export function World({ ctx }) {
   const [cities, setCities] = usePref(ctx, 'cities', []);
   const [query, setQuery] = useState('');
   const [active, setActive] = useState(0);
+  const [closed, setClosed] = useState(false); // Escape puts the suggestions away and keeps the text
   const [shift, setShift] = useState(0); // minutes away from now
   const now = useTick(1000);
   const at = now + shift * 60000;
@@ -38,7 +39,7 @@ export function World({ ctx }) {
     if (e.key === 'Enter' && matches.length) add(matches[Math.min(active, matches.length - 1)]);
     else if (e.key === 'ArrowDown') setActive((n) => Math.min(matches.length - 1, n + 1));
     else if (e.key === 'ArrowUp') setActive((n) => Math.max(0, n - 1));
-    else if (e.key === 'Escape' && query) e.stopPropagation();
+    else if (e.key === 'Escape' && query && !closed) { e.stopPropagation(); setClosed(true); }
     else return;
     e.preventDefault();
   };
@@ -47,8 +48,8 @@ export function World({ ctx }) {
     <div class="clock-addcity">
       <div class="search"><${Icon} name="search" size=${14} />
         <input type="text" aria-label="Add a city" placeholder="Add a city…" autocomplete="off" value=${query}
-          onInput=${(e) => { setQuery(e.target.value); setActive(0); }} onKeyDown=${onKey} /></div>
-      ${query.trim() && html`<div class="clock-matches" role="listbox">
+          onInput=${(e) => { setQuery(e.target.value); setActive(0); setClosed(false); }} onFocus=${() => setClosed(false)} onKeyDown=${onKey} /></div>
+      ${query.trim() && !closed && html`<div class="clock-matches" role="listbox">
         ${matches.map((m, i) => html`<button type="button" role="option" aria-selected=${i === active} class=${cls('list-item', i === active && 'active')} onClick=${() => add(m)}>
           <span class="grow">${m.name}</span><span class="muted small">${m.zone.replace(/_/g, ' ')}</span></button>`)}
         ${!matches.length && html`<div class="pad muted">No city or time zone by that name.</div>`}</div>`}

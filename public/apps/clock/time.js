@@ -25,6 +25,13 @@ export function nextOccurrence(time, days = [], after = Date.now()) {
   return null;
 }
 
+/** A repeating alarm nobody answered rings again on its next day: the latest time it was due. */
+export function latestOccurrence(alarm, now = Date.now()) {
+  let at = alarm.nextAt;
+  for (let next; alarm.days.length && (next = nextOccurrence(alarm.time, alarm.days, at)) && next <= now;) at = next;
+  return at;
+}
+
 export function untilText(ms) {
   const minutes = Math.max(1, Math.ceil(ms / 60000));
   const d = Math.floor(minutes / 1440);

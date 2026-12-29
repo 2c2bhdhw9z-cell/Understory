@@ -52,6 +52,12 @@ await withOS(async (os) => {
   await page.getByRole('button', { name: 'Undo' }).last().click();
   await until(async () => (await win.locator('.clock-city').count()) === 2, 'undone');
   await win.getByRole('button', { name: 'Move New York up' }).click();
+  await os.type(win.getByLabel('Add a city'), 'par', 50);
+  await win.getByRole('option', { name: /Paris/ }).waitFor();
+  await win.getByLabel('Add a city').press('Escape');
+  await win.getByRole('option').first().waitFor({ state: 'detached' });
+  assert.equal(await win.getByLabel('Add a city').inputValue(), 'par');
+  await win.getByLabel('Add a city').fill('');
   await reload();
   await expectText(win.locator('.clock-city').first(), 'New York');
   await os.shot('clock-world');
@@ -167,6 +173,24 @@ await withOS(async (os) => {
   await expectText(win.locator('.clock-ring'), 'Short break');
   assert.equal((await docs('focussessions')).length, 1);
   await os.shot('clock-focus');
+  await win.getByRole('button', { name: 'Dismiss' }).click();
+
+  // A round that ends while the screen is locked is still logged, once, after unlocking.
+  await sleep(600); // let the app save "dismissed" before the preferences are written over
+  const before = (await os.api('GET', '/api/prefs/clock')).data;
+  await os.api('PUT', '/api/prefs/clock', { ...before, focus: { phase: 'focus', state: 'running', count: 1, label: 'Locked round', length: 25 * 60000, startedAt: Date.now() - 25 * 60000, endsAt: Date.now() + 3000 } });
+  await page.reload();
+  await page.locator('.window[data-app="clock"] .clock-tabs').waitFor();
+  await page.keyboard.press('Alt+l');
+  await page.getByRole('button', { name: 'Unlock' }).waitFor();
+  await sleep(4500);
+  await page.getByLabel('Password').fill('secret1');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await until(async () => (await docs('focussessions')).length === 2, 'logged after unlocking', 9000);
+  await sleep(3500);
+  assert.equal((await docs('focussessions')).length, 2);
+  win = page.locator('.window[data-app="clock"]');
+  await expectText(win.getByTestId('daily'), '55 min · 2 sessions');
   await win.getByRole('button', { name: 'Dismiss' }).click();
 
   // Light theme and a narrow window.

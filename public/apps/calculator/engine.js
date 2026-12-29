@@ -48,7 +48,8 @@ export const FUNCTION_NAMES = Object.keys(FUNCTIONS);
 const NUMBER = /^(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/;
 
 export function tokenize(source) {
-  const s = String(source).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/²/g, '^2').replace(/³/g, '^3');
+  // "1,234,567" pasted from a result reads as one number.
+  const s = String(source).replace(/(?<![\d.])\d{1,3}(?:,\d{3})+(?![\d,])/g, (n) => n.replace(/,/g, '')).replace(/×/g, '*').replace(/÷/g, '/').replace(/−/g, '-').replace(/²/g, '^2').replace(/³/g, '^3');
   const out = [];
   let i = 0;
   while (i < s.length) {

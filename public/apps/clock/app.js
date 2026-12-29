@@ -1,7 +1,7 @@
 // Clock: local and world time, alarms, timers, a stopwatch and focus sessions.
 import { html, render, useState, useEffect, useRef, useMemo, useCollection, usePref, Button, Icon, fmt, cls } from '@os/ui';
 import { makeActions } from './store.js';
-import { FOCUS_DEFAULTS, PHASES, nextPhase, span } from './time.js';
+import { FOCUS_DEFAULTS, PHASES, nextPhase, span, latestOccurrence } from './time.js';
 import { chime, primeSound } from './chime.js';
 import { Face } from './face.js';
 import { World } from './world.js';
@@ -31,13 +31,21 @@ function App({ ctx }) {
   live.current = { alarms, timers, focus, config };
 
   /** A focus phase has run out: write it down, move on, and say so. */
+  const busy = useRef(0);
   const finishPhase = () => {
-    const { focus: f, config: c } = live.current;
-    if (f.state !== 'running' || f.endsAt > Date.now()) return;
+    const { focus: f } = live.current;
+    if (f.state !== 'running' || f.endsAt > Date.now() || Date.now() < busy.current) return;
     const ended = f.endsAt;
-    if (f.phase === 'focus') {
-      sessionsCol.create({ date: fmt.iso(ended), start: new Date(f.startedAt || ended).toTimeString().slice(0, 5), at: ended, minutes: Math.round(f.length / 60000), label: f.label || 'Focus' }).catch((e) => ctx.toast(e.message));
-    }
+    if (f.phase !== 'focus') return advance(f);
+    // The round is written down first. If that fails (a locked screen, say) it is tried again shortly, not lost.
+    busy.current = Date.now() + 3000;
+    sessionsCol.create({ date: fmt.iso(ended), start: new Date(f.startedAt || ended).toTimeString().slice(0, 5), at: ended, minutes: Math.round(f.length / 60000), label: f.label || 'Focus' })
+      .then(() => { const now = live.current.focus; if (now.state === 'running' && now.endsAt === ended) advance(now); })
+      .catch(() => {});
+  };
+  const advance = (f) => {
+    const { config: c } = live.current;
+    const ended = f.endsAt;
     const next = nextPhase(f.phase, f.count, c.every);
     const length = c[next.phase] * 60000;
     // Carry straight on only if the app was here to see the phase end.
@@ -60,7 +68,7 @@ function App({ ctx }) {
       const { alarms: a, timers: t, focus: f } = live.current;
       const now = Date.now();
       const list = [
-        ...(a || []).filter((x) => x.enabled && x.nextAt && x.nextAt <= now).map((x) => ({ kind: 'alarm', id: x.id, at: x.nextAt })),
+        ...(a || []).filter((x) => x.enabled && x.nextAt && x.nextAt <= now).map((x) => ({ kind: 'alarm', id: x.id, at: latestOccurrence(x, now) })),
         ...(t || []).filter((x) => x.state === 'running' && x.endsAt <= now).map((x) => ({ kind: 'timer', id: x.id, at: x.endsAt })),
         ...(f.alert ? [{ kind: 'focus', id: 'focus', at: f.alert.at }] : []),
       ];

@@ -1,6 +1,7 @@
 ## Calculator
 - Type a sum: open Calculator, type 2+3*4 on the keyboard (the answer previews as you type) and press Enter to get 14.
 - Keypad: click 7, ×, 8, = to get 56; after a result, an operator carries on from it and a digit starts again.
+- Copy an answer: click the copy icon next to the result.
 - Percent like a pocket calculator: type 200+10% and press Enter to get 220.
 - Scientific mode: click "Scientific", then sin, 3, 0, ), = to get 0.5; x², xʸ, n!, ln, log, cube root, π and e are there too.
 - Degrees or radians: in Scientific mode switch "DEG" / "RAD" and work out sin(30) or cos(pi).
