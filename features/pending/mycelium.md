@@ -9,3 +9,6 @@
 - Search the web: type in "Find in the web" and click a result to glide to it.
 - Unlinked recent items: switch it on to see recent items with no links as dashed spores you can link.
 - Grow a path: press Grow a path, choose two items, and the shortest chain between them lights up; click a step to see it.
+- Replay growth: press Replay growth to watch the threads grow back in the order you linked them.
+- Colonies: the bottom-left counter shows how many separate clusters your links form.
+- Save a picture: the camera button writes a PNG of the web to /Pictures.

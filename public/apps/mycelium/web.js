@@ -45,6 +45,7 @@ export function createWeb(canvas, host, on) {
     const d = devicePixelRatio || 1;
     canvas.width = width * d; canvas.height = height * d;
     g.setTransform(d, 0, 0, d, 0, 0);
+    if (!fitted && nodes.size) { fit(false); fitted = true; }
     draw(performance.now());
   };
   const sizeWatch = new ResizeObserver(resize);
@@ -362,6 +363,15 @@ export function createWeb(canvas, host, on) {
     fit: () => { userMoved = false; fit(); },
     zoomBy,
     unpin(ref) { const n = nodes.get(ref); if (n) n.pinned = false; },
+    /** The web as it looks now, on an opaque background, as a PNG blob. */
+    snapshot() {
+      const out = Object.assign(document.createElement('canvas'), { width: canvas.width, height: canvas.height });
+      const o = out.getContext('2d');
+      o.fillStyle = theme.bg;
+      o.fillRect(0, 0, out.width, out.height);
+      o.drawImage(canvas, 0, 0);
+      return new Promise((resolve, reject) => out.toBlob((b) => (b ? resolve(b) : reject(new Error('The picture could not be made.'))), 'image/png'));
+    },
     /** Where a node is on the page (used by tests and menus). */
     pointOf(ref) { const n = nodes.get(ref); if (!n) return null; const r = canvas.getBoundingClientRect(); const p = toScreen(n); return { x: r.left + p.x, y: r.top + p.y }; },
     destroy() { cancelAnimationFrame(raf); themeWatch.disconnect(); sizeWatch.disconnect(); },

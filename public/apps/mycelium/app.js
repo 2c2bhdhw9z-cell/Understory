@@ -49,6 +49,18 @@ export function shortestPath(links, from, to) {
   return null;
 }
 
+/** How many separate clusters the links form. */
+export function colonies(links) {
+  const root = new Map();
+  const find = (x) => { let r = x; while (root.get(r) !== r) r = root.get(r); root.set(x, r); return r; };
+  for (const { a, b } of links) {
+    if (!root.has(a)) root.set(a, a);
+    if (!root.has(b)) root.set(b, b);
+    root.set(find(a), find(b));
+  }
+  return new Set([...root.keys()].map(find)).size;
+}
+
 const Dot = ({ label }) => html`<span class="mycelium-dot" style=${{ background: colorFor(label) }}></span>`;
 
 /** A search field that turns into the chosen item. */
@@ -117,7 +129,8 @@ function Preview({ ctx, item }) {
   }
   const d = item.doc;
   if (!d) return null;
-  const facts = [d.date && `Date ${d.date}${d.start ? ' ' + d.start : ''}`, d.due && `Due ${d.due}`, d.done === true && 'Done', d.email, d.phone].filter(Boolean);
+  const day = (v) => (/^\d{4}-\d\d-\d\d$/.test(v) ? fmt.date(v + 'T12:00') : v);
+  const facts = [d.date && `${day(d.date)}${d.start ? ', ' + d.start : ''}`, d.due && `Due ${day(d.due)}`, d.done === true && 'Done', d.email, d.phone].filter(Boolean);
   const body = (item.fields || []).map((f) => (typeof d[f] === 'string' ? d[f] : '')).filter(Boolean).join('\n').slice(0, 500);
   return html`<div class="mycelium-preview">
     ${facts.length > 0 && html`<div class="small">${facts.join(' · ')}</div>`}
@@ -137,6 +150,7 @@ function Mycelium({ ctx }) {
   const [path, setPath] = useState(null); // {from, to, refs | null}
   const [picking, setPicking] = useState(null); // ref a path starts from, waiting for a click on the other end
   const [narrow, setNarrow] = useState(false);
+  const [replay, setReplay] = useState(null); // how many threads have grown back, or null
   const web = useRef();
   const canvas = useRef();
   const host = useRef();
@@ -156,9 +170,15 @@ function Mycelium({ ctx }) {
   const links = graph?.links || [];
   const linked = new Set((graph?.nodes || []).map((n) => n.ref));
   const ghosts = unlinked ? items.filter((i) => !linked.has(i.ref) && !(i.isDir)).slice(0, RECENT) : [];
+  // A search result or a card stays on screen even while unlinked items are switched off.
+  if (selected && !linked.has(selected) && !ghosts.some((g) => g.ref === selected) && known.has(selected)) ghosts.push(known.get(selected));
   const onPath = new Set(path?.refs || []);
   const shown = [...(graph?.nodes || []).map((n) => ({ ...n, ghost: false })), ...ghosts.map((n) => ({ ...n, ghost: true }))]
     .filter((n) => !hidden.includes(n.label) || onPath.has(n.ref));
+  const history = [...links].sort((a, b) => a.createdAt - b.createdAt);
+  const grown = replay === null ? links : history.slice(0, replay);
+  const sprouted = replay === null ? null : new Set(grown.flatMap((l) => [l.a, l.b]));
+  const drawn = sprouted ? shown.filter((n) => sprouted.has(n.ref)) : shown;
   const types = [...[...(graph?.nodes || []), ...ghosts].reduce((m, n) => m.set(n.label, (m.get(n.label) || 0) + 1), new Map())].sort((a, b) => b[1] - a[1]);
   const needle = query.trim().toLowerCase();
   const results = needle ? [...shown, ...items.filter((i) => !shown.some((s) => s.ref === i.ref))].filter((n) => n.title.toLowerCase().includes(needle)).slice(0, 8) : [];
@@ -232,15 +252,30 @@ function Mycelium({ ctx }) {
     return () => { clearTimeout(timer); offs.forEach((f) => f?.()); offArgs(); size.disconnect(); web.current.destroy(); };
   }, []);
 
-  useEffect(() => { web.current.setData(shown, links, pins); }, [graph, items, unlinked, hidden.join(), path?.refs?.join(), pins]);
+  useEffect(() => { web.current.setData(drawn, grown, pins); }, [graph, items, unlinked, hidden.join(), path?.refs?.join(), pins, selected, replay]);
+  useEffect(() => {
+    if (replay === null) return undefined;
+    const t = setTimeout(() => { web.current.fit(); setReplay(replay >= history.length ? null : replay + 1); }, replay >= history.length ? 1200 : Math.max(180, Math.min(650, 9000 / history.length)));
+    return () => clearTimeout(t);
+  }, [replay]);
+  const savePicture = async () => {
+    try {
+      const blob = await web.current.snapshot();
+      let path = `/Pictures/Mycelium ${fmt.iso()}.png`;
+      for (let i = 2; await ctx.fs.exists(path); i++) path = `/Pictures/Mycelium ${fmt.iso()} (${i}).png`;
+      await ctx.fs.write(path, blob);
+      ctx.toast(`Saved ${path}`, { action: 'Open', onAction: () => ctx.openPath(path) });
+    } catch (e) { ctx.toast('Could not save the picture: ' + e.message); }
+  };
   useEffect(() => {
     web.current.setState({ selected, path: path?.refs || null, matches: needle && results.length ? new Set(results.map((r) => r.ref)) : null });
   });
   useEffect(() => {
     const el = ctx.window.el;
     const key = (e) => {
+      if (e.key === 'Enter' && selected && e.target === canvas.current) { e.preventDefault(); return open(selected); }
       if (e.key !== 'Escape' || e.target.closest?.('input, textarea')) return;
-      if (picking) setPicking(null); else if (path) setPath(null); else if (selected) setSelected(null); else return;
+      if (replay !== null) setReplay(null); else if (picking) setPicking(null); else if (path) setPath(null); else if (selected) setSelected(null); else return;
       e.preventDefault(); e.stopPropagation();
     };
     el.addEventListener('keydown', key);
@@ -266,6 +301,7 @@ function Mycelium({ ctx }) {
       </div>
       <${Button} icon="link" small onClick=${linkTwo}>Link two items<//>
       <${Button} icon="sprout" small onClick=${growDialog}>Grow a path<//>
+      <${Button} icon=${replay === null ? 'play' : 'square'} small disabled=${!links.length} title="Watch the web grow in the order you linked things" onClick=${() => { setSelected(null); setPath(null); setReplay(replay === null ? 0 : null); }}>${replay === null ? 'Replay growth' : 'Stop'}<//>
       <${Switch} checked=${unlinked} onChange=${setUnlinked} label="Unlinked recent items" />
     </div>
     ${types.length > 0 && html`<div class="mycelium-types" role="group" aria-label="Filter by type">
@@ -291,15 +327,17 @@ function Mycelium({ ctx }) {
         </div>`}
 
         <div class="mycelium-foot">
-          <div class="mycelium-pill small muted">${linked.size} linked ${linked.size === 1 ? 'item' : 'items'} · ${links.length} ${links.length === 1 ? 'thread' : 'threads'}${ghosts.length ? ` · ${ghosts.length} unlinked` : ''}</div>
+          <div class="mycelium-pill small muted">${linked.size} linked ${linked.size === 1 ? 'item' : 'items'} · ${links.length} ${links.length === 1 ? 'thread' : 'threads'}${links.length ? ` · ${colonies(links)} ${colonies(links) === 1 ? 'colony' : 'colonies'}` : ''}${ghosts.length ? ` · ${ghosts.length} unlinked` : ''}</div>
           <div class="mycelium-pill">
             <${IconButton} icon="minus" title="Zoom out" onClick=${() => web.current.zoomBy(1 / 1.25)} />
             <${IconButton} icon="plus" title="Zoom in" onClick=${() => web.current.zoomBy(1.25)} />
             <${IconButton} icon="maximize-2" title="Fit the whole web" onClick=${() => web.current.fit()} />
+            <${IconButton} icon="camera" title="Save a picture of the web to Pictures" onClick=${savePicture} />
           </div>
         </div>
 
         ${shown.length > 0 && !path && !picking && !sel && html`<div class="mycelium-tip small muted">Drag from a node’s + to another to link them · click for details · double-click to open</div>`}
+        ${replay !== null && html`<div class="mycelium-banner" role="status" aria-label="Growth replay"><span>Thread <strong>${Math.min(replay, history.length)}</strong> of ${history.length}${replay > 0 ? ` · tied ${fmt.dateTime(history[Math.min(replay, history.length) - 1].createdAt)}` : ''}</span></div>`}
         ${picking && html`<div class="mycelium-banner" role="status"><span>Click the item to grow a path to from <strong>${name(picking)}</strong></span>
           <button type="button" class="btn btn-small" onClick=${() => setPicking(null)}>Cancel</button></div>`}
         ${path && html`<div class="mycelium-banner" role="status" aria-label="Path">

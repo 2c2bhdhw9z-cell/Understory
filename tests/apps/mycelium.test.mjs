@@ -12,9 +12,9 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Maximize' }).click().catch(() => {});
   await win.getByText('Nothing has taken root yet').waitFor();
   await os.shot('mycelium-empty');
-  await win.getByLabel('First item').click();
+  await win.getByRole('textbox', { name: 'First item' }).click();
   await win.getByRole('option', { name: /Fern care/ }).click();
-  await win.getByLabel('Second item').click();
+  await win.getByRole('textbox', { name: 'Second item' }).click();
   await win.getByRole('option', { name: /Buy potting soil/ }).click();
   await win.getByRole('button', { name: 'Link them' }).click();
   await until(async () => (await links()).length === 1, 'linked from the empty state');
@@ -72,9 +72,9 @@ await withOS(async (os) => {
 
   // grow a path between two items
   await win.getByRole('button', { name: 'Grow a path' }).click();
-  await os.page.getByLabel('First item').fill('potting');
+  await os.page.getByRole('textbox', { name: 'First item' }).fill('potting');
   await os.page.getByRole('option', { name: /Buy potting soil/ }).click();
-  await os.page.getByLabel('Second item').fill('spore');
+  await os.page.getByRole('textbox', { name: 'Second item' }).fill('spore');
   await os.page.getByRole('option', { name: /Loose spore/ }).click();
   await os.page.getByRole('button', { name: 'Grow path' }).click();
   await win.getByRole('status', { name: 'Path' }).getByText('3 steps').waitFor();
@@ -100,3 +100,56 @@ await withOS(async (os) => {
   await os.shot('mycelium-light');
 });
 console.log('mycelium ok');
+
+// search finds an unlinked item, replay growth, save a picture, open from the card, path with no thread, narrow window
+await withOS(async (os) => {
+  await os.register('dee');
+  const mk = async (c, doc) => (await os.api('POST', `/api/db/${c}`, doc)).data;
+  const n = [];
+  for (const title of ['Compost rota', 'Bird feeder', 'Frost dates', 'Rain barrel', 'Lonely idea']) n.push(await mk('notes', { title, body: `About ${title.toLowerCase()}.` }));
+  const ref = (i) => `doc:notes:${n[i].id}`;
+  await os.api('POST', '/api/links', { a: ref(0), b: ref(1) });
+  await os.api('POST', '/api/links', { a: ref(2), b: ref(3) });
+  const win = await os.open('mycelium');
+  await until(async () => (await win.locator('.mycelium-sr li').count()) === 4, 'four');
+  await win.getByText('2 colonies').waitFor();
+
+  await win.getByRole('button', { name: 'Grow a path' }).click();
+  await os.page.getByRole('textbox', { name: 'First item' }).fill('compost');
+  await os.page.getByRole('option', { name: /Compost rota/ }).click();
+  await os.page.getByRole('textbox', { name: 'Second item' }).fill('frost');
+  await os.page.getByRole('option', { name: /Frost dates/ }).click();
+  await os.page.getByRole('button', { name: 'Grow path' }).click();
+  await win.getByText(/No thread connects/).waitFor();
+  await win.getByRole('status', { name: 'Path' }).getByRole('button', { name: 'Link them' }).click();
+  await win.getByText('1 colony').waitFor();
+
+  await win.getByRole('button', { name: 'Replay growth' }).click();
+  await win.getByRole('status', { name: 'Growth replay' }).waitFor();
+  await until(async () => (await win.locator('.mycelium-sr li').count()) === 4, 'grown back', 10000);
+  await win.getByRole('button', { name: 'Replay growth' }).waitFor({ timeout: 10000 });
+
+  await win.getByLabel('Find in the web').fill('lonely');
+  await win.getByRole('option', { name: /Lonely idea/ }).click();
+  await win.getByRole('heading', { name: 'Lonely idea' }).waitFor();
+  await win.getByText('Not linked yet').waitFor();
+  await win.getByRole('complementary').getByRole('button', { name: 'Link to…' }).click();
+  await os.page.getByRole('dialog').getByLabel('Item to link').fill('rain');
+  await os.page.getByRole('option', { name: /Rain barrel/ }).click();
+  await os.page.getByRole('dialog').getByRole('button', { name: 'Link', exact: true }).click();
+  await until(async () => (await os.api('GET', '/api/links')).data.links.length === 4, 'linked from card');
+
+  await win.getByRole('button', { name: 'Save a picture of the web to Pictures' }).click();
+  await until(async () => (await os.api('GET', '/api/fs/list?path=/Pictures')).data.some?.((f) => f.name.startsWith('Mycelium') && f.size > 3000), 'png saved');
+
+  await win.getByRole('complementary').getByRole('button', { name: 'Open' }).click();
+  await os.page.locator('.window[data-app="notes"]').waitFor();
+  await os.page.locator('.window[data-app="notes"]').getByRole('button', { name: /Close/ }).first().click();
+
+  await win.locator('.mycelium').evaluate((el) => { Object.assign(el.closest('.window').style, { width: '520px', height: '600px', left: '60px', top: '60px' }); });
+  await sleep(600);
+  await win.getByRole('button', { name: 'Fit the whole web' }).click({ force: true }).catch(() => {});
+  await sleep(900);
+  await os.shot('mycelium-narrow');
+});
+console.log('mycelium extras ok');
