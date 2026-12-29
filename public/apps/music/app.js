@@ -71,13 +71,15 @@ function Visualiser({ player, playing, hidden }) {
       g.clearRect(0, 0, w, h);
       g.fillStyle = getComputedStyle(canvas).color;
       const bars = 32;
+      // Most of the sound sits low, so the bars spread the low bins wider.
+      const bin = (i) => Math.floor((i / bars) ** 1.5 * 44) + (i > 0 ? 1 : 0);
       let level = 0;
       if (a) {
         data ||= new Uint8Array(a.frequencyBinCount);
         a.getByteFrequencyData(data);
       }
       for (let i = 0; i < bars; i++) {
-        const v = data && playing ? data[Math.floor((i / bars) * data.length * 0.8)] / 255 : 0;
+        const v = data && playing ? data[bin(i)] / 255 : 0;
         level += v;
         const bh = Math.max(2, v * h);
         g.fillRect((i * w) / bars, h - bh, w / bars - 2, bh);
@@ -149,11 +151,15 @@ function Music({ ctx }) {
     remember();
   });
 
+  const filesRef = useRef(files);
+  filesRef.current = files;
+  /** Plays a file opened from elsewhere, with the rest of its folder queued around it. */
   const playPath = (path) => {
-    const f = files?.find((x) => x.path === path);
+    const all = filesRef.current;
+    const f = all?.find((x) => x.path === path);
     if (!f) return false;
     const folder = ctx.paths.dirname(path);
-    const around = files.filter((x) => ctx.paths.dirname(x.path) === folder).map((x) => x.id);
+    const around = all.filter((x) => ctx.paths.dirname(x.path) === folder).map((x) => x.id);
     player.playList(around, around.indexOf(f.id));
     return true;
   };
@@ -178,15 +184,10 @@ function Music({ ctx }) {
     if (wanted.current && playPath(wanted.current)) wanted.current = null;
   }, [files]);
 
-  const filesRef = useRef(files);
-  filesRef.current = files;
   useEffect(() => ctx.onArgs((a) => {
     if (a.path) {
-      wanted.current = a.path;
-      ctx.fs.all().then(() => {
-        const f = filesRef.current?.find((x) => x.path === a.path);
-        if (f) { player.playList([f.id], 0); wanted.current = null; }
-      });
+      // A file that only just appeared is played as soon as the library has it.
+      wanted.current = playPath(a.path) ? null : a.path;
     } else if (a.collection === 'playlists' && a.id) setView('list:' + a.id);
   }), []);
   useEffect(() => { if (ctx.args.collection === 'playlists' && ctx.args.id) setView('list:' + ctx.args.id); }, []);
@@ -391,6 +392,9 @@ function Music({ ctx }) {
     };
   }, []);
 
+  // A row or button that vanishes would otherwise take the keyboard with it.
+  useEffect(() => { if (ctx.window.isFocused() && document.activeElement === document.body) ctx.window.el.focus({ preventScroll: true }); });
+
   const duration = player.duration;
   const time = seeking ?? player.time;
   const sampleButton = html`<${Button} small icon="sparkles" disabled=${!!working} onClick=${addSamples}>Add sample tracks<//>`;
@@ -418,7 +422,7 @@ function Music({ ctx }) {
           ${shownView === 'queue' ? html`
             <${Button} small icon="list" disabled=${!st.queue.length} onClick=${() => newPlaylist(st.queue.slice())}>Save as playlist<//>
             <${Button} small icon="x" disabled=${!st.queue.length} onClick=${() => player.clear()}>Clear queue<//>` : html`
-            <${Button} small variant="primary" icon="play" disabled=${!tracks.length} onClick=${() => { if (st.shuffle) toggleShuffle(); player.playList(tracks.map((f) => f.id), 0); }}>Play all<//>
+            <${Button} small variant="primary" icon="play" disabled=${!tracks.length} onClick=${() => player.playList(tracks.map((f) => f.id), st.shuffle ? Math.floor(Math.random() * tracks.length) : 0)}>Play all<//>
             <${Button} small icon="shuffle" disabled=${!tracks.length} onClick=${() => { if (!st.shuffle) toggleShuffle(); player.playList(tracks.map((f) => f.id), Math.floor(Math.random() * tracks.length)); }}>Shuffle<//>`}
           ${uploadButton}
           ${sampleButton}
