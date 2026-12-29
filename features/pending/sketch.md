@@ -21,3 +21,4 @@
 - Copy and paste: with "Select and move", drag a box and press Ctrl+C then Ctrl+V; the copy lands on a new layer, ready to drag (Ctrl+X cuts, Ctrl+A selects everything; a picture copied on your computer can be pasted too).
 - Add picture as layer: press "Add picture" under the layer buttons and pick a file, or drag an image file from your computer onto the canvas; drag it into place and press Esc.
 - Clear layer: press "Clear layer" to erase just the current layer (Undo brings it back).
+- Right-click menus: right-click the picture for Undo, Cut, Copy, Paste, Select all and Clear layer, or right-click a layer for Rename, Duplicate, Hide, Move, Merge down and Delete.

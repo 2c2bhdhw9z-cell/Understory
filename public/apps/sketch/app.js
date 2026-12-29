@@ -616,6 +616,43 @@ function Sketch({ ctx }) {
     }
   };
 
+  // ---------------------------------------------------------------- right-click menus
+
+  const selectAll = () => { setTool('select'); S.sel = { x: 0, y: 0, w: S.doc.w, h: S.doc.h }; refresh(); };
+  const canvasMenu = (e) => {
+    e.preventDefault();
+    if (!S.doc || e.target.closest('textarea')) return;
+    ctx.contextMenu(e, [
+      { label: 'Undo', icon: 'undo-2', hint: 'Ctrl+Z', disabled: !S.undo.length, onClick: undo },
+      { label: 'Redo', icon: 'redo-2', hint: 'Ctrl+Shift+Z', disabled: !S.redo.length, onClick: redo },
+      'separator',
+      { label: 'Cut', icon: 'scissors', hint: 'Ctrl+X', disabled: !S.sel, onClick: cut },
+      { label: 'Copy', icon: 'copy', hint: 'Ctrl+C', disabled: !S.sel, onClick: copy },
+      { label: 'Paste', icon: 'clipboard', hint: 'Ctrl+V', disabled: !S.clip, onClick: () => place(S.clip, 'Pasted') },
+      { label: 'Select all', icon: 'mouse-pointer', hint: 'Ctrl+A', onClick: selectAll },
+      'separator',
+      { label: 'Clear layer', icon: 'x-circle', onClick: clearLayer },
+      { label: 'Fit to window', icon: 'maximize-2', onClick: fit },
+    ]);
+  };
+  const layerMenu = (e, layer) => {
+    settle();
+    S.sel = null;
+    S.doc.active = layer.key;
+    refresh();
+    const at = S.doc.layers.findIndex((l) => l.key === layer.key);
+    ctx.contextMenu(e, [
+      { label: 'Rename…', icon: 'pencil', onClick: () => renameLayer(layer) },
+      { label: 'Duplicate', icon: 'copy', onClick: copyLayer },
+      { label: layer.visible ? 'Hide' : 'Show', icon: layer.visible ? 'eye-off' : 'eye', onClick: () => toggleLayer(layer.key) },
+      { label: 'Move up', icon: 'arrow-up', disabled: at >= S.doc.layers.length - 1, onClick: () => moveLayer(1) },
+      { label: 'Move down', icon: 'arrow-down', disabled: at === 0, onClick: () => moveLayer(-1) },
+      { label: 'Merge down', icon: 'layers', disabled: at === 0, onClick: mergeDown },
+      'separator',
+      { label: 'Delete layer', icon: 'trash-2', danger: true, disabled: S.doc.layers.length < 2, onClick: deleteLayer },
+    ]);
+  };
+
   // ---------------------------------------------------------------- start up, keys, size
 
   useEffect(() => {
@@ -673,7 +710,7 @@ function Sketch({ ctx }) {
     if (S.text && !mod) { textBox.current.focus(); if (e.key === 'Escape') placeText(); return; }
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (mod && k === 'y') { e.preventDefault(); redo(); }
-    else if (mod && k === 'a') { e.preventDefault(); setTool('select'); S.sel = { x: 0, y: 0, w: S.doc.w, h: S.doc.h }; refresh(); }
+    else if (mod && k === 'a') { e.preventDefault(); selectAll(); }
     else if (mod && k === 'c') { e.preventDefault(); copy(); }
     else if (mod && k === 'x') { e.preventDefault(); cut(); }
     else if (mod) return; // Ctrl+V arrives as a paste event
@@ -795,7 +832,7 @@ function Sketch({ ctx }) {
     </div>
     ${act && html`<label class="sketch-slider"><span>Layer</span><input type="range" aria-label="Layer opacity" min="0" max="100" value=${Math.round(act.opacity * 100)} onInput=${(e) => fadeLayer(+e.target.value)} onChange=${() => { S.fading = false; }} /><output>${Math.round(act.opacity * 100)}%</output></label>`}
     <div class="sketch-layers">${d && d.layers.slice().reverse().map((l) => html`
-      <div class=${cls('sketch-layer', l.key === d.active && 'active')} key=${l.key} data-layer=${l.name}>
+      <div class=${cls('sketch-layer', l.key === d.active && 'active')} key=${l.key} data-layer=${l.name} onContextMenu=${(e) => layerMenu(e, l)}>
         <${IconButton} icon=${l.visible ? 'eye' : 'eye-off'} title=${l.visible ? 'Hide layer' : 'Show layer'} onClick=${() => toggleLayer(l.key)} />
         <button type="button" class="sketch-layername" onClick=${() => { settle(); S.sel = null; d.active = l.key; saver.queue(true); refresh(); }} onDblClick=${() => renameLayer(l)} title="Click to draw on it, double-click to rename">
           <canvas width="44" height="32" ref=${(c) => { if (!c) return; const g = c.getContext('2d'); g.clearRect(0, 0, 44, 32); const k = Math.min(44 / d.w, 32 / d.h); g.drawImage(l.canvas, (44 - d.w * k) / 2, (32 - d.h * k) / 2, d.w * k, d.h * k); }}></canvas>
@@ -833,7 +870,7 @@ function Sketch({ ctx }) {
       <div class=${cls('sketch-stage', 'tool-' + tool)} ref=${stageRef} tabindex="0" onPointerDown=${down}
         onDragOver=${(e) => { if ([...e.dataTransfer.types].includes('Files')) { e.preventDefault(); e.stopPropagation(); } }}
         onDrop=${(e) => { e.preventDefault(); e.stopPropagation(); const f = e.dataTransfer.files[0]; if (f && S.doc) placeFile(f, f.name.replace(/\.[^.]+$/, '')); }} onPointerMove=${move} onPointerUp=${up} onPointerCancel=${up}
-        onPointerLeave=${() => { if (cursorRef.current) cursorRef.current.style.display = 'none'; }} onContextMenu=${(e) => e.preventDefault()}>
+        onPointerLeave=${() => { if (cursorRef.current) cursorRef.current.style.display = 'none'; }} onContextMenu=${canvasMenu}>
         <div class="sketch-paper" style=${d ? `width:${d.w}px;height:${d.h}px;transform:translate(${view.x}px,${view.y}px) scale(${view.z})` : 'display:none'}>
           <canvas ref=${canvasRef} class=${view.z > 3 ? 'pixels' : ''} aria-label="Drawing"></canvas>
           ${d && html`<svg viewBox=${`0 0 ${d.w} ${d.h}`} width=${d.w} height=${d.h}>${guides()}
