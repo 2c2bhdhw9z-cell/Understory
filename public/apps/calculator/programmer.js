@@ -16,6 +16,7 @@ export function Programmer({ ctx }) {
   const [signed, setSigned] = usePref(ctx, 'signed', true);
   const [expr, setExpr] = usePref(ctx, 'intDraft', '');
   const [error, setError] = useState('');
+  const [fresh, setFresh] = usePref(ctx, 'intFresh', false); // the field holds a result: the next number replaces it
   const input = useRef();
   const lastGood = useRef(0n);
   const options = { base, word, signed };
@@ -30,11 +31,13 @@ export function Programmer({ ctx }) {
 
   useEffect(() => { const t = setTimeout(() => input.current?.focus({ preventScroll: true }), 30); return () => clearTimeout(t); }, []);
 
-  const set = (text) => { setExpr(text); setError(''); };
+  const set = (text, isFresh = false) => { setExpr(text); setFresh(isFresh); setError(''); };
   const insert = (text) => {
     const el = input.current;
-    const a = el.selectionStart ?? el.value.length;
-    const b = el.selectionEnd ?? a;
+    // After Equals a digit, NOT or a bracket starts a new sum; an operator carries on.
+    const over = fresh && /^([0-9A-F]$|NOT|\()/.test(text);
+    const a = over ? 0 : el.selectionStart ?? el.value.length;
+    const b = over ? el.value.length : el.selectionEnd ?? a;
     const next = el.value.slice(0, a) + text + el.value.slice(b);
     set(next);
     requestAnimationFrame(() => { el.focus({ preventScroll: true }); el.setSelectionRange(a + text.length, a + text.length); });
@@ -42,13 +45,13 @@ export function Programmer({ ctx }) {
   const equals = () => {
     if (!expr.trim()) return;
     if (problem) return setError(problem);
-    set(showInt(value, base, options));
+    set(showInt(value, base, options), true);
   };
   // Changing how numbers are read keeps the value, not the letters on screen.
   const switchTo = (nextBase, nextWord = word, nextSigned = signed) => {
     if (expr.trim() && !problem) {
       const kept = value & maskOf(nextWord);
-      set(showInt(kept, nextBase, { word: nextWord, signed: nextSigned }));
+      set(showInt(kept, nextBase, { word: nextWord, signed: nextSigned }), fresh);
       lastGood.current = kept;
     }
     setBase(nextBase);
@@ -64,7 +67,10 @@ export function Programmer({ ctx }) {
       <${Segmented} value=${signed ? 's' : 'u'} onChange=${(v) => switchTo(base, word, v === 's')} options=${[{ value: 's', label: 'Signed' }, { value: 'u', label: 'Unsigned' }]} />
     </div>
     <input ref=${input} class="calc-input calc-input-prog" type="text" spellcheck="false" autocomplete="off" aria-label="Integer expression" placeholder="0"
-      value=${expr} onInput=${(e) => set(e.target.value)} onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); } }} />
+      value=${expr} onInput=${(e) => set(e.target.value)} onPointerDown=${() => setFresh(false)} onKeyDown=${(e) => {
+      if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
+      else if (fresh && !e.ctrlKey && !e.metaKey && !e.altKey && e.key.length === 1 && !Number.isNaN(parseInt(e.key, base))) { e.preventDefault(); set(e.key); }
+    }} />
     <output class=${cls('calc-preview', error && 'calc-error')} aria-live="polite">${error || (problem && expr.trim() ? '…' : '')}</output>
     <div class="calc-bases" role="radiogroup" aria-label="Number base">${BASES.map(([b, label]) => html`
       <button type="button" role="radio" aria-checked=${base === b} class=${cls('calc-base', base === b && 'active')} title=${`Type in ${label}`} onClick=${() => switchTo(b)}>

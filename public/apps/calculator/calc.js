@@ -28,7 +28,7 @@ export function Calc({ ctx, width }) {
   const [memory, setMemory] = usePref(ctx, 'memory', null);
   const [ans, setAns] = usePref(ctx, 'ans', 0);
   const [expr, setExpr] = usePref(ctx, 'draft', '');
-  const [fresh, setFresh] = useState(false); // the field holds a result: a digit starts over, an operator carries on
+  const [fresh, setFresh] = usePref(ctx, 'fresh', false); // the field holds a result: a digit starts over, an operator carries on (kept with the draft)
   const [last, setLast] = useState('');
   const [error, setError] = useState('');
   const [drawer, setDrawer] = useState(false);
