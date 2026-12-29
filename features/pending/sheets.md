@@ -29,3 +29,6 @@
 - Keeps your work: reload the page or close the window while typing, then open the file again and the text is there.
 - Fill series: type 1 and 2, select both and drag the corner square down to get 3, 4, 5; Jan, weekdays and dates continue too; double-click the square to fill beside a filled column.
 - Dates and percentages: type 2026-12-30 or 25% and calculate with them; =TODAY() shows today's date.
+- Money totals stay money: type $5 and $10, then =SUM(A1:A2) below them shows $15.00.
+- Point with arrows: type =SUM( then use the arrow keys (Shift to stretch) to pick the cells, and press Enter.
+- Edit conflicts and renames: rename the open workbook in Files and Sheets keeps saving under the new name; move it to the Trash and a banner offers "Restore".

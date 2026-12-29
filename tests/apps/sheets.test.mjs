@@ -125,7 +125,7 @@ await withOS(async (os) => {
   // Tabs: add, rename, use a reference across sheets, delete
   await win.getByRole('button', { name: 'Add sheet' }).click();
   await sleep(100);
-  await click(os, win, 'A1'); await type(os, '=Budget!B2*2'); await press(os, 'Enter'); await shows(win, 'A1', '5600');
+  await click(os, win, 'A1'); await type(os, '=Budget!B2*2'); await press(os, 'Enter'); await shows(win, 'A1', '€5,600.00');
   await win.getByRole('tab', { name: 'Budget' }).dblclick();
   await win.getByLabel('Sheet name').fill('My money'); await win.getByLabel('Sheet name').press('Enter');
   await win.getByRole('tab', { name: /Sheet/ }).click();
@@ -138,7 +138,7 @@ await withOS(async (os) => {
   await press(os, 'Control+z');
   await win.getByRole('tab', { name: 'My money' }).waitFor();
   await win.getByRole('tab', { name: 'Sheet2' }).click();
-  await shows(win, 'A1', '5600');
+  await shows(win, 'A1', '€5,600.00');
   // Errors
   await click(os, win, 'B1'); await type(os, '=1/0'); await press(os, 'Enter');
   await type(os, '=nope(2)'); await press(os, 'Enter');

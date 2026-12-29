@@ -246,10 +246,13 @@ export function inheritedFormat(book, sheetId, raw) {
   const sheet = ref.sheet === null ? sheetById(book, sheetId) : book.sheets.find((s) => sameName(s.name, ref.sheet));
   const cell = sheet?.cells[cellName(ref.a.r, ref.a.c)];
   if (!cell) return null;
-  if (SYMBOL[cell.s?.fmt] || cell.s?.fmt === 'percent') return cell.s.fmt;
+  // 25% of 200 is an amount, not a percentage.
+  const share = tk.some((t) => t.v === '*' || t.v === '/') ? null : 'percent';
+  if (SYMBOL[cell.s?.fmt]) return cell.s.fmt;
+  if (cell.s?.fmt === 'percent') return share;
   const typed = cell.v[0] !== '=' && parseNumber(cell.v);
   if (!typed) return null;
-  return Object.keys(SYMBOL).find((k) => SYMBOL[k] === typed.symbol) || (typed.percent ? 'percent' : null);
+  return Object.keys(SYMBOL).find((k) => SYMBOL[k] === typed.symbol) || (typed.percent ? share : null);
 }
 
 // ---------------------------------------------------------------- copy, paste, move
