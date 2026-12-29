@@ -1,7 +1,7 @@
 /** First-run welcome tour: a spotlight on five places. Shown once per account; replayable from the Understory menu. */
 import { html, useState, useEffect, useLayoutEffect, useRef, cls } from '@os/ui';
 import { bus } from './bus.js';
-import { isPhone } from './device.js';
+import { isPhone, isTouch } from './device.js';
 import { shellPrefs } from './shell-prefs.js';
 import { settings } from './state.js';
 
@@ -20,7 +20,7 @@ const DESKTOP_STEPS = [
   { title: 'The dock', at: rectOf('.dock'), text: () => 'Click an app to open it, and again to tuck it away. Drag icons to reorder them; right-click one to keep or remove it. The last button shows all apps.' },
   { title: 'Windows and clearings', at: rectOf('.clearings'), text: () => 'Drag a window to a side or corner to tile it, or right-click its title bar. The four clearings are separate workspaces: Alt+1 to Alt+4 switch, Alt+E shows them all.' },
   { title: 'Your garden', at: gardenBed, text: () => (settings.get('garden', true) !== false
-    ? 'What you make grows down here: notes as ferns, tasks as mushrooms, files as flowers. Click a plant to open it.'
+    ? 'What you make grows down here: notes as ferns, tasks as mushrooms, files as flowers. ' + (isTouch() ? 'Tap' : 'Click') + ' a plant to open it.'
     : 'Your garden is switched off. Turn it on in Quick settings and what you make will grow down here.') },
   { title: 'Notifications', at: rectOf('.topbar-bell'), text: () => 'Reminders and messages arrive here. You can replay this tour any time from the Understory menu.' },
 ];

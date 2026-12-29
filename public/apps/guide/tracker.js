@@ -5,6 +5,7 @@ import { bus } from '/core/bus.js';
 import { toast } from '/core/dialogs.js';
 import { prefsFor } from '/core/state.js';
 import { apps } from '/core/apps.js';
+import { isPhone } from '/core/device.js';
 import { DISCOVERIES } from './discoveries.js';
 
 const prefs = prefsFor('guide');
@@ -18,7 +19,7 @@ let news = [];
 let newsTimer = null;
 
 export const found = () => prefs.get('found', {});
-export const available = () => DISCOVERIES.filter((d) => !d.app || apps.get(d.app));
+export const available = () => DISCOVERIES.filter((d) => (!d.app || apps.get(d.app)) && !(d.wide && isPhone() && !found()[d.id]));
 export function subscribe(fn) { listeners.add(fn); return () => listeners.delete(fn); }
 const tell = () => { for (const fn of listeners) fn(); };
 

@@ -3,6 +3,7 @@
 import { html, render, useState, useEffect, useRef, usePref, Button, Icon, fmt, cls } from '@os/ui';
 import { art } from './art.js';
 import { found, available, subscribe, start, scan, rankOf } from './tracker.js';
+import { isPhone, isTouch } from '/core/device.js';
 
 export default function mount(el, ctx) {
   if (!document.getElementById('css-guide')) document.head.append(Object.assign(document.createElement('link'), { id: 'css-guide', rel: 'stylesheet', href: '/apps/guide/style.css' }));
@@ -37,6 +38,23 @@ const CHAPTERS = [
   { id: 'all', title: 'All discoveries', icon: 'compass' },
 ];
 
+/** The same things for a finger, which has no Ctrl key and no mouse. */
+const TOUCH = {
+  grove: { tap: true },
+  garden: { text: ['Notes grow as ferns, tasks as mushrooms, files as flowers and events as berry bushes. Newer things join them as you work.', 'Tap a plant to open it, or touch and hold it for a menu. The sky follows your own clock, and fireflies come out after dark.'] },
+  forage: { intro: 'One box finds everything: tap the search button at the top.', text: ['Type part of a name to find an app, a file, a note, a task or an event, then tap a result.', 'It also works out sums, converts units and runs commands such as “new note”, “new task”, “switch theme” and “lock”.'] },
+  clearings: { text: ['Tap the layers button at the top to see your open apps. Tap a clearing’s name to walk there, or touch and hold an app to move it to another clearing.', 'On a phone each app fills the screen: ‹ goes home and × closes it.'], wide: ['Tap 1 to 4 at the top to walk between clearings. Touch and hold a number to move the focused window there.', 'The layers button shows every window from above. Drag a window to a side or corner to snap it, or to the top to fill the screen.'] },
+  rings: { text: ['In Files, touch and hold a file and choose Version history to read or restore an earlier one. Deleting moves things to the trash first.'] },
+  keys: { title: 'Touch moves', intro: 'A few moves take you almost anywhere.' },
+};
+const chapterFor = (c) => {
+  const t = isTouch() && TOUCH[c.id];
+  return t ? { ...c, ...t, text: (!isPhone() && t.wide) || t.text || c.text } : c;
+};
+const howTo = (d) => (isPhone() && d.phone) || (isTouch() && d.touch) || d.how;
+const moves = () => [['Tap', 'Open or choose'], ['Touch and hold', 'A menu for what is under your finger'], ['Double-tap', 'Open, as a double-click does'],
+  isPhone() && ['‹', 'Back to the home screen'], ['Layers button', 'Open apps and clearings'], ['Search button', 'Find and do anything'], ['Grid button', 'All apps'], ['Your initial', 'Lock, settings, sign out']].filter(Boolean);
+
 const KEYS = [['Ctrl+K', 'Forage: find and do anything'], ['Ctrl+/', 'Every shortcut on one sheet'], ['Alt+A', 'All apps'], ['Alt+E', 'Canopy view'],
   ['Alt+1 … 4', 'Go to a clearing'], ['Alt+Left / Right', 'Snap the window'], ['Alt+Up', 'Maximize or restore'], ['Alt+D', 'Show the desktop'], ['Alt+W', 'Close the window'], ['Alt+L', 'Lock the screen']];
 
@@ -58,7 +76,7 @@ const Scene = ({ pieces }) => html`<svg class="guide-scene" viewBox="0 0 600 130
 
 function Grove({ list, got, picked, onPick }) {
   const body = (d) => `<title>${d.title}${got[d.id] ? '' : ' (not found yet)'}</title>${art(d.art, d.color)}`;
-  return html`<svg class="guide-grove" viewBox="0 0 900 310" role="group" aria-label="Your grove">
+  return html`<div class="guide-grovebox"><svg class="guide-grove" viewBox="0 0 900 310" role="group" aria-label="Your grove">
     <defs><linearGradient id="guide-sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" class="sky1"/><stop offset="1" class="sky2"/></linearGradient></defs>
     <rect width="900" height="310" fill="url(#guide-sky)"/>
     <path class="hill far" d="M0 190C130 130 250 180 390 160S640 120 760 160 860 160 900 150V310H0Z"/>
@@ -67,8 +85,8 @@ function Grove({ list, got, picked, onPick }) {
       class=${cls('guide-plot', got[d.id] ? 'found' : 'unfound', picked === d.id && 'picked')} data-discovery=${d.id}
       role="button" tabindex="0" aria-label=${`${d.title}: ${got[d.id] ? 'found' : 'not found yet'}`}
       onClick=${() => onPick(d.id)} onKeyDown=${(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onPick(d.id); } }}
-      dangerouslySetInnerHTML=${{ __html: `<g class="guide-grow">${body(d)}</g>` }}></g>`)}
-  </svg>`;
+      dangerouslySetInnerHTML=${{ __html: `${isTouch() ? '<circle cy="-14" r="30" fill="transparent"/>' : ''}<g class="guide-grow">${body(d)}</g>` }}></g>`)}
+  </svg></div>`;
 }
 
 function Finds({ list, got, onTry, heading }) {
@@ -77,7 +95,7 @@ function Finds({ list, got, onTry, heading }) {
     ${heading && html`<h3>${heading}</h3>`}
     <ul>${list.map((d) => html`<li key=${d.id} class=${cls(got[d.id] && 'done')} data-find=${d.id}>
       <span class="guide-tick" aria-label=${got[d.id] ? 'Found' : 'Not found yet'}>${got[d.id] ? html`<${Icon} name="check" size=${14} />` : ''}</span>
-      <span class="grow"><strong>${d.title}</strong><span class="muted small">${d.how}</span></span>
+      <span class="grow"><strong>${d.title}</strong><span class="muted small">${howTo(d)}</span></span>
       ${got[d.id] ? html`<span class="muted small guide-when">${fmt.ago(got[d.id])}</span>` : html`<${Button} small title=${`Try it: ${d.title}`} onClick=${() => onTry(d.act)}>Try it<//>`}
     </li>`)}</ul>
   </section>`;
@@ -202,7 +220,7 @@ function Guide({ ctx }) {
   const done = list.filter((d) => got[d.id]).length;
   const apps = ctx.apps();
   const installed = (id) => apps.some((a) => a.id === id);
-  const chapter = CHAPTERS.find((c) => c.id === page) || CHAPTERS[0];
+  const chapter = chapterFor(CHAPTERS.find((c) => c.id === page) || CHAPTERS[0]);
 
   const openApp = (id) => (installed(id) ? ctx.openApp(id) : ctx.toast('That app is not installed.'));
   const plant = async (kind) => {
@@ -228,7 +246,7 @@ function Guide({ ctx }) {
       addTask: () => plant('task'),
       desktop: () => {
         press('KeyD', 'd', { alt: true });
-        ctx.toast('Windows tucked away. Click a plant, or bring them back.', { action: 'Bring back', onAction: () => press('KeyD', 'd', { alt: true }), duration: 9000 });
+        ctx.toast(isTouch() ? 'This is the home screen. Tap a plant, or bring your apps back.' : 'Windows tucked away. Click a plant, or bring them back.', { action: 'Bring back', onAction: () => press('KeyD', 'd', { alt: true }), duration: 9000 });
       },
       forage: () => ctx.emit('shell:palette'),
       clearing2: () => {
@@ -236,7 +254,7 @@ function Guide({ ctx }) {
         const to = from === 2 ? 1 : 2;
         press(`Digit${to}`, String(to), { alt: true, shift: true });
         press(`Digit${to}`, String(to), { alt: true });
-        ctx.toast(`You and the guide are in Clearing ${to}.`, { action: 'Walk back', onAction: () => press(`Digit${from}`, String(from), { alt: true }) });
+        ctx.toast(`You and the guide are in Clearing ${to}.${isPhone() ? ' The layers button walks between clearings.' : ''}`, { action: 'Walk back', onAction: () => press(`Digit${from}`, String(from), { alt: true }) });
       },
       canopy: () => ctx.emit('shell:canopy'),
       snap: () => press('ArrowLeft', 'ArrowLeft', { alt: true }),
@@ -264,11 +282,11 @@ function Guide({ ctx }) {
   const tries = {
     garden: () => [button('Plant a note', () => act('plantNote'), true), button('Set a task', () => act('addTask')), button('Show me the desktop', () => act('desktop'))],
     forage: () => [button('Open Forage', () => act('forage'), true), button('Try a sum: 17 * 23', () => forage('17 * 23')), button('Convert 5 km to miles', () => forage('5 km to mi')), button('Try a command', () => forage('new task water the ferns'))],
-    clearings: () => [button('Carry this guide to another clearing', () => act('clearing2'), true), button('Open the Canopy view', () => act('canopy')), button('Snap this guide left', () => act('snap')), button('Maximize it', () => act('maximize')), button('Restore its size', () => act('restore'))],
+    clearings: () => [button('Carry this guide to another clearing', () => act('clearing2'), true), button('Open the Canopy view', () => act('canopy')), ...(isPhone() ? [] : [button('Snap this guide left', () => act('snap')), button('Maximize it', () => act('maximize')), button('Restore its size', () => act('restore'))])],
     roots: () => [installed('mycelium') && button('Open Mycelium', () => openApp('mycelium'), true), installed('notes') && button('Open Notes', () => openApp('notes'))],
     rings: () => [installed('rings') && button('Open Rings', () => openApp('rings'), true), installed('files') && button('Open Files', () => openApp('files'))],
     home: () => [button('Lock the screen', () => act('lock')), installed('settings') && button('All settings', () => openApp('settings'))],
-    keys: () => [button('Show every shortcut', () => act('shortcuts'), true), button('Replay the welcome tour', () => act('tour')), button('Show all apps', () => act('launcher'))],
+    keys: () => [button(isTouch() ? 'Show every touch move' : 'Show every shortcut', () => act('shortcuts'), true), button('Replay the welcome tour', () => act('tour')), button('Show all apps', () => act('launcher'))],
   };
 
   /** A random thing still to find: opens its chapter and says what to do. */
@@ -277,7 +295,7 @@ function Guide({ ctx }) {
     const d = left[Math.floor(Math.random() * left.length)] || list.find((x) => !got[x.id]);
     if (!d) return;
     setPicked(d.id);
-    ctx.toast(d.how, { title: d.title, action: 'Try it', onAction: () => act(d.act), duration: 9000 });
+    ctx.toast(howTo(d), { title: d.title, action: 'Try it', onAction: () => act(d.act), duration: 9000 });
   };
   const chapterFinds = (id) => list.filter((d) => d.chapter === id);
   const next = () => {
@@ -292,14 +310,14 @@ function Guide({ ctx }) {
     body = html`<h2>Your grove</h2>
       <p class="guide-intro">${done === 0 ? 'The soil is bare. Everything you try for the first time grows something here.'
         : done === list.length ? 'You have found everything. The forest is yours.'
-          : `${rankOf(done / list.length)}: ${done} of ${list.length} discovered. The shadows show what has not grown yet; click one to learn how.`}</p>
+          : `${rankOf(done / list.length)}: ${done} of ${list.length} discovered. The shadows show what has not grown yet; ${chapter.tap ? 'tap' : 'click'} one to learn how.`}</p>
       <${Grove} list=${list} got=${got} picked=${picked} onPick=${setPicked} />
       ${one && html`<${Finds} list=${[one]} got=${got} onTry=${act} />`}
       <${Finds} list=${next()} got=${got} onTry=${act} heading=${done < list.length ? 'Where to wander next' : ''} />
       ${done < list.length && html`<div class="guide-row guide-tries"><${Button} icon="compass" onClick=${wander}>Surprise me<//><span class="muted small">Picks something you have not tried and shows you how.</span></div>`}`;
   } else if (chapter.id === 'all') {
     body = html`<h2>All discoveries</h2><p class="guide-intro">${done} of ${list.length} found. They tick off by themselves.</p>
-      ${CHAPTERS.filter((c) => chapterFinds(c.id).length).map((c) => html`<${Finds} key=${c.id} list=${chapterFinds(c.id)} got=${got} onTry=${act} heading=${c.title} />`)}`;
+      ${CHAPTERS.map(chapterFor).filter((c) => chapterFinds(c.id).length).map((c) => html`<${Finds} key=${c.id} list=${chapterFinds(c.id)} got=${got} onTry=${act} heading=${c.title} />`)}`;
   } else {
     body = html`<h2>${chapter.title}</h2>
       <${Scene} pieces=${chapter.art} />
@@ -314,15 +332,15 @@ function Guide({ ctx }) {
         <button type="button" key=${a.id} class="guide-app" onClick=${() => openApp(a.id)} aria-label=${`Open ${a.name}`}>
           <img src=${`/apps/${a.id}/${a.icon || 'icon.svg'}`} alt="" width="34" height="34" />
           <span><strong>${a.name}</strong><span class="muted small">${a.description}</span></span></button>`)}</div>`}
-      ${chapter.id === 'keys' && html`<table class="guide-keys"><tbody>${KEYS.map(([k, what]) => html`<tr key=${k}><th><kbd>${k}</kbd></th><td>${what}</td></tr>`)}</tbody></table>`}
+      ${chapter.id === 'keys' && html`<table class="guide-keys"><tbody>${(isTouch() ? moves() : KEYS).map(([k, what]) => html`<tr key=${k}><th><kbd>${k}</kbd></th><td>${what}</td></tr>`)}</tbody></table>`}
       <${Finds} list=${chapterFinds(chapter.id)} got=${got} onTry=${act} heading="Discoveries here" />`;
   }
 
-  const index = CHAPTERS.indexOf(chapter);
+  const index = CHAPTERS.findIndex((c) => c.id === chapter.id);
   return html`<div class="app guide-app-root">
     <nav class="guide-nav" aria-label="Chapters">
       <div class="guide-progress"><${Ring} done=${done} total=${list.length} /><strong>${rankOf(list.length ? done / list.length : 0)}</strong></div>
-      ${CHAPTERS.map((c) => {
+      ${CHAPTERS.map(chapterFor).map((c) => {
         const finds = chapterFinds(c.id);
         const n = finds.filter((d) => got[d.id]).length;
         return html`<button type="button" key=${c.id} class=${cls('guide-link', chapter.id === c.id && 'active')} aria-current=${chapter.id === c.id ? 'page' : undefined} onClick=${() => setPage(c.id)}>
@@ -332,9 +350,9 @@ function Guide({ ctx }) {
     <main class="guide-main" ref=${main}>
       <article>${body}
         <footer class="guide-row guide-turn">
-          ${index > 0 && html`<${Button} icon="arrow-left" onClick=${() => setPage(CHAPTERS[index - 1].id)}>${CHAPTERS[index - 1].title}<//>`}
+          ${index > 0 && html`<${Button} icon="arrow-left" onClick=${() => setPage(CHAPTERS[index - 1].id)}>${chapterFor(CHAPTERS[index - 1]).title}<//>`}
           <span class="spacer"></span>
-          ${index < CHAPTERS.length - 1 && html`<${Button} onClick=${() => setPage(CHAPTERS[index + 1].id)}>Next: ${CHAPTERS[index + 1].title}<//>`}
+          ${index < CHAPTERS.length - 1 && html`<${Button} onClick=${() => setPage(CHAPTERS[index + 1].id)}>Next: ${chapterFor(CHAPTERS[index + 1]).title}<//>`}
         </footer>
       </article>
     </main>
