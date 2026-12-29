@@ -308,4 +308,35 @@ fetch('/api/fs/all').then(() => console.log('api: reached'), () => console.log('
   await row('js-program').dispatchEvent('drop', { dataTransfer: drop });
   await row('dropped.css').waitFor();
   await onDisk('/Projects/js-program/dropped.css', (t) => t.includes('margin'), 'uploaded');
+
+  step('code can only load files of its own project; %s formatting');
+  await page.evaluate(async () => {
+    const { fs } = await import('/core/data.js');
+    await fs.write('/Documents/secret.json', '{"secret": "do-not-leak"}');
+    await fs.write('/Projects/site/alone.html', '<img src="../../Documents/secret.json"><script src="../../Documents/secret.json"></script><h1>Alone</h1>');
+    await fs.write('/Projects/site/peek.js', "import s from '../../Documents/secret.json';\nconsole.log(s);\n");
+    await fs.write('/Projects/site/hello.js', "console.log('%s is %d years', 'fern', 3.9);\n");
+  });
+  await row('peek.js').waitFor();
+  await row('peek.js').focus();
+  await page.keyboard.press('Control+p');
+  await page.getByLabel('File name').fill('peek.js');
+  await page.keyboard.press('Enter');
+  await win.locator('.code-tab.active', { hasText: 'peek.js' }).waitFor();
+  await button('Run').click();
+  await expectText(consoleBox, 'outside this project');
+  await page.keyboard.press('Control+p');
+  await page.getByLabel('File name').fill('hello.js');
+  await page.keyboard.press('Enter');
+  await win.locator('.code-tab.active', { hasText: 'hello.js' }).waitFor();
+  await button('Run').click();
+  await expectText(consoleBox, 'fern is 3 years');
+  await page.keyboard.press('Control+p');
+  await page.getByLabel('File name').fill('alone.html');
+  await page.keyboard.press('Enter');
+  await win.locator('.code-tab.active', { hasText: 'alone.html' }).waitFor();
+  await button('Preview').click();
+  await expectText(win.locator('.code-pageconsole'), 'outside this project');
+  assert.ok(!(await win.locator('.code-page').getAttribute('srcdoc')).includes('do-not-leak'));
+  await button('Close the output').click();
 });

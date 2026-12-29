@@ -2,7 +2,7 @@
 // (no same-origin), and Run puts it in a worker there so that Stop can end an endless loop.
 import { html, useState, useEffect, useRef, useLayoutEffect, Button, IconButton, cls, markdown } from '@os/ui';
 import { nameOf, extOf } from './tree.js';
-import { buildJob, buildPage, resolveRef, isLocal } from './build.js';
+import { buildJob, buildPage, resolveRef, isLocal, inProject } from './build.js';
 import { RUNNER } from './sandbox.js';
 
 export const isScript = (p) => ['.js', '.mjs'].includes(extOf(p));
@@ -98,7 +98,7 @@ export function useOutput(ctx, { textOf, openFile }) {
 
   const follow = async (href) => {
     const path = resolveRef(href, s.target);
-    if (!(await ctx.fs.exists(path).catch(() => false))) { push('warn', `No such file: ${href}`); return; }
+    if (!inProject(path, s.target) || !(await ctx.fs.exists(path).catch(() => false))) { push('warn', `No such file in this project: ${href}`); return; }
     if (['.html', '.htm', '.md'].includes(extOf(path))) preview(path);
     openFile(path);
   };

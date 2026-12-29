@@ -30,10 +30,25 @@ function workerMain(job) {
     seen.delete(v);
     return out;
   };
+  // console.log('%s is %d', name, age) works as in the browser's own console; %c styles are dropped.
+  const fill = (args) => {
+    if (typeof args[0] !== 'string' || !args[0].includes('%')) return args;
+    const rest = args.slice(1);
+    const first = args[0].replace(/%([sdifoOc%])/g, (m, kind) => {
+      if (kind === '%') return '%';
+      if (!rest.length) return m;
+      const v = rest.shift();
+      if (kind === 'c') return '';
+      if (kind === 'd' || kind === 'i') return String(Math.trunc(Number(v)));
+      if (kind === 'f') return String(Number(v));
+      return show(v, kind === 's' ? 0 : 1, new Set());
+    });
+    return [first, ...rest];
+  };
   const log = (level, args, failed) => {
     if (lines > 1000) return;
     if (lines++ === 1000) { send({ type: 'log', level: 'warn', text: 'More output is hidden after 1000 lines.' }); return; }
-    send({ type: 'log', level, failed, text: '  '.repeat(depth) + args.map((a) => show(a, 0, new Set())).join(' ') });
+    send({ type: 'log', level, failed, text: '  '.repeat(depth) + fill(args).map((a) => show(a, 0, new Set())).join(' ') });
   };
   const table = (data) => {
     if (!data || typeof data !== 'object') return show(data, 0, new Set());
@@ -59,6 +74,9 @@ function workerMain(job) {
     group: (...a) => { if (a.length) log('log', a); depth++; }, groupEnd: () => { depth = Math.max(0, depth - 1); },
   });
   self.alert = (m) => log('info', [m]);
+  // A worker has no dialogs; say so instead of failing with "prompt is not defined".
+  self.prompt = (q = '') => { log('warn', [`prompt(${JSON.stringify(q)}) is not available in Run; it returned null.`]); return null; };
+  self.confirm = (q = '') => { log('warn', [`confirm(${JSON.stringify(q)}) is not available in Run; it returned false.`]); return false; };
 
   const fail = (e, how) => {
     let text = e instanceof Error ? `${e.name}: ${e.message}` : `Uncaught ${show(e, 1, new Set())}`;

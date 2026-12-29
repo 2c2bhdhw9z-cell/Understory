@@ -6,11 +6,18 @@ import * as C from '/vendor/codemirror.js';
 
 export const isLocal = (ref) => !!ref && !/^([a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(ref.trim());
 
+/** The folder a file's code may read from: its project, or its own folder outside the Projects. */
+export function projectOf(path) {
+  const parts = path.split('/');
+  return path.startsWith(ROOT + '/') && parts.length > 3 ? parts.slice(0, 3).join('/') : parentOf(path);
+}
+/* Previewed and run code can talk to the network, so it must never be handed the person's other files. */
+export const inProject = (target, from) => target.startsWith(`${projectOf(from)}/`);
+
 /** Path in the user's files that `ref`, written inside the file `from`, points to. "/x" means the project root. */
 export function resolveRef(ref, from) {
   const clean = ref.trim().split(/[?#]/)[0];
-  const project = from.startsWith(ROOT + '/') ? from.split('/').slice(0, 3).join('/') : parentOf(from);
-  const base = clean.startsWith('/') ? project : parentOf(from);
+  const base = clean.startsWith('/') ? projectOf(from) : parentOf(from);
   const parts = base.split('/').filter(Boolean);
   for (const seg of clean.split('/')) {
     if (!seg || seg === '.') continue;
@@ -51,6 +58,7 @@ async function moduleUrl(path, code, read, files, stack, cache) {
   let out = code;
   for (const m of readImports(code).specs.reverse()) {
     const target = resolveRef(m.value, path);
+    if (!inProject(target, path)) throw new Error(`“${m.value}” is outside this project, so it is not loaded.`);
     if (target === path || stack.includes(target)) throw new Error(`Circular import: ${nameOf(path)} and ${nameOf(target)} import each other.`);
     let url = cache.get(target);
     if (!url) {
@@ -83,6 +91,7 @@ export async function buildPage(path, source, read, readBytes) {
   const missing = [];
   const load = async (ref, from, fn) => {
     const target = resolveRef(ref, from);
+    if (!inProject(target, path)) { missing.push(`${ref} (outside this project)`); return null; }
     deps.add(target);
     try { return await fn(target); } catch { missing.push(ref); return null; }
   };
