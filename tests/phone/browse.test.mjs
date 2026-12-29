@@ -5,6 +5,7 @@ import { withOS, PHONE, assert, until, sleep } from '../harness.mjs';
 async function holder(page) {
   const cdp = await page.context().newCDPSession(page);
   return async (locator) => {
+    await locator.scrollIntoViewIfNeeded();
     const b = await locator.boundingBox();
     await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: b.x + b.width / 2, y: b.y + b.height / 2 }] });
     await sleep(750);
@@ -35,7 +36,7 @@ await withOS(async (os) => {
   await files.getByRole('button', { name: 'Move to Trash' }).tap();
   await page.locator('.modal').getByRole('button', { name: 'Move to Trash' }).tap();
   await entry('Walks').waitFor({ state: 'detached' });
-  await page.locator('.toast').getByRole('button', { name: 'Undo' }).tap();
+  await page.locator('.toast').last().getByRole('button', { name: 'Undo' }).tap();
   await entry('Walks').tap();
   await inFolder('Walks');
   await close('files');
@@ -71,8 +72,26 @@ await withOS(async (os) => {
   await hold(letter('Stakes'));
   await page.getByRole('menuitem', { name: 'Move to Trash' }).tap();
   await letter('Stakes').waitFor({ state: 'detached' });
-  await page.locator('.toast').getByRole('button', { name: 'Undo' }).tap();
+  await page.locator('.toast').last().getByRole('button', { name: 'Undo' }).tap();
   await letter('Stakes').waitFor();
   await close('mail');
+
+  step('contacts: list, card and back; hold to delete, undo');
+  const contacts = await os.open('contacts');
+  const back = contacts.getByRole('button', { name: 'Back to the list' });
+  const person = contacts.locator('.contacts-rowmain', { hasText: 'Wren Ash' });
+  await contacts.getByRole('button', { name: 'New contact' }).first().tap();
+  await contacts.getByLabel('Name', { exact: true }).fill('Wren Ash');
+  await back.tap();
+  await person.tap();
+  assert.equal(await contacts.locator('.contacts-list').count(), 0);
+  await back.tap();
+  await hold(person);
+  await page.getByRole('menuitem', { name: 'Delete' }).tap();
+  await person.waitFor({ state: 'detached' });
+  await page.locator('.toast').last().getByRole('button', { name: 'Undo' }).tap();
+  await back.tap(); // undo reopens the card
+  await person.waitFor();
+  await close('contacts');
 }, PHONE);
 console.log('phone browse ok');

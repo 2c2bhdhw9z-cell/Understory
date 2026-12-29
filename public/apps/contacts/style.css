@@ -44,3 +44,20 @@
 .contacts.narrow .toolbar .search { flex: 1; width: auto; min-width: 140px; }
 /* Below the list heading the empty state follows it instead of overflowing. */
 .contacts-list > * + .empty { height: auto; padding-top: 48px; }
+
+/* ---------------------------------------------------------------- touch */
+html.touch .contacts-row .contacts-star, html.touch .contacts-head .iconbtn, html.touch .contacts-inputrow .iconbtn { width: 40px; height: 40px; flex: none; }
+html.touch .contacts-actions .btn, html.touch .contacts-bulk .btn, html.touch .contacts .toolbar .btn { min-height: 38px; }
+html.touch .contacts-check { width: 24px; height: 24px; }
+html.touch .contacts-tags .chip button { min-width: 32px; min-height: 32px; }
+html.touch .contacts-swatch { width: 36px; height: 36px; }
+html.touch .contacts-field label input[type='checkbox'] { width: 22px; height: 22px; }
+/* Phone: one row for New, search and the rest; while a card is open it has the whole screen. */
+html.phone .contacts .toolbar .btn-primary { order: -4; }
+html.phone .contacts-break { order: -1; flex-basis: 100%; height: 0; }
+html.phone .contacts .toolbar .search { order: -3; flex: 1; width: auto; min-width: 0; min-height: 38px; }
+html.phone .contacts .toolbar .contacts-more { order: -2; width: 40px; height: 38px; flex: none; }
+html.phone .contacts .toolbar select { flex: 1; min-width: 0; }
+html.phone .contacts.narrow.reading > .toolbar { display: none; }
+html.phone .contacts-detail { padding: 10px 12px; }
+html.phone .contacts-bulk { gap: 4px; }
