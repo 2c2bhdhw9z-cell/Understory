@@ -142,6 +142,7 @@ export function Calc({ ctx, width }) {
 
   const onKeyDown = (e) => {
     if (e.ctrlKey || e.metaKey || e.altKey) return;
+    if (fresh && /^(ArrowLeft|ArrowRight|Home|End)$/.test(e.key)) setFresh(false); // moving the caret means editing, not starting over
     if (e.key === 'Enter' || e.key === '=') { e.preventDefault(); equals(); }
     else if (fresh && e.key.length === 1) { e.preventDefault(); insert(e.key); }
     else if ((e.key === 'ArrowUp' || e.key === 'ArrowDown') && history.length) {
