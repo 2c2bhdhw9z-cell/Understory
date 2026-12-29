@@ -242,6 +242,17 @@ function App({ ctx }) {
     return () => { alive = false; clearTimeout(timer); clearInterval(every); offs.forEach((off) => off()); };
   }, []);
   useEffect(() => ctx.shortcut('escape', () => { if (!selected) return false; setSelected(null); }), [selected]);
+  // In a narrow window the day list sits under the trunk: bring it up when a day is first opened.
+  const body = useRef();
+  const wasOpen = useRef(false);
+  useEffect(() => {
+    const el = body.current;
+    if (selected && !wasOpen.current && el && getComputedStyle(el).flexDirection === 'column') {
+      const side = el.querySelector('.rings-side');
+      el.scrollTo({ top: el.scrollTop + side.getBoundingClientRect().top - el.getBoundingClientRect().top - 120, behavior: 'smooth' });
+    }
+    wasOpen.current = !!selected;
+  }, [selected]);
 
   const n = RANGES[range] || 30;
   const days = useMemo(() => (data ? Array.from({ length: n }, (_, i) => { const day = addDays(today, i - n + 1); return { day, items: itemsOn(data, day) }; }) : []), [data, n, today]);
@@ -320,7 +331,7 @@ function App({ ctx }) {
         : html`<${SearchBox} value=${query} onInput=${(v) => { setQuery(v); setLimit(200); }} placeholder="Search activity" />`}
     </div>
     ${view === 'trunk'
-      ? html`<div class="rings-body">
+      ? html`<div class="rings-body" ref=${body}>
           <${Trunk} key=${range} days=${days} seed=${ctx.user.id} theme=${theme} only=${legend.some(([a]) => a === only) ? only : null} selected=${selected} onSelect=${setSelected} onMenu=${trunkMenu} />
           <aside class="rings-side">${selected
             ? html`<${DayPanel} data=${data} day=${selected} today=${today} onDay=${setSelected} onClose=${() => setSelected(null)} onOpen=${onOpen} onMenu=${itemMenu} />`

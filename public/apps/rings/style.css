@@ -42,6 +42,7 @@
 .rings-timeline h4 { margin: 16px 0 4px; }
 
 @container (max-width: 700px) {
+  .rings-svg text { font-size: 16px; } /* the drawing shrinks, the dates should not */
   .rings-body { flex-direction: column; overflow: auto; }
   .rings-stage { flex: none; height: min(440px, 100cqw); }
   .rings-side { width: auto; flex: none; overflow: visible; border-left: 0; border-top: 1px solid var(--border); }

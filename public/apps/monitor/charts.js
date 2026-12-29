@@ -30,7 +30,7 @@ export function LatencyChart({ samples: taken, label }) {
       ${[6, 51, 96].map((g) => html`<line x1="0" x2="600" y1=${g} y2=${g} class="monitor-gridline" vector-effect="non-scaling-stroke" />`)}
       ${runs.filter((r) => r.length).map((r) => html`
         <polygon class="monitor-area" points=${`${r[0][0].toFixed(1)},96 ${line(r)} ${r.at(-1)[0].toFixed(1)},96`} />
-        <polyline class="monitor-line" points=${line(r.length === 1 ? [r[0], [r[0][0] + 2, r[0][1]]] : r)} vector-effect="non-scaling-stroke" />`)}
+        <polyline class="monitor-line" points=${line(r.length === 1 ? [[r[0][0] - 5, r[0][1]], r[0]] : r)} vector-effect="non-scaling-stroke" />`)}
       ${samples.map((v, i) => v === null && html`<line x1=${x(i)} x2=${x(i)} y1="6" y2="96" class="monitor-lost" vector-effect="non-scaling-stroke" />`)}
       ${taken.map((s, i) => html`<rect key=${s.at} class="monitor-hit" x=${x(i) - 5} y="0" width="10" height="100"><title>${s.ms === null ? 'No answer' : `${s.ms} ms`} at ${label(s.at)}</title></rect>`)}
     </svg>
