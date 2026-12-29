@@ -233,7 +233,7 @@ export function Graph({ ctx }) {
       ${marking && html`<ul class="calc-points" aria-label="Points in view">
         ${points.map((p) => html`<li><button type="button" title="Centre the graph on this point" onClick=${() => show(p)}>
           <span class="muted">${p.curve} ${p.kind}</span> <span class="mono">(${short(p.x)}, ${short(p.y)})</span></button></li>`)}
-        ${!points.length && html`<li class="muted small">None in view.</li>`}</ul>`}
+        ${!points.length && html`<li class="muted small">None to list here. If the curves are crowded, zoom in.</li>`}</ul>`}
     </div>
     <div class="calc-plot">
       <div ref=${box} class="calc-canvasbox">
