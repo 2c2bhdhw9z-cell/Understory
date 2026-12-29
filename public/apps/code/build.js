@@ -2,6 +2,7 @@
 // are inlined, because a sandboxed page cannot read the user's files itself.
 import { parentOf, nameOf, extOf, ROOT } from './tree.js';
 import { pageBridge } from './sandbox.js';
+import * as C from '/vendor/codemirror.js';
 
 export const isLocal = (ref) => !!ref && !/^([a-z][a-z0-9+.-]*:|\/\/|#|\?)/i.test(ref.trim());
 
@@ -25,25 +26,42 @@ const base64 = (bytes) => {
   return btoa(s);
 };
 
-const IMPORT = /(\bfrom\s*|\bimport\s*\(\s*|^\s*import\s+)(['"])(\.{0,2}\/[^'"\n]*)\2/gm;
-export const isModuleCode = (code) => /^\s*(import\b(?!\s*[(.])|export\b)/m.test(code);
+/** The relative specifiers of import / export-from / import() in the code, read from its syntax tree
+    (so that a path mentioned in a comment or a string is left alone). */
+export function readImports(code) {
+  const specs = [];
+  let module = false;
+  C.javascriptLanguage.parser.parse(code).iterate({
+    enter(ref) {
+      const { node } = ref;
+      if (node.name === 'ImportDeclaration' || node.name === 'ExportDeclaration') module = true;
+      if (node.name !== 'String') return;
+      const up = node.parent;
+      const dynamic = up?.name === 'ArgList' && up.parent?.firstChild?.name === 'import' || up?.name === 'DynamicImport';
+      if (!dynamic && up?.name !== 'ImportDeclaration' && up?.name !== 'ExportDeclaration') return;
+      const value = code.slice(node.from + 1, node.to - 1);
+      if (/^\.{0,2}\//.test(value)) specs.push({ from: node.from, to: node.to, value });
+    },
+  });
+  return { specs, module };
+}
 
 /** The module as a data: URL with its relative imports rewritten to data: URLs too. */
 async function moduleUrl(path, code, read, files, stack, cache) {
   let out = code;
-  for (const m of [...code.matchAll(IMPORT)].reverse()) {
-    const target = resolveRef(m[3], path);
+  for (const m of readImports(code).specs.reverse()) {
+    const target = resolveRef(m.value, path);
     if (target === path || stack.includes(target)) throw new Error(`Circular import: ${nameOf(path)} and ${nameOf(target)} import each other.`);
     let url = cache.get(target);
     if (!url) {
       let source;
-      try { source = await read(target); } catch { throw new Error(`Cannot find “${m[3]}”, imported by ${nameOf(path)}.`); }
+      try { source = await read(target); } catch { throw new Error(`Cannot find “${m.value}”, imported by ${nameOf(path)}.`); }
       if (extOf(target) === '.json') source = `export default ${source}`;
       files.push(nameOf(target));
       url = await moduleUrl(target, source, read, files, [...stack, path], cache);
       cache.set(target, url);
     }
-    out = out.slice(0, m.index) + m[1] + m[2] + url + m[2] + out.slice(m.index + m[0].length);
+    out = `${out.slice(0, m.from)}'${url}'${out.slice(m.to)}`;
   }
   return `data:text/javascript;base64,${base64(new TextEncoder().encode(`${out}\n//# sourceURL=${nameOf(path)}`))}`;
 }
@@ -52,7 +70,7 @@ export async function buildJob(path, read) {
   const code = await read(path);
   const files = [nameOf(path)];
   const url = await moduleUrl(path, code, read, files, [], new Map());
-  return { code, url, name: nameOf(path), module: isModuleCode(code), files };
+  return { code, url, name: nameOf(path), module: readImports(code).module, files };
 }
 
 const MIME = { '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.gif': 'image/gif', '.webp': 'image/webp', '.svg': 'image/svg+xml', '.ico': 'image/x-icon', '.mp3': 'audio/mpeg', '.wav': 'audio/wav', '.ogg': 'audio/ogg', '.mp4': 'video/mp4', '.webm': 'video/webm', '.woff2': 'font/woff2' };
@@ -103,7 +121,7 @@ export async function buildPage(path, source, read, readBytes) {
     if (code == null) { script.remove(); continue; }
     if (module) {
       const url = await moduleUrl(from, code, read, [], [], new Map());
-      for (const m of code.matchAll(IMPORT)) deps.add(resolveRef(m[3], from));
+      for (const m of readImports(code).specs) deps.add(resolveRef(m.value, from));
       script.removeAttribute('src');
       script.textContent = `import ${JSON.stringify(url)};`;
     } else if (src !== null) {

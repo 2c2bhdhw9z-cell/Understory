@@ -4,6 +4,8 @@
 
 .code-toolbar { gap: 3px; }
 .code > .app-row { position: relative; }
+.code.narrow .code-toolbar { gap: 1px; padding-left: 6px; padding-right: 6px; }
+.code.narrow .code-toolbar .sep { display: none; }
 
 /* ---- sidebar ---- */
 .code-side { width: 220px; flex: none; display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--border); background: var(--surface-2); }

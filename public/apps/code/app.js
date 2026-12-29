@@ -10,6 +10,7 @@ import { chooseTemplate } from './templates.js';
 
 const MAX_OPEN = 1_500_000;
 const RELOAD = 'reload';
+const NO_FILES = [];
 const isPage = (p) => ['.html', '.htm'].includes(extOf(p));
 const isMarkdown = (p) => ['.md', '.markdown'].includes(extOf(p));
 
@@ -563,7 +564,7 @@ function Code({ ctx }) {
             <${Button} small icon="sparkles" onClick=${fromTemplate}>Start a project<//></div>`}
           <${Tree} rows=${rows} open=${open} selected=${selected} active=${active?.path} unsaved=${unsaved}
             onClick=${treeClick} onToggle=${toggle} onMenu=${treeMenu} onRename=${rename} onDelete=${remove} />
-        </div>` : html`<${SearchPanel} ctx=${ctx} files=${all || []} tick=${searchTick}
+        </div>` : html`<${SearchPanel} ctx=${ctx} files=${all || NO_FILES} tick=${searchTick}
             textOf=${(path) => S.tabs.find((t) => t.path === path)?.state.doc.toString()}
             onOpen=${(path, line, from, to) => openFile(path, { line, from, to })}
             onReplace=${async (path, text) => {

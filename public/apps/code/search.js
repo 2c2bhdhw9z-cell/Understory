@@ -7,7 +7,7 @@ const LIMIT = 500;
 
 export function pattern(query, { caseSensitive, regex }) {
   const source = regex ? query : query.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  return new RegExp(source, caseSensitive ? 'g' : 'gi');
+  return new RegExp(source, `g${regex ? 'm' : ''}${caseSensitive ? '' : 'i'}`); // m: ^ and $ mean line ends when replacing too
 }
 
 export function matchesIn(text, re, max = LIMIT) {
@@ -17,7 +17,7 @@ export function matchesIn(text, re, max = LIMIT) {
     re.lastIndex = 0;
     let m;
     while ((m = re.exec(lines[i])) && out.length < max) {
-      if (!m[0]) break;
+      if (!m[0]) { re.lastIndex++; continue; }
       out.push({ line: i + 1, from: m.index, to: m.index + m[0].length, text: lines[i] });
     }
   }
@@ -75,6 +75,7 @@ export function SearchPanel({ ctx, files, textOf, onOpen, onReplace, tick }) {
     const where = `${results.length} ${results.length === 1 ? 'file' : 'files'}`;
     if (!(await ctx.confirm(`Replace ${count}${count >= LIMIT ? '+' : ''} matches in ${where} with “${replacement}”? Each file keeps its old text in History.`, { title: 'Replace in all files', ok: 'Replace all' }))) return;
     const re = pattern(query, { caseSensitive, regex });
+    if (new RegExp(re.source, re.flags.replace('g', '')).test('')) { ctx.toast('That expression also matches nothing, so it cannot be replaced safely.'); return; }
     let done = 0;
     for (const r of results) {
       const f = files.find((x) => x.path === r.path);
