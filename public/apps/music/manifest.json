@@ -1,0 +1,12 @@
+{
+  "name": "Music",
+  "description": "Your audio files, with playlists, a queue and a visualiser",
+  "category": "Play",
+  "order": 2,
+  "icon": "icon.svg",
+  "window": { "width": 880, "height": 600, "minWidth": 440, "minHeight": 380 },
+  "single": true,
+  "opens": [".wav", ".mp3", ".ogg", ".m4a", ".flac"],
+  "openPriority": 10,
+  "collections": [{ "name": "playlists", "label": "Playlist", "title": "name", "text": [] }]
+}
