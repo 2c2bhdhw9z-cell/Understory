@@ -118,7 +118,10 @@ export function Calc({ ctx, width }) {
 
   const press = (key) => {
     const v = key.v;
-    if (typeof v === 'string') insert(v);
+    const before = input.current.value.slice(0, input.current.selectionStart ?? undefined);
+    // "3" then the e key means 3×e; only typed text such as 3e2 is scientific notation.
+    if (v === 'e' && !fresh && /[\d.]$/.test(before)) insert('×e');
+    else if (typeof v === 'string') insert(v);
     else if (v.do) ACTIONS[v.do]();
     else if (v.post) insert(v.post);
     else {
