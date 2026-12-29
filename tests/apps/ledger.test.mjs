@@ -197,3 +197,92 @@ await withOS(async (os) => {
   await os.shot('ledger-narrow-overview');
 });
 console.log('ledger ok');
+
+await withOS(async (os) => {
+  const { page } = os;
+  await os.register('ada');
+  const win = await os.open('ledger');
+  const tab = (name) => win.getByRole('tab', { name, exact: true }).click();
+  const all = async (c = 'transactions') => (await os.api('GET', '/api/db/' + c)).data;
+  const menu = (label) => page.getByRole('menuitem', { name: label });
+  const rows = win.locator('.ledger-row');
+  const undo = () => page.locator('.toast').getByRole('button', { name: 'Undo' }).last().click();
+  const addForm = win.locator('form[aria-label="Add"]');
+  const editor = win.locator('form[aria-label="Save"]');
+
+  step('a repeating expense from the add form, edited and removed with undo');
+  await tab('Transactions');
+  await os.type(addForm.getByLabel('Amount'), '15');
+  await os.type(addForm.getByLabel('Payee'), 'Streaming');
+  await addForm.getByLabel('Category').selectOption('Fun');
+  await addForm.getByLabel('Repeats').selectOption('monthly');
+  await addForm.getByLabel('Payee').press('Enter');
+  await until(async () => (await all()).length === 1 && (await all('ledger_rules')).length === 1, 'entry and rule');
+  await tab('Recurring');
+  await rows.first().locator('.ledger-rowmain').click();
+  await editor.getByLabel('Amount').fill('18');
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await until(async () => (await all('ledger_rules'))[0].amount === -18, 'rule edited');
+  await win.getByRole('button', { name: 'Delete Streaming' }).click();
+  await until(async () => (await all('ledger_rules')).length === 0, 'rule deleted');
+  await undo();
+  await until(async () => (await all('ledger_rules')).length === 1, 'rule back');
+
+  step('payee remembers its category; right-click duplicate; Delete key; make one repeat');
+  await tab('Transactions');
+  await os.type(addForm.getByLabel('Amount'), '5');
+  await os.type(addForm.getByLabel('Payee'), 'Streaming');
+  await until(async () => (await addForm.getByLabel('Category').inputValue()) === 'Fun', 'category remembered');
+  await addForm.getByLabel('Payee').press('Enter');
+  await until(async () => (await rows.count()) === 2, 'two');
+  await rows.first().click({ button: 'right' });
+  await menu('Duplicate').click();
+  await until(async () => (await rows.count()) === 3, 'duplicated');
+  await rows.first().locator('.ledger-rowmain').press('Delete');
+  await until(async () => (await rows.count()) === 2, 'Delete key');
+  await rows.first().locator('.ledger-rowmain').click();
+  await editor.getByLabel('Repeats').selectOption('weekly');
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await until(async () => (await all('ledger_rules')).length === 2, 'made recurring');
+
+  step('link, search from Ctrl+K, colour, opening balance');
+  await os.api('POST', '/api/db/notes', { title: 'Warranty card', body: 'x' });
+  await rows.first().locator('.ledger-rowmain').click();
+  await win.locator('.ledger-editing').getByRole('button', { name: '+ Link' }).click();
+  await os.type(page.getByLabel('Search items to link'), 'Warranty');
+  await page.locator('.modal .list-item', { hasText: 'Warranty card' }).click();
+  await win.locator('.root-open', { hasText: 'Warranty card' }).waitFor();
+  await tab('Accounts');
+  await win.getByRole('button', { name: 'Colour of Fun' }).click();
+  await menu('Colour 2').click();
+  await until(async () => (await all('ledger_categories')).find((c) => c.name === 'Fun').color === '#3b8fb8', 'colour');
+  const opening = win.getByLabel('Opening balance of Bank');
+  await opening.fill('1,000.50');
+  await opening.press('Enter');
+  await until(async () => (await all('ledger_accounts')).find((a) => a.name === 'Bank').opening === 1000.5, 'opening');
+
+  step('save CSV to Files and import it back from Files');
+  await win.getByRole('button', { name: 'Export' }).click();
+  await menu('Save all to Files…').click();
+  await page.locator('.modal').getByRole('button', { name: 'Save', exact: true }).click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=' + encodeURIComponent('/Documents/ledger.csv'))).status === 200, 'saved file');
+  await tab('Transactions');
+  const before = (await all()).length;
+  await rows.first().getByRole('button', { name: /^Delete / }).click();
+  await until(async () => (await all()).length === before - 1, 'removed one');
+  await win.getByRole('button', { name: 'Import' }).click();
+  await menu('CSV from Files…').click();
+  await page.locator('.modal').getByText('ledger.csv').click();
+  await page.locator('.modal').getByRole('button', { name: 'Open', exact: true }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Import', exact: true }).click();
+  await until(async () => (await all()).length === before, 'imported back');
+
+  await win.getByRole('button', { name: 'Close' }).first().click();
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('Streaming', { delay: 50 });
+  await page.getByText('Transaction', { exact: true }).first().waitFor();
+  await page.keyboard.press('Enter');
+  await win.locator('.ledger-editing').waitFor();
+});
+console.log('ledger extras ok');
+

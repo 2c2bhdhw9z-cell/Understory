@@ -125,3 +125,30 @@ await withOS(async (os) => {
   await os.shot('habits-narrow');
 });
 console.log('habits ok');
+
+await withOS(async (os) => {
+  const { page } = os;
+  await os.register('ada');
+  const win = await os.open('habits');
+  const all = async () => (await os.api('GET', '/api/db/habits')).data;
+  step('a rename survives an immediate reload; Ctrl+K opens the habit');
+  await os.type(win.getByLabel('New habit', { exact: true }), 'Water plants');
+  await win.getByRole('button', { name: 'Add', exact: true }).click();
+  await win.locator('.habits-row[data-habit] .habits-namecell').click();
+  const name = win.getByLabel('Habit name');
+  await name.click();
+  await name.press('End');
+  await page.keyboard.type(' often', { delay: 40 });
+  await page.reload();
+  await page.locator('.dock').waitFor();
+  await win.waitFor();
+  await until(async () => (await all())[0].name === 'Water plants often', 'flushed');
+  await win.getByRole('button', { name: 'Close' }).first().click();
+  await page.keyboard.press('Control+k');
+  await page.keyboard.type('Water pl', { delay: 60 });
+  await page.getByText('Habit', { exact: true }).waitFor();
+  await page.keyboard.press('Enter');
+  await until(async () => (await win.getByLabel('Habit name').inputValue()) === 'Water plants often', 'opened from search');
+});
+console.log('habits extras ok');
+

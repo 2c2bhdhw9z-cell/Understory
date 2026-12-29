@@ -14,3 +14,8 @@
 - Export CSV: press "Export" and choose a download.
 - Import CSV: press "Import", choose "CSV from this computer…", confirm; rows already there are skipped, missing categories are created, and Undo removes them.
 - Currency: pick the "Currency symbol" at the bottom of "Accounts".
+- Payee memory: type a payee you used before and its category is filled in.
+- Duplicate and keyboard delete: right-click a transaction for "Duplicate"; focus a row and press Delete (with Undo).
+- CSV in Files: "Export" then "Save all to Files…", and "Import" then "CSV from Files…".
+- Roots links: click a transaction and press "+ Link" to attach a note, file or other item.
+- Search from anywhere: press Ctrl+K, type a payee and press Enter to open that transaction.

@@ -10,3 +10,4 @@
 - Archive and restore: press "Archive" (or right-click a habit), then find it under the "Archived" tab.
 - Delete with Undo: press "Delete" in the details or right-click menu, then "Undo".
 - Daily reminder: set "Reminder time" in the details; a server reminder follows the habit and skips a day already ticked.
+- Search from anywhere: press Ctrl+K, type a habit's name and press Enter to open its details.
