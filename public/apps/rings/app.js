@@ -2,6 +2,7 @@
 import { html, render, useState, useEffect, useMemo, useRef, Button, IconButton, Icon, Segmented, SearchBox, EmptyState, usePref, fmt, cls } from '@os/ui';
 import { loadData, itemsOn, streaks, onThisDay, addDays, longDay, parseDay, colorOf } from './model.js';
 import { drawTrunk, annulus, ringAt, poster } from './draw.js';
+import { isTouch } from '/core/device.js';
 
 const RANGES = { week: 7, month: 30, quarter: 91 };
 const appIcon = (app) => `/apps/${app}/icon.svg`;
@@ -38,6 +39,7 @@ function Trunk({ days, seed, theme, only, selected, onSelect, onMenu }) {
     return ringAt(shape, bounds, p.x, p.y);
   };
   const move = (e) => {
+    if (e.pointerType === 'touch') return; // a tap opens the day; a swipe scrolls
     const i = locate(e);
     if (i < 0) return setHover(null);
     const box = stage.current.getBoundingClientRect();
@@ -74,7 +76,7 @@ function Trunk({ days, seed, theme, only, selected, onSelect, onMenu }) {
     <div class="rings-foot">
       <${Button} small icon=${grown === null ? 'play' : 'square'} title="Watch the tree grow, one day at a time" onClick=${() => { setHover(null); setGrown(grown === null ? 1 : null); }}>${grown === null ? 'Replay growth' : 'Stop'}<//>
       <div class="rings-caption muted small" aria-live="off">${grown === null
-        ? `Centre: ${shortDay(days[0].day)} · bark: today · a wider ring is a busier day`
+        ? `Centre: ${shortDay(days[0].day)} · bark: today · a wider ring is a busier day${isTouch() ? ' · tap a ring' : ''}`
         : `${shortDay(days[Math.min(grown, days.length) - 1].day)} · ${count(days[Math.min(grown, days.length) - 1].items.length, 'item')}`}</div>
     </div>
   </div>`;
@@ -122,13 +124,17 @@ function Rhythm({ data }) {
   const topDay = week.indexOf(Math.max(...week));
   const topHour = hours.indexOf(Math.max(...hours));
   const hourName = (h) => fmt.time(new Date(2000, 0, 1, h).getTime());
+  // The counts behind the bars show on hover; a finger taps a bar to read them.
+  const [picked, setPicked] = useState('');
+  const tell = (text) => (isTouch() ? () => setPicked(text) : undefined);
   return html`<div class="rings-rhythm"><div class="side-title">Your rhythm</div>
     <div class="muted small">Busiest on ${names[topDay]}s${hours[topHour] ? `, around ${hourName(topHour)}` : ''}.</div>
-    <div class="rings-week">${week.map((v, i) => html`<div key=${i} title=${`${names[i]}s: ${count(v, 'item')}`}>
+    <div class="rings-week">${week.map((v, i) => html`<div key=${i} title=${`${names[i]}s: ${count(v, 'item')}`} onClick=${tell(`${names[i]}s: ${count(v, 'item')}`)}>
       <span class="bar"><span style=${`height:${v ? Math.max(8, (v / week[topDay]) * 100) : 2}%`}></span></span><span class="muted">${names[i].slice(0, 2)}</span></div>`)}</div>
     <div class="rings-hours" aria-label="Activity by hour of the day">${hours.map((v, h) => html`<span key=${h} title=${`${hourName(h)}: ${count(v, 'item')}`}
-      style=${v ? `background:color-mix(in srgb, var(--accent-line) ${Math.round(25 + (75 * v) / hours[topHour])}%, var(--surface-3))` : ''}></span>`)}</div>
+      style=${v ? `background:color-mix(in srgb, var(--accent-line) ${Math.round(25 + (75 * v) / hours[topHour])}%, var(--surface-3))` : ''} onClick=${tell(`${hourName(h)}: ${count(v, 'item')}`)}></span>`)}</div>
     <div class="rings-hours-scale muted"><span>${hourName(0)}</span><span>${hourName(12)}</span><span>${hourName(23)}</span></div>
+    ${picked && html`<div class="small" role="status">${picked}</div>`}
   </div>`;
 }
 

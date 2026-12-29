@@ -210,6 +210,33 @@ const flows = {
     await win.getByRole('tab', { name: 'Drums', exact: true }).tap();
     await os.shot('phone-studio-drums');
   },
+
+  async rings(os, hand) {
+    const { page } = os;
+    await os.api('POST', '/api/db/notes', { title: 'Moss on the north side', body: 'seen' });
+    const win = await os.open('rings');
+    const trunk = win.getByRole('img', { name: /Tree rings/ });
+    await trunk.waitFor();
+    const b = await trunk.boundingBox();
+    await hand.tapAt(b.x + b.width / 2, b.y + b.height / 2 + Math.min(b.width, b.height) * 0.3);
+    await win.locator('.rings-day').waitFor();
+    assert.equal(await win.locator('.rings-tip').count(), 0, 'no hover card left behind');
+    await win.getByRole('button', { name: 'Close day' }).tap();
+    // Hover-only counts answer to a tap.
+    const bar = win.locator('.rings-week > div').first();
+    await bar.tap();
+    await win.getByRole('status').filter({ hasText: /^Mondays: \d+ items?$/ }).waitFor();
+    // A swipe over the trunk scrolls down to the numbers.
+    const body = win.locator('.rings-body');
+    await body.evaluate((e) => e.scrollTo(0, 0));
+    await hand.drag([b.x + b.width / 2, b.y + b.height * 0.8], [b.x + b.width / 2, b.y + 20]);
+    await until(() => body.evaluate((e) => e.scrollTop > 60), 'the page scrolls');
+    await body.evaluate((e) => e.scrollTo(0, 0));
+    await win.getByRole('tab', { name: 'Timeline' }).tap();
+    await win.locator('.rings-item', { hasText: 'Moss on the north side' }).tap();
+    await page.locator('.window[data-app="notes"]').waitFor();
+    await os.shot('phone-rings-flow');
+  },
 };
 
 const only = process.argv.slice(2);

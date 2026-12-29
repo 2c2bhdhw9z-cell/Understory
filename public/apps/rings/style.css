@@ -54,3 +54,11 @@
   .rings-app .segmented button { padding: 4px 7px; }
   .rings-app .toolbar .btn-small { padding-inline: 6px; }
 }
+
+html.touch .rings-day .iconbtn { width: 40px; height: 40px; }
+html.touch .rings-key { min-height: 36px; padding-inline: 12px; }
+html.touch .rings-hours span { height: 34px; }
+html.touch .rings-week { height: 72px; }
+html.touch .rings-best { min-height: 36px; }
+html.phone .rings-app .toolbar .btn { min-height: 36px; }
+html.phone .rings-app .segmented button { min-height: 32px; }
