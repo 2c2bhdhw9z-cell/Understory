@@ -1,5 +1,5 @@
 // Focus sessions in pomodoro cycles, with a log of what was done today and over the last week.
-import { html, useState, Button, IconButton, EmptyState, fmt, cls } from '@os/ui';
+import { html, useState, useEffect, useRef, Button, IconButton, EmptyState, fmt, cls } from '@os/ui';
 import { useTick } from './store.js';
 import { PHASES, nextPhase, span } from './time.js';
 
@@ -17,7 +17,7 @@ function Ring({ focus, length }) {
   </div>`;
 }
 
-export function Focus({ ctx, actions, focus, setFocus, config, setConfig, sessions, sessionsCol }) {
+export function Focus({ ctx, actions, focus, setFocus, config, setConfig, sessions, sessionsCol, highlight, showToday }) {
   const [showSettings, setShowSettings] = useState(false);
   const length = config[focus.phase] * 60000;
 
@@ -44,8 +44,13 @@ export function Focus({ ctx, actions, focus, setFocus, config, setConfig, sessio
   };
 
   const today = fmt.iso();
-  const todays = (sessions || []).filter((s) => s.date === today).sort((a, b) => b.at - a.at);
-  const total = todays.reduce((n, s) => n + s.minutes, 0);
+  // A session opened from Rings or search may be from an earlier day: the log then shows that day.
+  const opened = (sessions || []).find((s) => s.id === highlight);
+  const day = opened?.date || today;
+  const listed = (sessions || []).filter((s) => s.date === day).sort((a, b) => b.at - a.at);
+  const total = listed.reduce((n, s) => n + s.minutes, 0);
+  const marked = useRef();
+  useEffect(() => { marked.current?.scrollIntoView({ block: 'nearest' }); }, [opened?.id]);
   const week = Array.from({ length: 7 }, (_, i) => {
     const d = new Date();
     d.setDate(d.getDate() - (6 - i));
@@ -83,11 +88,12 @@ export function Focus({ ctx, actions, focus, setFocus, config, setConfig, sessio
       </div>`}
     </section>
     <section class="clock-focus-log">
-      <h3>Today <span class="muted" data-testid="daily">${minutesText(total)} · ${todays.length} session${todays.length === 1 ? '' : 's'}</span></h3>
+      <h3>${day === today ? 'Today' : fmt.date(`${day}T00:00`)} <span class="muted" data-testid="daily">${minutesText(total)} · ${listed.length} session${listed.length === 1 ? '' : 's'}</span></h3>
+      ${day !== today && html`<${Button} small variant="ghost" icon="arrow-left" onClick=${showToday}>Back to today<//>`}
       <div class="clock-week" role="img" aria-label=${`Last seven days: ${week.map((d) => `${d.label} ${d.minutes} minutes`).join(', ')}`}>
         ${week.map((d) => html`<div title=${`${d.label}: ${minutesText(d.minutes)}`}><span><i style=${`height:${(d.minutes / peak) * 100}%`}></i></span><small>${d.label}</small></div>`)}</div>
-      ${sessions && !todays.length && html`<${EmptyState} icon="target" title="Nothing logged today" hint="Finished focus sessions are listed here." />`}
-      <ul class="clock-list">${todays.map((s) => html`<li key=${s.id} class="clock-session">
+      ${sessions && !listed.length && html`<${EmptyState} icon="target" title="Nothing logged today" hint="Finished focus sessions are listed here." />`}
+      <ul class="clock-list">${listed.map((s) => html`<li key=${s.id} ref=${s.id === highlight ? marked : null} class=${cls('clock-session', s.id === highlight && 'mark')}>
         <span class="mono small">${fmt.time(new Date(`${s.date}T${s.start}`))}</span><span class="grow ellipsis">${s.label}</span><span class="small muted">${minutesText(s.minutes)}</span>
         <${IconButton} icon="trash-2" title=${`Remove session ${s.label}`} onClick=${() => remove(s)} /></li>`)}</ul>
     </section>

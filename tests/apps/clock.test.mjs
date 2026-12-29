@@ -240,6 +240,13 @@ await withOS(async (os) => {
   win = page.locator('.window[data-app="clock"]');
   await expectText(win.getByTestId('daily'), '55 min · 2 sessions');
   await win.getByRole('button', { name: 'Dismiss' }).click();
+  // A session from an earlier day, opened the way Rings and search do it.
+  const earlier = (await os.api('POST', '/api/db/focussessions', { date: '2026-01-05', start: '09:10', at: Date.parse('2026-01-05T09:35'), minutes: 25, label: 'Old work' })).data;
+  await os.open('clock', { id: earlier.id, collection: 'focussessions' });
+  await expectText(win.locator('.clock-session.mark'), 'Old work');
+  await expectText(win.getByTestId('daily'), '25 min · 1 session');
+  await win.getByRole('button', { name: 'Back to today' }).click();
+  await expectText(win.getByTestId('daily'), '55 min · 2 sessions');
 
   // Light theme and a narrow window.
   await os.api('PATCH', '/api/settings', { theme: 'light' });

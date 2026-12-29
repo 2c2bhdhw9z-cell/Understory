@@ -142,7 +142,7 @@ function App({ ctx }) {
     alarms: () => html`<${Alarms} ...${shared} alarms=${alarms} />`,
     timers: () => html`<${Timers} ...${shared} timers=${timers} />`,
     stopwatch: () => html`<${Stopwatch} ...${shared} />`,
-    focus: () => html`<${Focus} ...${shared} focus=${focus} setFocus=${setFocus} config=${config} setConfig=${setConfig} sessions=${sessions} sessionsCol=${sessionsCol} />`,
+    focus: () => html`<${Focus} ...${shared} focus=${focus} setFocus=${setFocus} config=${config} setConfig=${setConfig} sessions=${sessions} sessionsCol=${sessionsCol} showToday=${() => setHighlight(null)} />`,
   };
   const current = views[tab] ? tab : 'clock';
 
