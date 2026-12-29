@@ -728,7 +728,7 @@ function Files({ ctx }) {
     if (S.loc.kind === 'trash') {
       menu(at, [
         { label: 'Empty Trash', icon: 'trash-2', danger: true, disabled: !S.items.length, onClick: emptyTrash },
-        { label: 'Select all', icon: 'check', hint: 'Ctrl+A', onClick: selectAll },
+        { label: 'Select all', icon: 'layers', hint: 'Ctrl+A', onClick: selectAll },
         'separator',
         { label: 'Refresh', icon: 'refresh-cw', onClick: load },
       ]);
@@ -742,7 +742,7 @@ function Files({ ctx }) {
       folder && { label: 'Upload a folder', icon: 'folder', onClick: () => folderInput.current.click() },
       folder && 'separator',
       folder && { label: 'Paste', icon: 'clipboard', hint: 'Ctrl+V', disabled: !clipboard.items.length, onClick: () => paste() },
-      { label: 'Select all', icon: 'check', hint: 'Ctrl+A', onClick: selectAll },
+      { label: 'Select all', icon: 'layers', hint: 'Ctrl+A', onClick: selectAll },
       'separator',
       { label: 'Grid view', checked: view === 'grid', onClick: () => setView('grid') },
       { label: 'List view', checked: view === 'list', onClick: () => setView('list') },
