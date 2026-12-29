@@ -8,7 +8,8 @@
 - Hint: click the sparkle button (or press H) to ring the best square to light from where you are and see how many lanterns remain.
 - Keyboard play: arrows move the cursor, Enter or Space lights the lantern, U undoes, R restarts, H hints, N opens the next puzzle.
 - Sounds: chimes on each lantern and a tune when solved; the speaker button mutes them.
-- Daily puzzle: click "Today's puzzle" for a new seeded garden each day, with a daily streak on the chooser.
+- Daily puzzle: click "Today's puzzle" for a new seeded garden each day; solving each on its own day builds the daily streak shown beside it.
+- Catch up: the "Earlier puzzles" buttons on the chooser replay any of the last six daily puzzles and show the stars you earned.
 - Workshop: click "Workshop", paint fireflies, blooms, trees, ponds and moss, then "Check" to have the solver say how many lanterns it needs.
 - Your own gardens: in the Workshop click "Save and play" (or "Save"), name it, and it appears on the chooser and in the saved list with Play, Edit and delete.
 - Saved progress: stars, best moves and a half-played board are kept on the server and come back after a reload.

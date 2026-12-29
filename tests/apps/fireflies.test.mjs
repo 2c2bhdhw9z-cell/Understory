@@ -119,6 +119,16 @@ await withOS(async (os) => {
   await win.locator('.fireflies-win').waitFor();
   await button('All puzzles').click();
   await expectText(win.locator('.fireflies-streak'), 'Daily streak: 1 day');
+  step('an earlier day can be played, without counting towards the streak');
+  await win.getByRole('group', { name: 'Earlier daily puzzles' }).getByRole('button').first().click();
+  await expectText(win.locator('.fireflies-name'), 'Daily puzzle ·');
+  const past = await win.locator('.fireflies-name').innerText().then((t) => t.split('· ')[1].trim());
+  let old = null;
+  for (let n = 0; !old; n++) old = generate(hash(`${past}#${n}`), spec);
+  for (const at of solve(old).moves) { await cell(at).click(); await sleep(50); }
+  await win.locator('.fireflies-win').waitFor();
+  await button('All puzzles').click();
+  await expectText(win.locator('.fireflies-streak'), 'Daily streak: 1 day');
 
   step('workshop: paint, check, save and play');
   await button('Workshop').click();

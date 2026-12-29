@@ -169,12 +169,14 @@ function Home({ ctx, progress, day, daily, gardens, open, next }) {
   const total = LEVELS.reduce((sum, _, i) => sum + (progress[`c${i + 1}`]?.stars || 0), 0);
   const finished = LEVELS.filter((_, i) => progress[`c${i + 1}`]).length;
   const today = progress[`day:${day}`];
+  // The streak counts puzzles solved on their own day; catching up later earns stars but not a streak.
+  const onTime = (d) => progress[`day:${d}`]?.on === d;
   let streak = 0;
-  for (let t = new Date(); ; t.setDate(t.getDate() - 1)) {
-    if (progress[`day:${fmt.iso(t.getTime())}`]) streak++;
+  for (let t = new Date(); streak <= 3660; t.setDate(t.getDate() - 1)) {
+    if (onTime(fmt.iso(t.getTime()))) streak++;
     else if (fmt.iso(t.getTime()) !== day) break;
-    if (streak > 3660) break;
   }
+  const earlier = [1, 2, 3, 4, 5, 6].map((back) => { const t = new Date(); t.setDate(t.getDate() - back); return t.getTime(); });
   return html`<div class="fireflies-home">
     <header class="fireflies-hero">
       <div class="grow"><h1>Fireflies</h1><p>Hang a lantern. Call them home.</p></div>
@@ -186,6 +188,13 @@ function Home({ ctx, progress, day, daily, gardens, open, next }) {
       <${Button} icon="calendar" onClick=${daily}>Today's puzzle ${today && html`<${Stars} n=${today.stars} size=${12} />`}<//>
       <${Button} icon="pencil" onClick=${() => open('workshop')}>Workshop<//>
       <span class="muted small fireflies-streak">${streak ? `Daily streak: ${streak} day${streak === 1 ? '' : 's'}` : 'A new puzzle grows every day.'}</span>
+    </div>
+    <div class="row wrap fireflies-earlier" role="group" aria-label="Earlier daily puzzles">
+      <span class="muted small">Earlier puzzles</span>
+      ${earlier.map((t) => {
+        const rec = progress[`day:${fmt.iso(t)}`];
+        return html`<${Button} small onClick=${() => open(`day:${fmt.iso(t)}`)}>${fmt.shortDate(t)} ${rec && html`<${Stars} n=${rec.stars} size=${10} />`}<//>`;
+      })}
     </div>
     ${CHAPTERS.map((ch) => html`<section>
       <h3>${ch.name} <span class="muted small">${ch.hint}</span></h3>
@@ -217,7 +226,8 @@ function Fireflies({ ctx }) {
   const [gardens, setGardens] = usePref(ctx, 'gardens', []);
   const [muted, setMuted] = usePref(ctx, 'muted', false);
   const [growing, setGrowing] = useState(false);
-  const day = screen.startsWith('day:') ? screen.slice(4) : fmt.iso();
+  const today = fmt.iso();
+  const day = screen.startsWith('day:') ? screen.slice(4) : today;
 
   const open = (key) => { setScreen(key); ctx.setTitle(''); };
 
@@ -249,7 +259,7 @@ function Fireflies({ ctx }) {
       const i = Number(screen.slice(1)) - 1;
       return LEVELS[i] && { key: screen, level: LEVELS[i], title: `${i + 1} · ${LEVELS[i].name}`, next: LEVELS[i + 1] ? `c${i + 2}` : null };
     }
-    if (screen.startsWith('day:')) return { key: screen, level: dailyLevel(day), title: `Today's puzzle · ${day}`, next: null };
+    if (screen.startsWith('day:')) return { key: screen, level: dailyLevel(day), title: `${day === today ? "Today's puzzle" : 'Daily puzzle'} · ${day}`, next: null };
     if (screen.startsWith('g:')) {
       const g = gardens.find((x) => `g:${x.id}` === screen);
       return g && { key: `${screen}:${g.rows.join('')}`, id: screen, level: g, title: g.name, next: null };
@@ -270,10 +280,10 @@ function Fireflies({ ctx }) {
       })}
       best=${progress[id]} record=${(moves, got) => setProgress((all) => {
         const old = all[id];
-        return { ...all, [id]: { moves: Math.min(moves, old?.moves ?? Infinity), stars: Math.max(got, old?.stars ?? 0) } };
+        return { ...all, [id]: { moves: Math.min(moves, old?.moves ?? Infinity), stars: Math.max(got, old?.stars ?? 0), on: old?.on || fmt.iso() } };
       })}
       onBack=${() => open('home')} onNext=${puzzle.next ? () => open(puzzle.next) : null} />`;
-  } else view = html`<${Home} ctx=${ctx} progress=${progress} day=${day} daily=${daily} gardens=${gardens} open=${open} next=${next} />`;
+  } else view = html`<${Home} ctx=${ctx} progress=${progress} day=${today} daily=${daily} gardens=${gardens} open=${open} next=${next} />`;
   return html`<div class="app fireflies">${view}</div>`;
 }
 

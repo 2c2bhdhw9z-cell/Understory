@@ -20,7 +20,8 @@
 .fireflies-hero .iconbtn { color: #eef3ff; }
 .fireflies-total { font-size: 12px; color: #c6d0e6; }
 .fireflies-total b { font: 700 20px var(--font-display); color: var(--ff-amber); }
-.fireflies-actions { margin-bottom: 14px; }
+.fireflies-actions { margin-bottom: 8px; }
+.fireflies-earlier { margin-bottom: 14px; gap: 6px; }
 .fireflies-tiles { display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr)); gap: 8px; margin-bottom: 18px; }
 .fireflies-tile { display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 10px; min-width: 0; background: var(--surface-2); border: 1px solid var(--border); border-radius: 16px 6px 16px 6px; color: var(--text); font: 600 13px var(--font-ui); cursor: pointer; text-align: left; }
 .fireflies-tile > span { max-width: 100%; }
