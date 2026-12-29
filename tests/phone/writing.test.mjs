@@ -180,5 +180,37 @@ await withOS(async (os) => {
     await expectText(win.locator('.slides-under'), 'of 2');
     await close(win);
   }
+  // Cards: no unasked keyboard, add and edit a card by touch-and-hold, study by tapping, delete and undo.
+  {
+    const win = await os.open('cards');
+    await win.getByRole('button', { name: 'New deck' }).tap();
+    await page.locator('.modal input').fill('Bird calls');
+    await page.getByRole('button', { name: 'Create', exact: true }).tap();
+    await win.getByRole('heading', { name: 'Bird calls' }).waitFor();
+    await sleep(150); // the desktop focuses the empty form after 50 ms
+    assert.notEqual(await page.evaluate(() => document.activeElement.tagName), 'TEXTAREA');
+    assert.ok((await win.getByRole('heading', { name: 'Bird calls' }).boundingBox()).width > 200, 'title is not squeezed');
+    await win.getByLabel('Front').fill('Two notes');
+    await win.getByLabel('Back').fill('Chiffchaff');
+    await win.getByRole('button', { name: 'Add card' }).tap();
+    const cell = win.locator('.cards-table tbody td').first();
+    await touch.hold(cell);
+    await page.getByRole('menuitem', { name: 'Edit' }).tap();
+    await page.locator('.cards-form textarea').nth(1).fill('Chiffchaff, spring');
+    await page.getByRole('button', { name: 'Save card' }).tap();
+    await expectText(win.locator('.cards-table'), 'Chiffchaff, spring');
+    await win.getByRole('button', { name: 'Delete card Two notes' }).tap();
+    await cell.waitFor({ state: 'detached' });
+    await page.locator('.toast').getByRole('button', { name: 'Undo' }).tap();
+    await cell.waitFor();
+    await win.getByRole('button', { name: 'Study', exact: true }).tap();
+    await win.locator('.cards-face').tap();
+    await expectText(win.locator('.cards-a'), 'Chiffchaff');
+    assert.equal(await win.locator('.cards kbd').first().isVisible(), false);
+    await win.locator('.cards-rate3').tap();
+    await win.getByRole('button', { name: 'End' }).tap();
+    await win.getByRole('heading', { name: 'Your decks' }).waitFor();
+    await close(win);
+  }
 }, PHONE);
 console.log('phone writing ok');

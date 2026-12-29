@@ -77,3 +77,26 @@
   .cards-studyhead { gap: 6px; }
   .cards .cards-rate { min-width: 70px; flex: 1; }
 }
+
+/* ---- touch and phones ---- */
+html.touch .cards kbd { display: none; } /* number and space keys mean nothing to a finger */
+html.phone .cards .toolbar .btn, html.phone .cards .btn-small { min-height: 36px; }
+html.phone .cards .toolbar .iconbtn { width: 40px; height: 40px; }
+html.phone .cards-deckname { min-height: 36px; }
+html.phone .cards-deck .btn, html.phone .cards-page .btn { min-height: 40px; }
+html.phone .cards-check { min-height: 36px; }
+html.phone .cards-check input { width: 20px; height: 20px; flex: none; }
+html.phone .cards-page .search .iconbtn { width: 36px; height: 36px; }
+html.phone .cards-page .search { min-height: 40px; }
+/* Each card is a small block with its buttons beside it, not four squeezed columns. */
+html.phone .cards-table, html.phone .cards-table tbody { display: block; }
+html.phone .cards-table thead { display: none; }
+html.phone .cards-table tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-content: start; padding: 6px 0; border-bottom: 1px solid var(--border); }
+html.phone .cards-table td { display: block; grid-column: 1; border: 0; padding: 1px 4px; }
+html.phone .cards-table td:first-child { font-weight: 600; }
+html.phone .cards-table td.cards-rowbtns { grid-column: 2; grid-row: 1 / span 3; align-self: center; padding: 0; }
+html.phone .cards-rowbtns .iconbtn { width: 40px; height: 40px; }
+html.phone .cards-next span { display: inline; margin-right: 10px; }
+html.phone .cards-show { flex: 1; min-height: 48px; }
+html.phone .cards .cards-rate { min-height: 52px; min-width: 0; padding: 6px 4px; }
+html.phone .cards-homehead > .grow { flex: 1 0 100%; } /* the title gets its own line, not a narrow column */
