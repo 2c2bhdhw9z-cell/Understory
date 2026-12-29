@@ -122,4 +122,21 @@ The same 36 "Not tried" lines, tried in a real browser with a fresh account.
 | 3: Board L200; Contacts L327; Journal L426 L437; Ledger L445 L452 L456; Music L501 | 8 | 8 | 0 | 28 tried, 28 passed |
 | 4 (partial): Mycelium L507; Reader L530; Rootbound L563 | 3 | 3 | 0 | 31 tried, 31 passed |
 
-Not yet tried: L527 L538 L541 L549 L561.
+L527 L538 L541 L549 L561 are in the third pass below.
+
+## Third pass (os-quality-9)
+
+Real clicks and drags on fresh accounts, apps opened from All apps. All 8 lines passed, sub-steps included.
+
+| Line | What was checked |
+| --- | --- |
+| L327 Contacts | From this computer; same file again imports 0 and reports 2 already here; From Files; Undo removes only that import; open .vcf in Files and confirm Import |
+| L507 Mycelium | First and Second item from the default folders, Link them; then the Link two items button |
+| L527 Reader | Drag, colour, change colour, remove, Undo |
+| L538 Rings | Pointer on today shows date and item; older rings show date and "A quiet day" |
+| L541 Rings | Week, Month, Quarter draw 7, 30 and 91 days |
+| L549 Rings | Items by date, Notes, Tasks and All apps chips, search |
+| L561 Rootbound | One win and two losses: winner, reason, score; See the board; Play again gives a new patch |
+| L631 Sketch | Save with the default name, file in Files > Pictures, Ctrl+S overwrites it without asking, download arrow gives a PNG |
+
+Totals for the 90 sampled lines: 85 passed, 5 partly tried (the "Partly tried" list above), 0 failed, 0 without a verdict.
