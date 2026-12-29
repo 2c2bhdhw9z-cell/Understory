@@ -51,7 +51,11 @@ html.phone .modal { max-height: 100%; }
 html.phone .palette-back { padding: calc(50px + env(safe-area-inset-top)) 8px 8px; }
 html.phone .palette { max-height: 100%; }
 html.phone .palette-item { min-height: 46px; }
-html.phone .toasts { top: calc(50px + env(safe-area-inset-top)); bottom: auto; left: 8px; right: 8px; align-items: stretch; }
+html.phone .toasts { left: 8px; right: 8px; align-items: stretch; }
+/* Messages sit at the bottom, clear of back, close and the app's toolbar; while typing they move up, clear of the field. */
+html.phone .toasts { top: auto; bottom: calc(8px + env(safe-area-inset-bottom)); }
+html.phone body:not(:has(.desktop.app-open)) .toasts { bottom: calc(84px + env(safe-area-inset-bottom)); }
+html.phone:has(:is(input:not([type='checkbox'], [type='radio'], [type='range']), textarea, [contenteditable='true']):focus) .toasts { top: calc(92px + env(safe-area-inset-top)); bottom: auto; }
 html.phone .toast { max-width: none; }
 html.phone .launcher { padding: 12px 8px calc(12px + env(safe-area-inset-bottom)); gap: 12px; }
 html.phone .launcher-groups { grid-template-columns: 1fr; }

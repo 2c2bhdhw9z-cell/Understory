@@ -53,7 +53,7 @@ const touchSheet = () => [
   ['Anywhere', [
     ['Tap', 'Open or choose'],
     ['Touch and hold', 'A menu for what is under your finger: the desktop, a file, a plant, a dock icon'],
-    ['Double-tap', 'Open, as a double-click does'],
+    ['Double-tap', 'Open an item'],
   ]],
   ['Top bar', [
     ['Layers', 'Open apps and clearings'],

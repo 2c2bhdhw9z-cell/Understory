@@ -52,7 +52,7 @@ const chapterFor = (c) => {
   return t ? { ...c, ...t, text: (!isPhone() && t.wide) || t.text || c.text } : c;
 };
 const howTo = (d) => (isPhone() && d.phone) || (isTouch() && d.touch) || d.how;
-const moves = () => [['Tap', 'Open or choose'], ['Touch and hold', 'A menu for what is under your finger'], ['Double-tap', 'Open, as a double-click does'],
+const moves = () => [['Tap', 'Open or choose'], ['Touch and hold', 'A menu for what is under your finger'], ['Double-tap', 'Open an item'],
   isPhone() && ['‹', 'Back to the home screen'], ['Layers button', 'Open apps and clearings'], ['Search button', 'Find and do anything'], ['Grid button', 'All apps'], ['Your initial', 'Lock, settings, sign out']].filter(Boolean);
 
 const KEYS = [['Ctrl+K', 'Forage: find and do anything'], ['Ctrl+/', 'Every shortcut on one sheet'], ['Alt+A', 'All apps'], ['Alt+E', 'Canopy view'],
