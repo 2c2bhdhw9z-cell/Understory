@@ -42,13 +42,19 @@ export const api = {
 
 /** One EventSource per page; server events are re-published on the bus. */
 export function connectEvents() {
-  const source = new EventSource(`/api/events?client=${clientId}&user=${encodeURIComponent(session.user?.id || '')}`);
-  // A refused reconnect (signed out, or someone else signed in) closes for good: ask once, which reloads on 401.
-  source.onerror = () => { if (source.readyState === EventSource.CLOSED) api.get('/api/settings').catch(() => {}); };
-  source.onmessage = (e) => {
-    const ev = JSON.parse(e.data);
-    if (ev.type === 'db') bus.emit('db:' + ev.collection, ev);
-    bus.emit(ev.type, ev);
+  let source;
+  const open = () => {
+    source = new EventSource(`/api/events?client=${clientId}&user=${encodeURIComponent(session.user?.id || '')}`);
+    // A refused reconnect (signed out, or someone else signed in) closes for good: ask once, which reloads on 401.
+    source.onerror = () => { if (source.readyState === EventSource.CLOSED) api.get('/api/settings').catch(() => {}); };
+    source.onmessage = (e) => {
+      const ev = JSON.parse(e.data);
+      if (ev.type === 'db') bus.emit('db:' + ev.collection, ev);
+      bus.emit(ev.type, ev);
+    };
   };
-  return source;
+  open();
+  // A reconnect refused because the screen was locked closes for good too. Without a new stream,
+  // a later lock or sign-out in another tab would never reach this page.
+  bus.on('unlocked', () => { if (source.readyState === EventSource.CLOSED) open(); });
 }

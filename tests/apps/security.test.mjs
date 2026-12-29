@@ -391,6 +391,19 @@ async function browserTests() {
     await page.getByRole('button', { name: 'Unlock' }).click();
     await page.locator('.dock').waitFor();
 
+    // A live stream the server refused while locked is opened again after unlock, so later locks still arrive.
+    const second = await os.newPage({ context: page.context() });
+    let streams = 0;
+    await second.route('**/api/events*', (route) => (streams++ ? route.continue() : route.fulfill({ status: 423, contentType: 'application/json', body: '{}' })));
+    await second.goto(os.base);
+    await second.locator('.dock').waitFor();
+    await until(() => streams === 1, 'the stream is refused once');
+    await sleep(2000);
+    assert.equal(streams, 1, 'the browser does not retry by itself');
+    await second.evaluate(async () => (await import('/core/bus.js')).bus.emit('unlocked'));
+    await until(() => streams === 2, 'the stream is opened again');
+    await second.close();
+
     // Someone else signs in from the old tab: Ada's desktop goes away instead of carrying on as them.
     await stale.getByRole('button', { name: 'Create an account' }).click();
     await stale.getByLabel('Username').fill('eve');

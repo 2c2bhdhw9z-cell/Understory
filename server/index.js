@@ -134,6 +134,7 @@ function sendBytes(c, node, data, download) {
     'Content-Length': data.length,
     'Cache-Control': 'no-store',
     'X-Content-Type-Options': 'nosniff',
+    'Cross-Origin-Resource-Policy': 'same-origin',
     // Stored files never run scripts in the OS origin.
     'Content-Security-Policy': "sandbox; default-src 'none'; img-src data: 'self'; media-src 'self'; style-src 'unsafe-inline'",
   };
@@ -250,7 +251,7 @@ async function api(req, res, url) {
   }
   const result = await r.handler(ctx);
   if (result !== undefined && !res.headersSent) {
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store', 'Cross-Origin-Resource-Policy': 'same-origin' });
     res.end(JSON.stringify(result));
   }
 }
