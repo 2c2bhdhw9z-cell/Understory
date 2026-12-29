@@ -323,6 +323,21 @@ await withOS(async (os) => {
   await page.keyboard.press('Escape');
   await selection([]);
 
+  step('keyboard: Enter, Backspace, context menu key, Ctrl+F');
+  await item('Trip plans 2027').click();
+  await page.keyboard.press('Enter');
+  await win.getByText('This folder is empty').waitFor();
+  await page.keyboard.press('Backspace');
+  await selection(['Trip plans 2027']);
+  await page.keyboard.press('Shift+F10');
+  await menu(/^Open in new window/).waitFor();
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Control+f');
+  await page.keyboard.type('tone', { delay: 40 });
+  await until(async () => (await names()).join() === 'tone.wav', 'Ctrl+F filters');
+  await page.keyboard.press('Escape');
+  await item('Plan.md').waitFor();
+
   step('copy, cut, paste, duplicate and clashes');
   await item('field-notes.txt').click();
   await item('budget.csv').click({ modifiers: ['Control'] });
@@ -610,6 +625,20 @@ await withOS(async (os) => {
   await place('Music').click();
   await win.getByRole('button', { name: 'Create it again' }).click();
   await win.getByText('This folder is empty').waitFor();
+
+  step('two windows: drag a file from one into the other');
+  await go('Pictures');
+  const twin = await os.open('files', { path: '/Downloads' });
+  await twin.getByRole('option', { name: 'dropped.txt', exact: true }).waitFor();
+  await page.keyboard.press('Alt+ArrowRight');
+  await win.locator('.titlebar').click({ position: { x: 120, y: 12 } });
+  await page.keyboard.press('Alt+ArrowLeft');
+  await item('field-notes (2).txt').dragTo(twin.locator('.files-view'), { targetPosition: { x: 200, y: 400 } });
+  await twin.getByRole('option', { name: 'field-notes (2).txt', exact: true }).waitFor();
+  await item('field-notes (2).txt').waitFor({ state: 'detached' });
+  await twin.getByRole('option', { name: 'field-notes (2).txt', exact: true }).dragTo(item('dusk.png'), { force: true }); // not a folder: nothing happens
+  await twin.getByRole('button', { name: 'Close', exact: true }).click();
+  await page.keyboard.press('Alt+ArrowDown');
 
   step('args: {path} and {path, select}; the folder is remembered');
   const second = await os.open('files', { path: '/Pictures', select: '/Pictures/dusk.png' });
