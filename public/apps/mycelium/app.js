@@ -1,7 +1,7 @@
 // Mycelium: everything you have linked with Roots, drawn as one living web.
 import { html, render, useState, useEffect, useRef, usePref, Button, IconButton, Icon, SearchBox, Switch, cls, fmt } from '@os/ui';
 import { openLinked } from '/core/roots.js';
-import { isTouch } from '/core/device.js';
+import { isPhone, isTouch } from '/core/device.js';
 import { plain } from '/apps/notes/md.js';
 import { createWeb, colorFor } from './web.js';
 
@@ -311,10 +311,10 @@ function Mycelium({ ctx }) {
           ${!results.length && html`<div class="muted small pad">Nothing is called that.</div>`}
         </div>`}
       </div>
-      <${Button} icon="link" small onClick=${linkTwo}>${narrow ? 'Link' : 'Link two items'}<//>
-      <${Button} icon="sprout" small onClick=${growDialog}>${narrow ? 'Path' : 'Grow a path'}<//>
-      <${Button} icon=${replay === null ? 'play' : 'square'} small disabled=${!links.length} title="Watch the web grow in the order you linked things" onClick=${() => { setSelected(null); setPath(null); setReplay(replay === null ? 0 : null); }}>${replay !== null ? 'Stop' : narrow ? 'Replay' : 'Replay growth'}<//>
-      <${Switch} checked=${unlinked} onChange=${setUnlinked} label=${narrow ? 'Unlinked' : 'Unlinked recent items'} />
+      <${Button} icon="link" small onClick=${linkTwo}>${narrow || isPhone() ? 'Link' : 'Link two items'}<//>
+      <${Button} icon="sprout" small onClick=${growDialog}>${narrow || isPhone() ? 'Path' : 'Grow a path'}<//>
+      <${Button} icon=${replay === null ? 'play' : 'square'} small disabled=${!links.length} title="Watch the web grow in the order you linked things" onClick=${() => { setSelected(null); setPath(null); setReplay(replay === null ? 0 : null); }}>${replay !== null ? 'Stop' : narrow || isPhone() ? 'Replay' : 'Replay growth'}<//>
+      <${Switch} checked=${unlinked} onChange=${setUnlinked} label=${narrow || isPhone() ? 'Unlinked' : 'Unlinked recent items'} />
     </div>
     ${types.length > 0 && html`<div class="mycelium-types" role="group" aria-label="Filter by type">
       ${types.map(([label, count]) => html`<button type="button" key=${label} class=${cls('mycelium-type', hidden.includes(label) && 'off')} aria-pressed=${!hidden.includes(label)}

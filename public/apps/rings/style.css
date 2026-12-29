@@ -62,3 +62,7 @@ html.touch .rings-week { height: 72px; }
 html.touch .rings-best { min-height: 36px; }
 html.phone .rings-app .toolbar .btn { min-height: 36px; }
 html.phone .rings-app .segmented button { min-height: 32px; }
+@media (orientation: landscape) {
+  html.phone .rings-caption { display: none; }
+  html.phone .rings-stage { padding: 4px; }
+}

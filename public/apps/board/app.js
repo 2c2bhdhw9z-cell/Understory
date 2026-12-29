@@ -802,7 +802,7 @@ function Board({ ctx }) {
     addEventListener('blur', letGo);
     const theme = new MutationObserver(redraw);
     theme.observe(document.documentElement, { attributes: true });
-    const size = new ResizeObserver(([entry]) => { setNarrow(entry.contentRect.width < 760); redraw(); });
+    const size = new ResizeObserver(([entry]) => { setNarrow(isPhone() || entry.contentRect.width < 760); redraw(); });
     size.observe(root.current);
     const wheel = (e) => {
       e.preventDefault();

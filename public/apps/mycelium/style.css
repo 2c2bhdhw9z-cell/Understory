@@ -52,3 +52,12 @@ html.phone .mycelium-head .btn { padding-inline: 10px; }
 html.phone .mycelium-head { flex-wrap: wrap; }
 html.phone .mycelium-head .btn .icon { display: none; }
 html.phone .mycelium-find { flex-basis: 100%; max-width: none; }
+@media (orientation: landscape) {
+  /* One row of controls, so the web keeps most of the short screen. */
+  html.phone .mycelium-head { flex-wrap: nowrap; padding-block: 4px; }
+  html.phone .mycelium-find { flex: 1 1 140px; }
+  html.phone .mycelium-types { padding-block: 3px; }
+  html.phone .mycelium-type { min-height: 32px; }
+  html.phone .mycelium-tip { display: none; }
+  html.phone .mycelium-banner { bottom: 52px; }
+}

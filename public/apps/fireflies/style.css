@@ -102,3 +102,10 @@ html.phone .fireflies-say { font-size: 14px; min-height: 40px; padding-block: 6p
 html.touch .fireflies-cell:hover { filter: none; }
 html.touch .fireflies-tools .btn, html.touch .fireflies-benchbtns .btn, html.touch .fireflies-garden .btn, html.touch .fireflies-earlier .btn { min-height: 38px; }
 html.touch .fireflies-garden .iconbtn { width: 38px; height: 38px; }
+@media (orientation: landscape) {
+  /* The garden beside its controls, so the squares stay finger sized on a short screen. */
+  html.phone .fireflies-play { display: grid; grid-template-columns: 1fr 250px; grid-template-rows: minmax(0, 1fr) auto; }
+  html.phone .fireflies-play .fireflies-stage { grid-column: 1; grid-row: 1 / 3; }
+  html.phone .fireflies-play .toolbar { grid-column: 2; grid-row: 1; align-content: start; overflow: auto; }
+  html.phone .fireflies-play .fireflies-say { grid-column: 2; grid-row: 2; }
+}

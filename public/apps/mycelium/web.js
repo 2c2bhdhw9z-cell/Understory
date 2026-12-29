@@ -249,8 +249,9 @@ export function createWeb(canvas, host, on) {
     const x0 = Math.min(...list.map((n) => n.x)) - 60; const x1 = Math.max(...list.map((n) => n.x)) + 60;
     const y0 = Math.min(...list.map((n) => n.y)) - 40; const y1 = Math.max(...list.map((n) => n.y)) + 50;
     // On a phone the tip sits above the web and the two control pills below it: fit between them.
-    const top = isPhone() ? 30 : 0;
-    const room = height - top - (isPhone() ? 100 : 0);
+    const upright = isPhone() && width < 600;
+    const top = upright ? 30 : 0;
+    const room = height - top - (upright ? 100 : isPhone() ? 40 : 0);
     const z = clamp(Math.min(width / (x1 - x0), room / (y1 - y0)), 0.2, 1.5);
     const next = { z, x: width / 2 - ((x0 + x1) / 2) * z, y: top + room / 2 - ((y0 + y1) / 2) * z };
     if (animate) glide = next; else view = next;

@@ -61,3 +61,7 @@ html.phone .board-name { max-width: 110px; }
 html.phone .board-side { width: min(280px, 82%); }
 html.phone .board-item .iconbtn { width: 40px; height: 40px; }
 html.phone .board-item-name { min-height: 44px; }
+@media (orientation: landscape) {
+  html.phone .board-bar:not(.board-style) { grid-template-columns: repeat(18, 1fr); }
+  html.phone .board-side { width: 280px; }
+}
