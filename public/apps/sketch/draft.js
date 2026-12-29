@@ -4,6 +4,15 @@ import { makeCanvas, newKey } from './engine.js';
 
 const PIECE = 2_000_000;
 
+/** PNG text of a canvas, encoded without freezing the brush. */
+const encode = (canvas) => new Promise((resolve, reject) => canvas.toBlob((blob) => {
+  if (!blob) return reject(new Error('A layer could not be encoded.'));
+  const reader = new FileReader();
+  reader.onload = () => resolve(reader.result);
+  reader.onerror = () => reject(reader.error);
+  reader.readAsDataURL(blob);
+}, 'image/png'));
+
 const load = (url) => new Promise((resolve, reject) => {
   const img = new Image();
   img.onload = () => resolve(img);
@@ -43,7 +52,7 @@ export function draftStore(ctx) {
         const rev = lifted ? newKey() : l.rev;
         let entry = saved.get(l.key);
         if (!entry || entry.rev !== rev) {
-          const url = (lifted ? floating.canvas : l.canvas).toDataURL('image/png');
+          const url = await encode(lifted ? floating.canvas : l.canvas);
           const n = Math.ceil(url.length / PIECE);
           for (let i = 0; i < n; i++) {
             const id = `${l.key}.${rev}.${i}`;

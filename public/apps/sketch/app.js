@@ -1,5 +1,5 @@
 // Sketch: layered painting with leaf and mandala symmetry. The draft autosaves to the server.
-import { html, render, useState, useEffect, useRef, usePref, useAutosave, Button, IconButton, Icon, cls, fmt, downloadBlob } from '@os/ui';
+import { html, render, useState, useEffect, useLayoutEffect, useRef, usePref, useAutosave, Button, IconButton, Icon, cls, fmt, downloadBlob } from '@os/ui';
 import {
   makeCanvas, cloneCanvas, makeLayer, newDoc, newKey, snapshot, composite, flatten, transforms, SYMMETRY,
   Stroke, applyBuffer, constrain, drawShape, floodFill, rgbToHex,
@@ -117,7 +117,9 @@ function Sketch({ ctx }) {
   };
   const pushHistory = () => {
     S.undo.push(snapshot(S.doc));
-    if (S.undo.length > 40) S.undo.shift();
+    // Forty steps on everyday sizes, fewer on very large pictures so memory stays in hand.
+    const limit = Math.max(8, Math.min(40, Math.floor(8e7 / (S.doc.w * S.doc.h))));
+    while (S.undo.length > limit) S.undo.shift();
     S.redo = [];
   };
   const replaceLayer = (key, fn) => {
@@ -151,11 +153,30 @@ function Sketch({ ctx }) {
   };
   const deselect = () => { dropFloating(); S.sel = null; repaint(); refresh(); };
 
+  /** The box is always in the page, so it can take the keyboard at once: no first letter is lost. */
+  const sizeBox = (box) => {
+    box.style.height = 'auto';
+    box.style.height = box.scrollHeight + 'px';
+    box.cols = Math.max(12, ...box.value.split('\n').map((l) => l.length + 2));
+  };
+  const openText = (t) => {
+    const box = textBox.current;
+    const { view: v, font: f, color: c } = live.current;
+    S.text = t;
+    box.value = t.value;
+    Object.assign(box.style, { display: 'block', left: v.x + t.x * v.z + 'px', top: v.y + t.y * v.z + 'px', font: `${f.size * v.z}px/1.25 ${f.family}`, color: c });
+    sizeBox(box);
+    box.focus({ preventScroll: true });
+    setText(t);
+  };
+  /** After a click in the side panel the keyboard goes back to the text being typed. */
+  const backToText = () => setTimeout(() => { if (S.text && !document.activeElement?.matches('input:not([type=range]), select')) textBox.current?.focus({ preventScroll: true }); });
   const placeText = () => {
     const t = S.text;
     if (!t) return;
     S.text = null;
     setText(null);
+    textBox.current.style.display = 'none';
     stageRef.current?.focus({ preventScroll: true });
     if (!t.value.trim() || !canPaint()) return saver.queue(true);
     const { font: f, color: c, opacity: o } = live.current;
@@ -487,8 +508,7 @@ function Sketch({ ctx }) {
         useColour();
         return;
       } else if (o.tool === 'text') {
-        S.text = { x: p.x, y: p.y, value: '' };
-        setText(S.text);
+        openText({ x: p.x, y: p.y, value: '' });
         return;
       } else if (o.tool === 'select') {
         if (inSel(p)) {
@@ -613,7 +633,7 @@ function Sketch({ ctx }) {
       if (!alive) return;
       if (found) {
         Object.assign(S, { doc: found.doc, path: found.path, dirty: found.dirty });
-        if (found.text) { S.text = found.text; setText(found.text); }
+        if (found.text) { S.text = found.text; setText(found.text); textBox.current.value = found.text.value; }
       } else S.doc = newDoc(1200, 800);
       refresh();
       requestAnimationFrame(() => { fit(); paint(); });
@@ -649,6 +669,8 @@ function Sketch({ ctx }) {
     const k = e.key.toLowerCase();
     if (mod && k === 's') { e.preventDefault(); save(e.shiftKey); return; }
     if (typing || !S.doc) return;
+    // Text is being typed but the keyboard wandered off (a colour was clicked): send the key back to the box.
+    if (S.text && !mod) { textBox.current.focus(); if (e.key === 'Escape') placeText(); return; }
     if (mod && k === 'z') { e.preventDefault(); e.shiftKey ? redo() : undo(); }
     else if (mod && k === 'y') { e.preventDefault(); redo(); }
     else if (mod && k === 'a') { e.preventDefault(); setTool('select'); S.sel = { x: 0, y: 0, w: S.doc.w, h: S.doc.h }; refresh(); }
@@ -708,7 +730,7 @@ function Sketch({ ctx }) {
   }, []);
 
   useEffect(() => { ctx.setTitle(S.doc ? `${S.dirty ? '• ' : ''}${S.path ? stem(S.path) : 'Untitled'}` : ''); }, [S.path, S.dirty, !!S.doc]);
-  useEffect(() => { if (text) requestAnimationFrame(() => textBox.current?.focus()); }, [text?.x, text?.y]);
+  useLayoutEffect(() => { if (text && textBox.current) sizeBox(textBox.current); }, [text?.x, text?.y, view.z, font.size, font.family]);
   useEffect(repaint);
 
   // ---------------------------------------------------------------- view tree
@@ -737,7 +759,7 @@ function Sketch({ ctx }) {
 
   const swatch = (c) => html`<button type="button" key=${c} class=${cls('sketch-swatch', c === color && 'active')} style=${`background:${c}`} title=${c} aria-label=${'Colour ' + c} onClick=${() => { setColor(c); setHexText(null); }}></button>`;
 
-  const panel = html`<div class=${cls('sketch-side', narrow && 'floating')}>
+  const panel = html`<div class=${cls('sketch-side', narrow && 'floating')} onPointerUp=${backToText} onChange=${backToText}>
     <div class="side-title">${TOOLS.find((t) => t[0] === tool)?.[2]}</div>
     ${SIZED.includes(tool) && html`<label class="sketch-slider"><span>Size</span><input type="range" aria-label="Size" min="1" max="200" value=${size} onInput=${(e) => setSizes({ ...sizes, [tool]: +e.target.value })} /><output>${size}</output></label>`}
     ${!['select', 'hand', 'eyedropper'].includes(tool) && html`<label class="sketch-slider"><span>Opacity</span><input type="range" aria-label="Opacity" min="1" max="100" value=${opacity} onInput=${(e) => setOpacity(+e.target.value)} /><output>${opacity}%</output></label>`}
@@ -818,10 +840,10 @@ function Sketch({ ctx }) {
             ${S.sel && html`<rect class="sketch-sel under" x=${S.sel.x} y=${S.sel.y} width=${S.sel.w} height=${S.sel.h} /><rect class="sketch-sel" x=${S.sel.x} y=${S.sel.y} width=${S.sel.w} height=${S.sel.h} />`}</svg>`}
         </div>
         <div class="sketch-ring" ref=${cursorRef}></div>
-        ${text && html`<textarea class="sketch-text" ref=${textBox} aria-label="Text to add" rows="1" spellcheck="false" defaultValue=${text.value}
-          style=${`left:${view.x + text.x * view.z}px;top:${view.y + text.y * view.z}px;font:${font.size * view.z}px/1.25 ${font.family};color:${color}`}
-          onInput=${(e) => { S.text = { ...S.text, value: e.target.value }; e.target.style.height = 'auto'; e.target.style.height = e.target.scrollHeight + 'px'; e.target.cols = Math.max(12, ...e.target.value.split('\n').map((l) => l.length + 2)); saver.queue(true); }}
-          onKeyDown=${(e) => { if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); placeText(); } }}></textarea>`}
+        <textarea class="sketch-text" ref=${textBox} aria-label="Text to add" rows="1" spellcheck="false"
+          style=${text ? `display:block;left:${view.x + text.x * view.z}px;top:${view.y + text.y * view.z}px;font:${font.size * view.z}px/1.25 ${font.family};color:${color}` : 'display:none'}
+          onInput=${(e) => { if (!S.text) return; S.text = { ...S.text, value: e.target.value }; sizeBox(e.target); saver.queue(true); }}
+          onKeyDown=${(e) => { if ((e.key === 'Enter' && !e.shiftKey) || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); placeText(); } }}></textarea>
       </div>
       ${(!narrow || drawer) && panel}
     </div>

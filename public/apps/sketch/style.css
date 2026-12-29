@@ -18,7 +18,7 @@
 .sketch-sel.under { stroke: #000; stroke-dasharray: none; }
 .sketch-ring { display: none; position: absolute; border-radius: 50%; border: 1px solid #fff; box-shadow: 0 0 0 1px #000a; pointer-events: none; }
 .sketch-text { position: absolute; min-width: 40px; margin: 0; padding: 0; border: 0; outline: 1px dashed var(--accent); background: transparent; resize: none; overflow: hidden; white-space: pre; caret-color: currentColor; }
-.sketch-side { width: 224px; flex: none; overflow: auto; padding: 4px 10px 14px; background: var(--surface-2); border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
+.sketch-side { width: 232px; flex: none; overflow: auto; padding: 4px 10px 14px; background: var(--surface-2); border-left: 1px solid var(--border); display: flex; flex-direction: column; gap: 8px; }
 .sketch-side > * { flex: none; }
 .sketch-side .side-title { margin: 8px 0 0; }
 .sketch-side.floating { position: absolute; right: 0; top: 0; bottom: 0; z-index: 20; box-shadow: var(--shadow); }
