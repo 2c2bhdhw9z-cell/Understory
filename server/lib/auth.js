@@ -79,9 +79,14 @@ export class Auth {
     return true;
   }
 
+  /** guard() for a user's password. The demo's is public, so limiting it would only let one visitor shut out the rest. */
+  attempt(key, username, ok) {
+    return String(username || '').toLowerCase() === 'demo' ? ok() : this.guard(key, ok);
+  }
+
   login({ username, password }) {
     const user = this.findByName(username);
-    const ok = this.guard('login:' + String(username || '').toLowerCase().slice(0, 64), () => !!user && this.checkPassword(user, password));
+    const ok = this.attempt('login:' + String(username || '').toLowerCase().slice(0, 64), username, () => !!user && this.checkPassword(user, password));
     if (!ok) throw new HttpError(401, 'Wrong username or password.');
     return user;
   }

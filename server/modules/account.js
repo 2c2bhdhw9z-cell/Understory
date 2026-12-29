@@ -72,6 +72,10 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
     if (!auth.guard('account:' + user.id, () => auth.checkPassword(user, password))) throw new HttpError(403, 'Wrong password.');
   }
 
+  /** Anyone can sign in to the demo, so nothing done there may shut out or rename it for the next visitor. */
+  const isDemo = (user) => user.username.toLowerCase() === 'demo';
+  const keepDemo = (user, message) => { if (isDemo(user)) throw new HttpError(403, `${message} Create your own account to try this.`); };
+
   function endSession(key) {
     events.emitSession(key, 'session-ended');
     events.dropSession(key);
@@ -89,6 +93,7 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
   route('GET', '/api/account', (c) => ({ user: auth.public(c.user), colors: AVATAR_COLORS, version }));
 
   route('PATCH', '/api/account/profile', async (c) => {
+    keepDemo(c.user, 'The shared demo account keeps its name.');
     const { displayName, color } = await body(c);
     const name = typeof displayName === 'string' ? displayName.trim() : '';
     if (displayName !== undefined && (!name || name.length > 40 || /[\x00-\x1f]/.test(name))) throw new HttpError(400, 'Display name: 1 to 40 characters.');
@@ -103,7 +108,7 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
   route('POST', '/api/account/password', async (c) => {
     const { current, password } = await body(c);
     // The demo button on the sign-in screen needs this password to stay as it is.
-    if (c.user.username.toLowerCase() === 'demo') throw new HttpError(403, 'The shared demo account keeps its password. Create your own account to set one.');
+    keepDemo(c.user, 'The shared demo account keeps its password.');
     if (typeof password !== 'string' || password.length < 4 || password.length > 200) throw new HttpError(400, 'The new password needs 4 to 200 characters.');
     checkPassword(c.user, current);
     if (password === current) throw new HttpError(400, 'The new password is the same as the current one.');
@@ -115,7 +120,8 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
 
   route('GET', '/api/account/sessions', (c) => {
     const connected = new Set([...events.clients].map((x) => x.sessionKey));
-    return auth.sessionsFor(c.user.id).map((s) => ({
+    // The demo's other sessions are other visitors: none of their business.
+    return auth.sessionsFor(c.user.id).filter((s) => !isDemo(c.user) || s.key === c.key).map((s) => ({
       id: s.sid,
       current: s.key === c.key,
       active: s.key === c.key || connected.has(s.key),
@@ -128,6 +134,7 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
   });
 
   route('DELETE', '/api/account/sessions/:id', (c) => {
+    keepDemo(c.user, 'Demo visitors cannot sign each other out.');
     const found = auth.sessionsFor(c.user.id).find((s) => s.sid === c.params.id);
     if (!found) throw new HttpError(404, 'No such session.');
     if (found.key === c.key) throw new HttpError(400, 'That is this session. Use Sign out instead.');
@@ -135,11 +142,15 @@ export default function ({ route, store, auth, vfs, db, events, system, hooks, p
     return { ok: true };
   });
 
-  route('POST', '/api/account/sessions/end-others', (c) => ({ ok: true, signedOut: endOthers(c.user.id, c.key) }));
+  route('POST', '/api/account/sessions/end-others', (c) => {
+    keepDemo(c.user, 'Demo visitors cannot sign each other out.');
+    return { ok: true, signedOut: endOthers(c.user.id, c.key) };
+  });
 
   // -------------------------------------------------------------- delete account
 
   route('POST', '/api/account/delete', async (c) => {
+    keepDemo(c.user, 'The shared demo account cannot be deleted.');
     const { password, confirm } = await body(c);
     const user = c.user;
     if (typeof confirm !== 'string' || confirm.trim().toLowerCase() !== user.username.toLowerCase()) throw new HttpError(400, 'Type your username to confirm.');

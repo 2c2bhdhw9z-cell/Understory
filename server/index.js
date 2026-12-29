@@ -100,7 +100,7 @@ route('POST', '/api/auth/lock', (c) => {
 }, { allowLocked: true });
 route('POST', '/api/auth/unlock', async (c) => {
   const { password } = await c.json();
-  if (!auth.guard('unlock:' + c.user.id, () => auth.checkPassword(c.user, password))) throw new HttpError(403, 'Wrong password.');
+  if (!auth.attempt('unlock:' + c.user.id, c.user.username, () => auth.checkPassword(c.user, password))) throw new HttpError(403, 'Wrong password.');
   auth.setLocked(c.key, false);
   return { locked: false };
 }, { allowLocked: true });
@@ -260,7 +260,10 @@ function serveStatic(res, pathname) {
   if (pathname === '/') file = path.join(publicDir, 'index.html');
   let data;
   try { data = fs.readFileSync(file); } catch { throw new HttpError(404, 'Not found.'); }
-  res.writeHead(200, { 'Content-Type': mimeFor(file), 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff' });
+  res.writeHead(200, {
+    'Content-Type': mimeFor(file), 'Cache-Control': 'no-cache', 'X-Content-Type-Options': 'nosniff',
+    'Content-Security-Policy': "frame-ancestors 'self'", // no other site may put the desktop in a frame and steer clicks
+  });
   res.end(data);
 }
 

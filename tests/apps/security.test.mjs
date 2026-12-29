@@ -238,6 +238,35 @@ async function apiTests() {
     assert.equal((await ada('GET', '/api/auth/me')).status, 200, 'accounts untouched');
     assert.deepEqual(readdirSync(dataDir).filter((f) => f !== 'shared').sort(), ['sessions.json', 'u', 'users.json']); // shared/ is chat's
 
+    // The demo is open to anyone, so one visitor cannot shut out, rename or wipe what others share through it.
+    const cred = { username: 'demo', password: 'understory' };
+    const visitor = browser();
+    const other = browser();
+    await visitor('POST', '/api/auth/register', cred);
+    await other('POST', '/api/auth/login', cred);
+    for (const [method, url2, body] of [
+      ['POST', '/api/account/password', { current: 'understory', password: 'mine now' }],
+      ['POST', '/api/account/delete', { password: 'understory', confirm: 'demo' }],
+      ['PATCH', '/api/account/profile', { displayName: 'Your Bank' }],
+      ['POST', '/api/account/sessions/end-others', {}],
+      ['DELETE', `/api/account/sessions/${(await other('GET', '/api/account/sessions')).data[0].id}`],
+    ]) assert.equal((await visitor(method, url2, body)).status, 403, `demo ${method} ${url2}`);
+    assert.equal((await visitor('GET', '/api/account/sessions')).data.length, 1, 'demo sees other visitors');
+    assert.equal((await visitor('DELETE', '/api/chat/rooms/demo-willow-brook')).status, 403);
+    const shared = (await visitor('POST', '/api/chat/rooms', { name: 'meet' })).data;
+    await bob('POST', `/api/chat/rooms/${shared.id}/messages`, { text: 'bob was here' });
+    assert.equal((await visitor('DELETE', `/api/chat/rooms/${shared.id}`)).status, 403, 'demo wipes bob');
+    for (let i = 0; i < 12; i++) {
+      await nobody('POST', '/api/auth/login', { username: 'demo', password: 'no' });
+      await visitor('POST', '/api/auth/unlock', { password: 'no' });
+    }
+    assert.equal((await other('POST', '/api/auth/login', cred)).status, 200, 'demo button blocked by wrong guesses');
+    await other('POST', '/api/auth/lock', {});
+    assert.equal((await other('POST', '/api/auth/unlock', { password: 'understory' })).status, 200);
+
+    // Other sites cannot frame the desktop.
+    assert.match((await nobody('GET', '/')).headers.get('content-security-policy'), /frame-ancestors 'self'/);
+
     // A token left unused past the cookie's lifetime stops working on the server, not only in the browser.
     server.kill();
     await sleep(200);

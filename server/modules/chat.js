@@ -112,6 +112,10 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
   route('DELETE', '/api/chat/rooms/:id', (c) => {
     const r = room(c);
     if (r.type !== 'room' || r.createdBy !== c.user.id) throw new HttpError(403, 'Only the person who made a room can delete it.');
+    // Anyone can be the demo, so it must not be a way to wipe what other people wrote, or the demo's own room.
+    if (c.user.username.toLowerCase() === 'demo' && (r.id.startsWith('demo-') || log(r.id).some((m) => m.from !== c.user.id && !m.deleted))) {
+      throw new HttpError(403, 'The demo account cannot delete this room.');
+    }
     delete rooms()[r.id];
     saveRooms();
     store.remove(`shared/chat/messages/${r.id}.json`);
@@ -221,7 +225,7 @@ export default function ({ route, store, auth, events, system, hooks, HttpError 
 
   route('POST', '/api/chat/viewing', async (c) => {
     const { room: rid } = await c.json();
-    const key = c.meta.clientId || c.key;
+    const key = `${c.user.id}:${c.meta.clientId || c.key}`; // a borrowed client id must not touch another's entry
     if (rid) viewing.set(key, { uid: c.user.id, room: room(c, String(rid)).id, at: Date.now() });
     else viewing.delete(key);
     return { ok: true };
