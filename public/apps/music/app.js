@@ -112,6 +112,7 @@ function Music({ ctx }) {
   const [playlists, lists] = useCollection(ctx, 'playlists');
   const durationOf = useDurations(ctx, files);
   const [view, setView] = usePref(ctx, 'view', 'library');
+  const [sort, setSort] = usePref(ctx, 'sort', 'name');
   const [query, setQuery] = useState('');
   const [, setTick] = useState(0);
   const [working, setWorking] = useState('');
@@ -223,10 +224,10 @@ function Music({ ctx }) {
     let list;
     if (shownView === 'queue') list = st.queue.map((id) => byId.current.get(id)).filter(Boolean);
     else if (playlist) list = playlist.tracks.map((id) => byId.current.get(id)).filter(Boolean);
-    else list = files;
+    else list = sort === 'new' ? files.slice().sort((a, b) => b.created - a.created) : files;
     const q = query.trim().toLowerCase();
     return q ? list.filter((f) => f.path.toLowerCase().includes(q)) : list;
-  }, [files, shownView, playlist, query, st.queue.join()]);
+  }, [files, shownView, playlist, query, sort, st.queue.join()]);
 
   // ---------------------------------------------------------------- playlists and file actions
 
@@ -256,6 +257,14 @@ function Music({ ctx }) {
       const gone = await ctx.fs.trash(file.path);
       ctx.toast(`Moved “${title(file)}” to the Trash`, { action: 'Undo', onAction: () => ctx.fs.restore(gone?.id || file.id).catch((e) => ctx.toast(e.message)) });
     } catch (e) { ctx.toast(e.message); }
+  };
+
+  const rename = async (file) => {
+    const ext = file.name.slice(file.name.lastIndexOf('.'));
+    const name = (await ctx.prompt('Song name', { title: 'Rename file', value: title(file), ok: 'Rename' }))?.trim();
+    if (!name || name === title(file)) return;
+    if (name.includes('/')) { ctx.toast('A name cannot contain “/”.'); return; }
+    ctx.fs.move(file.path, ctx.paths.join(ctx.paths.dirname(file.path), name + ext)).catch((e) => ctx.toast(e.message));
   };
 
   const playTrack = (i) => {
@@ -290,6 +299,8 @@ function Music({ ctx }) {
       );
     }
     items.push(
+      { label: 'Rename file…', icon: 'pencil', onClick: () => rename(file) },
+      { label: 'Download', icon: 'download', onClick: () => Object.assign(document.createElement('a'), { href: ctx.fs.url(file.path, { download: true }), download: file.name }).click() },
       { label: 'Show in Files', icon: 'folder-open', onClick: () => ctx.openApp('files', { path: ctx.paths.dirname(file.path) }) },
       { label: 'Move file to Trash', icon: 'trash-2', danger: true, onClick: () => trash(file) },
     );
@@ -475,6 +486,7 @@ function Music({ ctx }) {
           ${playlist && html`<${IconButton} icon="pencil" title="Rename playlist" size=${15} onClick=${() => renamePlaylist(playlist)} />
             <${IconButton} icon="trash-2" title="Delete playlist" size=${15} onClick=${() => deletePlaylist(playlist)} />`}
           <div class="spacer"></div>
+          ${shownView === 'library' && files?.length > 1 && html`<${Segmented} value=${sort} onChange=${setSort} options=${[{ value: 'name', label: 'A–Z' }, { value: 'new', label: 'Newest' }]} />`}
           ${shownView === 'now' ? html`
             <${Segmented} value=${vizMode} onChange=${setVizMode} options=${[{ value: 'bars', label: 'Bars' }, { value: 'wave', label: 'Wave' }]} />` : shownView === 'queue' ? html`
             <${Button} small icon="list" disabled=${!st.queue.length} onClick=${() => newPlaylist(st.queue.slice())}>Save as playlist<//>

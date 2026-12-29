@@ -176,6 +176,24 @@ await withOS(async (os) => {
   await win.getByLabel('Choose audio files').setInputFiles({ name: 'Picked.wav', mimeType: 'audio/wav', buffer: Buffer.from(await page.evaluate(async () => [...new Uint8Array(await (await fetch('/api/fs/raw?path=/Music/Owl%20Walk.wav')).arrayBuffer())])) });
   await until(async () => (await rows()).includes('Picked'), 'picked file uploaded');
 
+  step('rename, sort by newest, download');
+  await more('Picked');
+  await menuItem('Rename file…').click();
+  await modal.locator('input').fill('Field Notes');
+  await modal.getByRole('button', { name: 'Rename' }).click();
+  await until(async () => (await rows()).includes('Field Notes'), 'renamed');
+  await win.getByRole('tab', { name: 'Newest' }).click();
+  await until(async () => (await rows())[0] === 'Field Notes', 'newest first');
+  await more('Field Notes');
+  const [download] = await Promise.all([page.waitForEvent('download'), menuItem('Download').click()]);
+  assert.equal(download.suggestedFilename(), 'Field Notes.wav');
+  await win.getByRole('tab', { name: 'A–Z' }).click();
+  await more('Field Notes');
+  await menuItem('Rename file…').click();
+  await modal.locator('input').fill('Picked');
+  await modal.getByRole('button', { name: 'Rename' }).click();
+  await until(async () => (await rows()).includes('Picked'), 'renamed back');
+
   step('move a file to the trash and undo');
   await more('Picked');
   await menuItem('Move file to Trash').click();
