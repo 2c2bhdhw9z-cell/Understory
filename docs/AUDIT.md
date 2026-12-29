@@ -119,3 +119,7 @@ The same 36 "Not tried" lines, tried in a real browser with a fresh account.
 | --- | --- | --- | --- | --- |
 | 1: Sketch L620 L621 L623 L626 L631; Slides L637 L640 L645 L653 L657 | 10 | 10 | 0 | 10 tried, 10 passed |
 | 2: Studio L663 L669 L673 L678; Terminal L703 L706 L720; Writer L727 L728 L748 | 10 | 10 | 0 | 20 tried, 20 passed |
+| 3: Board L200; Contacts L327; Journal L426 L437; Ledger L445 L452 L456; Music L501 | 8 | 8 | 0 | 28 tried, 28 passed |
+| 4 (partial): Mycelium L507; Reader L530; Rootbound L563 | 3 | 3 | 0 | 31 tried, 31 passed |
+
+Not yet tried: L527 L538 L541 L549 L561.
