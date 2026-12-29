@@ -119,6 +119,31 @@ async function apiTests() {
     assert.equal((await ada('GET', '/api/links')).data.links.length, 1, 'bob cannot unlink');
     assert.equal((await ada('GET', '/api/notifications')).data.filter((n) => n.id === notice.id).length, 1);
     assert.equal((await ada('GET', '/api/reminders')).data.length, 1);
+    // Mail drafts, attachments and direct messages belong to their owners alone.
+    const carol = browser();
+    const carolUser = (await carol('POST', '/api/auth/register', { username: 'carol', password: 'secret4' })).data.user;
+    const draft = (await ada('POST', '/api/mail/drafts', { subject: SECRET, body: SECRET })).data;
+    const att = (await ada('POST', `/api/mail/drafts/${draft.id}/attach`, { path: file.path })).data.attachments[0];
+    const dm = (await ada('POST', '/api/chat/dm', { userId: carolUser.id })).data;
+    const said = (await ada('POST', `/api/chat/rooms/${dm.id}/messages`, { text: SECRET })).data;
+    const room = `/api/chat/rooms/${dm.id}`;
+    for (const [method, url, body] of [
+      ['PUT', `/api/mail/drafts/${draft.id}`, { body: 'x' }], ['POST', `/api/mail/drafts/${draft.id}/send`, { to: ['bob'] }],
+      ['POST', `/api/mail/drafts/${draft.id}/attach`, { path: '/Documents' }], ['DELETE', `/api/mail/drafts/${draft.id}/attach/${att.id}`],
+      ['POST', '/api/mail/drafts', { forwardOf: draft.id }], ['PATCH', `/api/mail/${draft.id}`, { read: true }], ['DELETE', `/api/mail/${draft.id}`],
+      ['GET', `/api/mail/${draft.id}/att/${att.id}`], ['POST', `/api/mail/${draft.id}/att/${att.id}/save`, {}],
+      ['GET', `${room}/messages`], ['POST', `${room}/messages`, { text: 'x' }], ['PATCH', `${room}/messages/${said.id}`, { text: 'x' }],
+      ['DELETE', `${room}/messages/${said.id}`], ['POST', `${room}/messages/${said.id}/react`, { emoji: '\u{1F33F}' }],
+      ['POST', `${room}/follow`, { follow: true }], ['POST', `${room}/typing`, {}], ['POST', `${room}/read`, {}], ['POST', '/api/chat/viewing', { room: dm.id }], ['DELETE', room],
+    ]) {
+      const res = await bob(method, url, body);
+      assert.equal(res.status, 404, `bob ${method} ${url}`);
+    }
+    for (const url of ['/api/mail', '/api/chat', `/api/chat/search?q=${SECRET}`, '/api/notifications']) {
+      assert.ok(!JSON.stringify((await bob('GET', url)).data).includes(SECRET), `bob sees ada in ${url}`);
+    }
+    await sleep(200);
+    assert.ok(!bobStream.text.includes(SECRET) && !bobStream.text.includes(dm.id), 'bob hears the direct message');
     bobStream.stop();
 
     // Signed out: everything but health, register and sign-in says 401.
@@ -211,7 +236,7 @@ async function apiTests() {
     assert.equal(imported.status, 200, JSON.stringify(imported.data));
     assert.ok(imported.data.invalid >= 3, JSON.stringify(imported.data));
     assert.equal((await ada('GET', '/api/auth/me')).status, 200, 'accounts untouched');
-    assert.deepEqual(readdirSync(dataDir).sort(), ['sessions.json', 'u', 'users.json']);
+    assert.deepEqual(readdirSync(dataDir).filter((f) => f !== 'shared').sort(), ['sessions.json', 'u', 'users.json']); // shared/ is chat's
 
     // Wrong sign-ins cannot use up somebody else's unlock attempts.
     for (let i = 0; i < 12; i++) await nobody('POST', '/api/auth/login', { username: `unlock:${adaUser.id}`, password: 'no' });
