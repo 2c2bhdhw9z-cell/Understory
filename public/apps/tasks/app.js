@@ -377,8 +377,10 @@ function Tasks({ ctx }) {
 
   const move = (delta, extend) => {
     if (!visibleIds.length) return;
+    // The first arrow press from nowhere lands on the current row rather than stepping past it.
     const i = visibleIds.indexOf(current);
-    const next = visibleIds[Math.max(0, Math.min(visibleIds.length - 1, i < 0 ? 0 : i + delta))];
+    const step = document.activeElement?.closest('[data-task]') || openId ? delta : 0;
+    const next = visibleIds[Math.max(0, Math.min(visibleIds.length - 1, i < 0 ? 0 : i + step))];
     if (extend) {
       if (!selected.size) anchor.current = current;
       selectRange(next);
@@ -423,7 +425,10 @@ function Tasks({ ctx }) {
     // Space and Enter on a focused button press that button.
     if ((key === ' ' || key === 'Enter') && target.closest?.('button, a, summary')) return;
 
-    const ids = selected.size ? [...selected] : current ? [current] : [];
+    // Keys change only a task you can see is chosen: the selection, the focused row, or the open one.
+    const onRow = target.closest?.('[data-task]')?.dataset.task;
+    const chosen = onRow || openId;
+    const ids = selected.size ? [...selected] : chosen ? [chosen] : [];
     if (mod) {
       if (key === 'a') { done(); setSelected(new Set(visibleIds)); }
       else if (key === 'z' && !e.shiftKey) { done(); store.undoLast(); }
@@ -441,14 +446,14 @@ function Tasks({ ctx }) {
       ArrowUp: () => move(-1, e.shiftKey),
       Home: () => move(-visibleIds.length, e.shiftKey),
       End: () => move(visibleIds.length, e.shiftKey),
-      ArrowRight: () => (columns ? moveColumn(1) : current && open(current)),
+      ArrowRight: () => (columns ? moveColumn(1) : chosen && open(chosen)),
       ArrowLeft: () => (columns ? moveColumn(-1) : openId && closeDetail()),
       ' ': () => ids.length && setDone(ids, !ids.every((id) => store.get(id)?.done)),
       Delete: () => ids.length && remove(ids),
       Backspace: () => ids.length && remove(ids),
-      Enter: () => current && open(current, 'title'),
-      e: () => current && open(current, 'title'),
-      x: () => current && toggleSelect(current),
+      Enter: () => chosen && open(chosen, 'title'),
+      e: () => chosen && open(chosen, 'title'),
+      x: () => chosen && toggleSelect(chosen),
       t: () => ids.length && setDue(ids, today),
       m: () => ids.length && setDue(ids, addDays(today, 1)),
       0: () => ids.length && setPriority(ids, 0),

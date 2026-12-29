@@ -1,8 +1,8 @@
 // The detail pane: every field of one task. Keyed by task id, so fields never carry over.
 import { html, useState, useRef, Button, IconButton, Icon, cls, fmt } from '@os/ui';
 import { Roots, docRef } from '/core/roots.js';
-import { Check, Field, PRIORITY_NAMES } from './parts.js';
-import { isDate, isTime, addDays, hhmm, dueMoment, nextMonday, parseISO, isOverdue, repeatLabel, PRIORITY_LABELS } from './model.js';
+import { Check, Field, PRIORITY_NAMES, timeText } from './parts.js';
+import { isDate, parseClock, addDays, hhmm, dueMoment, nextMonday, parseISO, isOverdue, repeatLabel, PRIORITY_LABELS } from './model.js';
 
 const NEW_LIST = '\u0000new';
 export const cleanTag = (s) => s.replace(/^#+/, '').trim().replace(/\s+/g, '-').slice(0, 30);
@@ -14,22 +14,22 @@ export function Detail({ ctx, task, gone, store, tags, today, time, subtaskToTas
   const titleRef = useRef();
   const notesRef = useRef();
   const subInput = useRef();
-  const autoDue = useRef(false); // the date was filled in because a time was typed
+  const selectAll = useRef(false); // the click that focuses the time box selects it whole
 
   const id = task.id;
   const patch = (fields, delay) => !gone && store.patch(id, fields, delay);
   const current = () => store.get(id) || task;
 
-  const setDue = (due) => {
-    autoDue.current = false;
-    patch(due ? { due, ...(task.repeat === 'monthly' ? { monthDay: parseISO(due).getDate() } : {}) } : { due: '', time: '', repeat: null });
-  };
-  const setTime = (value) => {
-    if (!isTime(value)) return;
+  const setDue = (due) => patch(due ? { due, ...(task.repeat === 'monthly' ? { monthDay: parseISO(due).getDate() } : {}) } : { due: '', time: '', repeat: null });
+  // Read the time when the box is left (or on Enter). A time without a date means its next occurrence.
+  const shownTime = task.time ? timeText(task.due, task.time) : '';
+  const commitTime = (text) => {
+    if (gone || text.trim() === shownTime) return;
+    const value = parseClock(text);
+    if (value === null) return void ctx.toast(`“${text.trim()}” is not a time. Try 17:30 or 5pm.`);
     const now = current();
-    if (now.due && !autoDue.current) return patch({ time: value });
-    autoDue.current = true;
-    patch({ time: value, due: value > hhmm() ? today : addDays(today, 1) });
+    if (!value) return now.time && patch({ time: '' });
+    patch(now.due ? { time: value } : { time: value, due: value > hhmm() ? today : addDays(today, 1) });
   };
 
   const setRepeat = (value) => {
@@ -116,8 +116,10 @@ export function Detail({ ctx, task, gone, store, tags, today, time, subtaskToTas
       <div class="tasks-field">
         <span class="tasks-label"><${Icon} name="clock" size=${14} />Time</span>
         <div class="tasks-value tasks-inline">
-          <${Field} type="time" class="input" aria-label="Due time" value=${task.time} disabled=${gone} onType=${setTime}
-            onChange=${(e) => { if (!e.target.value) patch({ time: '' }); }} onBlur=${(v) => { if (!v && current().time) patch({ time: '' }); }} />
+          <${Field} type="text" class="input" aria-label="Due time" placeholder=${ctx.settings.get('clock24', true) ? 'e.g. 17:30' : 'e.g. 5:30 pm'} maxlength="12" autocomplete="off"
+            value=${shownTime} disabled=${gone} onBlur=${commitTime}
+            onFocus=${(e) => { e.target.select(); selectAll.current = true; }} onMouseUp=${(e) => { if (selectAll.current) e.preventDefault(); selectAll.current = false; }}
+            onKeyDown=${(e) => { if (e.key === 'Enter' && !e.isComposing) { e.preventDefault(); e.target.blur(); } }} />
           ${task.time && !gone && html`<${IconButton} icon="x" size=${13} title="Remove the time" onClick=${() => patch({ time: '' })} />`}
         </div>
       </div>

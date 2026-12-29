@@ -1,7 +1,7 @@
 // Tasks, clicked through like a person would. Shots: tests/shots/tasks-*.png
 import { withOS, expectText, assert, until, sleep } from '../harness.mjs';
 import { parseQuickAdd } from '../../public/apps/tasks/nlp.js';
-import { nextOccurrence, placeAt, normalize } from '../../public/apps/tasks/model.js';
+import { nextOccurrence, placeAt, normalize, parseClock } from '../../public/apps/tasks/model.js';
 
 // ---------------------------------------------------------------- the parser and repeat maths, without a browser
 {
@@ -32,6 +32,7 @@ import { nextOccurrence, placeAt, normalize } from '../../public/apps/tasks/mode
   const feb = nextOccurrence(rent, '2027-01-31');
   assert.equal(feb.due, '2027-02-28');
   assert.equal(nextOccurrence(normalize({ ...feb, id: 'b' }), '2027-02-28').due, '2027-03-31');
+  assert.deepEqual(['17:30', '5pm', '930', '9.15', 'noon', '12am', '', 'soon', '25:00'].map(parseClock), ['17:30', '17:00', '09:30', '09:15', '12:00', '00:00', '', null, null]);
   assert.deepEqual(placeAt([{ id: 'a', order: 1 }, { id: 'b', order: 2 }], [{ id: 'c', order: 9 }], 1), [{ id: 'c', order: 1.5 }]);
 }
 
@@ -182,7 +183,8 @@ await withOS(async (os) => {
   await detail.getByLabel('Due date').fill(day(2));
   await saved('Call mom about Sunday lunch', (t) => t.due === day(2), 'date saved');
   await detail.getByRole('button', { name: 'Tomorrow', exact: true }).click();
-  await detail.getByLabel('Due time').fill('18:30');
+  await os.type(detail.getByLabel('Due time'), '6.30pm'); // the old time is selected, so typing replaces it
+  await detail.getByLabel('Due time').press('Enter');
   await detail.getByLabel('Reminder').selectOption('60');
   await until(async () => (await reminderOf('Call mom about Sunday lunch'))?.at === new Date(`${day(1)}T17:30`).getTime(), 'reminder an hour before');
   await detail.getByRole('radio', { name: 'Low' }).click();

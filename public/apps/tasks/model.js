@@ -19,6 +19,22 @@ export const hhmm = (t = Date.now()) => { const d = new Date(t); return `${pad(d
 export const parseISO = (s) => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
 export const isDate = (s) => typeof s === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(s) && iso(parseISO(s)) === s;
 export const isTime = (s) => typeof s === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(s);
+/** "17:30", "5pm", "930", "noon" → 'HH:MM'; '' for an empty box; null if it is not a time. */
+export function parseClock(text) {
+  const s = String(text).trim().toLowerCase().replace(/\s+/g, '').replace(/[.h]/g, ':').replace(/:(?=[ap]m?$|$)/, '');
+  if (!s) return '';
+  if (s === 'noon') return '12:00';
+  if (s === 'midnight') return '00:00';
+  const m = /^(\d{1,2})(?::?([0-5]\d))?(a|p|am|pm)?$/.exec(s.replace(/([ap]):m:?$/, '$1m'));
+  if (!m) return null;
+  let h = Number(m[1]);
+  const min = Number(m[2] || 0);
+  if (m[3]) {
+    if (h < 1 || h > 12) return null;
+    h = (h % 12) + (m[3][0] === 'p' ? 12 : 0);
+  }
+  return h <= 23 ? `${pad(h)}:${pad(min)}` : null;
+}
 export const addDays = (s, n) => { const d = parseISO(s); d.setDate(d.getDate() + n); return iso(d); };
 export const diffDays = (a, b) => Math.round((parseISO(a) - parseISO(b)) / 86_400_000);
 const lastDay = (year, month) => new Date(year, month + 1, 0).getDate();
