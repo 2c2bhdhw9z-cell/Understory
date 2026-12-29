@@ -815,8 +815,8 @@ function Sketch({ ctx }) {
       <${IconButton} icon="undo-2" title="Undo (Ctrl+Z)" disabled=${!S.undo.length} onClick=${undo} />
       <${IconButton} icon="redo-2" title="Redo (Ctrl+Shift+Z)" disabled=${!S.redo.length} onClick=${redo} />
       <div class="sep"></div>
-      <select class="input sketch-sym" aria-label="Symmetry" title="Symmetry drawing" value=${sym.mode} onChange=${(e) => setSym({ ...sym, mode: e.target.value })}>${SYMMETRY.map((s) => html`<option value=${s.value}>${s.label}</option>`)}</select>
-      ${sym.mode === 'mandala' && html`<select class="input sketch-sym" aria-label="Mandala petals" value=${sym.segments} onChange=${(e) => setSym({ ...sym, segments: +e.target.value })}>${[3, 4, 5, 6, 8, 10, 12, 16].map((n) => html`<option value=${n}>${n} petals</option>`)}</select>`}
+      <select class="input sketch-sym" aria-label="Symmetry" title="Symmetry drawing" value=${sym.mode} onChange=${(e) => { setSym({ ...sym, mode: e.target.value }); stageRef.current.focus({ preventScroll: true }); }}>${SYMMETRY.map((s) => html`<option value=${s.value}>${s.label}</option>`)}</select>
+      ${sym.mode === 'mandala' && html`<select class="input sketch-sym" aria-label="Mandala petals" value=${sym.segments} onChange=${(e) => { setSym({ ...sym, segments: +e.target.value }); stageRef.current.focus({ preventScroll: true }); }}>${[3, 4, 5, 6, 8, 10, 12, 16].map((n) => html`<option value=${n}>${n} petals</option>`)}</select>`}
       <div class="spacer"></div>
       <${IconButton} icon="zoom-out" title="Zoom out" onClick=${() => zoomTo((z) => z / 1.25)} />
       <button type="button" class="btn btn-small btn-ghost sketch-zoom" title="Actual size" onClick=${() => zoomTo(1)}>${Math.round(view.z * 100)}%</button>
