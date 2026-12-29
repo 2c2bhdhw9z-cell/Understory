@@ -1,13 +1,13 @@
 ## Code
 
-- Project tree: open Code from All apps (the grid button on the dock, or Alt+A); the left side shows your Projects folder, where a click folds a folder or opens a file.
+- Starter projects: open Code from All apps (the grid button on the dock, or Alt+A), click "Templates", choose Web page, Fireflies, To-do app, JavaScript program, Markdown document or Python script, then "Create project".
+- Project tree: the left side shows your Projects folder; a click folds a folder or opens a file.
 - New file and new folder: click the "New file" or "New folder" icon above the editor (or right-click in the tree), type a name and press Enter; a path such as `notes/todo.js` creates the folder too.
-- Rename, duplicate and delete: right-click a file or folder for Rename, Duplicate and Delete, or click it and press F2 or Del; "Undo" in the message brings a deleted item back.
-- Starter projects: click "Templates", choose Web page, Fireflies, To-do app, JavaScript program, Markdown document or Python script, then "Create project".
+- Rename, duplicate and delete: right-click a file or folder for Rename, Duplicate and Delete, or click it and press F2 or Del; delete asks first, and "Undo" in the message brings it back.
 - Tabs with unsaved marks: open several files; a dot marks text not yet saved; close with ×, a middle click, or right-click a tab for "Close others" and "Close all".
 - Autosave and Ctrl+S: type and wait a second ("Saved" shows bottom right) or press Ctrl+S; reload the page and the text and open tabs are still there.
-- Syntax highlighting and line numbers: open .js, .ts, .json, .html, .css, .md, .py or .xml files; each is coloured.
-- Bracket matching and auto-close: type "(" or "{" and the partner appears; put the caret beside a bracket to see its match marked.
+- Syntax colours and line numbers: .js, .ts, .json, .html, .css, .md, .py and .xml files are coloured as code.
+- Bracket matching and auto-close: type "(" or "{" and the partner appears; click beside a bracket to see its match marked.
 - Find and replace in a file: press Ctrl+F (or the magnifier button in the toolbar), type a word and a replacement, then "next", "replace" or "replace all".
 - Go to line: press Ctrl+G (or click "Ln …" at the bottom), type a number and press Enter.
 - Multiple cursors: select a word and press Ctrl+D again and again (or Ctrl+click in several places), then type.
@@ -15,19 +15,15 @@
 - Autocomplete: in a .js file type "consol" (or press Ctrl+Space), then pick with the arrows and Enter.
 - Comment toggle: press Ctrl+/ or click the "#" button.
 - Word wrap and font size: click "Wrap off" or "A−" / "A+" at the bottom (also under "⋯"); both are remembered.
-- Theme follows the OS: switch light or dark in Settings; editor and syntax colours change with it.
-- Run JavaScript: open a .js file and click "Run" (or Ctrl+Enter); console output, console.table and errors with line numbers appear in the console.
-- Stop an endless loop: put `while (true) {}` in a .js file, click "Run", then "Stop"; the desktop stays responsive.
-- Imports between files: Templates > JavaScript program runs main.js, which imports lib.js.
-- Live page preview: Templates > Web page, then edit style.css; the preview updates as you type, uses the folder's CSS and JS, and shows console messages underneath (click its button).
-- Preview follows you: with a preview open, open another project's index.html and the preview switches to it; its title names the folder.
-- Markdown preview: open a .md file and click "Preview".
-- Format and check JSON: open a .json file and click "Format JSON"; invalid JSON gets a red mark on the bad line and the message names the line.
-- Search across files: click "Search" above the tree (Ctrl+Shift+F), type, and click a result to jump to it.
-- Replace across files: in Search fill "Replace with", click "All" and confirm.
+- Theme follows the desktop: switch Light or Dark in Settings; editor and code colours change with it.
+- Run JavaScript: Templates → "JavaScript program", then click "Run" (or Ctrl+Enter); main.js imports lib.js, and output, tables and errors with line numbers show in the console beside the code.
+- Endless loops are harmless: put `while (true) {}` in a .js file, click "Run" and then "Stop"; in a web page's script the preview stops the loop itself and says so.
+- Live page preview: Templates → "Web page", then edit style.css; the preview updates as you type, shows console messages underneath, and follows you when you open another project's page.
+- Markdown preview: open a .md file and click "Preview" (click again to hide it).
+- Format and check JSON: make a file ending in .json and click "Format JSON"; invalid JSON gets a red mark on the bad line and the message names the line.
+- Search and replace across files: click "Search" above the tree (Ctrl+Shift+F), type, and click a result to jump to it; fill "Replace with", click "All" and confirm.
 - File history: change a file, click the clock button, pick a version to see lines added and removed since, then "Restore this version".
 - Open from Files: double-click a .js, .ts, .json, .html, .css, .py or .xml file in Files and it opens in Code.
 - Go to file: press Ctrl+P (or the compass button), type part of a name and press Enter.
 - Drag to organise: drag a file or folder onto a folder in the tree to move it; drop files from your computer onto the tree to add them.
-- SVG and pictures: open an .svg file and click "Preview" to see it; clicking a picture in the tree opens it in its own app.
-- Safe preview: a page with an endless loop (`while (true) {}` in a script) is stopped after 1.5 s with a message, and the desktop stays usable.
+- SVG and pictures: open an .svg file and click "Preview" to see it; clicking a picture in the tree opens it in Gallery.
