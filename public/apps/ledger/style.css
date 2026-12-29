@@ -88,3 +88,5 @@
 .ledger-total td { font-weight: 700; }
 .ledger-legend button:disabled { cursor: default; color: var(--text); }
 .ledger-legend button:disabled:hover { background: transparent; }
+/* Below a form the empty state follows the content instead of overflowing it. */
+.ledger-main > * + .empty { height: auto; padding-top: 40px; }

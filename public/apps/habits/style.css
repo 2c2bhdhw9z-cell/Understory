@@ -66,3 +66,5 @@ button.habits-namecell { cursor: pointer; }
   .habits-add .input { min-width: 0; width: 100%; }
   .habits .toolbar > .spacer { display: none; }
 }
+/* Below the week bar the empty state follows the content instead of overflowing it. */
+.habits-main > * + .empty { height: auto; padding-top: 64px; }
