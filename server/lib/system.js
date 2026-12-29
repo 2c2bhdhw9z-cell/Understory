@@ -1,6 +1,6 @@
 import { HttpError, id } from './util.js';
 
-const DEFAULT_SETTINGS = { theme: 'dark', accent: 'moss', wallpaper: 'forest', sounds: true, clock24: true };
+const DEFAULT_SETTINGS = { theme: 'dark', accent: 'moss', wallpaper: 'forest', garden: true, sounds: true, clock24: true };
 
 /** Settings, per-app preferences, notifications, reminders and the activity log. */
 export class System {

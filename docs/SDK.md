@@ -62,3 +62,4 @@ CSS: `.app > .toolbar + .app-row > (.sidebar + .app-main) + .statusbar`, `.btn .
 
 ## Roots (links between any items)
 `import { Roots, docRef, fileRef } from '/core/roots.js'` then render `<${Roots} ctx=${ctx} item=${docRef('notes', note.id)} />` under an open item (`fileRef(info)` for files). Items come from `/api/search`, so your collection must be declared in the manifest. Server: `GET /api/links` returns the whole graph `{links, nodes}`.
+Shared data shapes and settings keys are in docs/DATA.md; read it too.
