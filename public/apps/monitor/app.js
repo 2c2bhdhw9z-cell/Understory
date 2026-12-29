@@ -74,7 +74,7 @@ function App({ ctx }) {
         setBig(files.filter((f) => f.type === 'file').sort((a, b) => b.size - a.size).slice(0, 5));
         setReminders(waiting.sort((a, b) => a.at - b.at));
         setStats(next);
-        setRecent(log.slice(0, 12));
+        setRecent([...log].sort((a, b) => b.at - a.at).slice(0, 12));
         setError('');
       } catch (e) {
         if (alive && e.status !== 423) setError(`Could not reach the server: ${e.message}`);
