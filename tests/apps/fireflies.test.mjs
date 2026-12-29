@@ -192,7 +192,8 @@ await withOS(async (os) => {
   await expectText(win.locator('.fireflies-name'), 'Wider patch');
   await button('Puzzles').click();
   await button('Workshop').click();
-  await win.getByRole('button', { name: 'Delete Wider patch' }).click();
+  await win.locator('.fireflies-garden', { hasText: 'Wider patch' }).click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Delete' }).click();
   await page.locator('.modal').getByRole('button', { name: 'Delete' }).click();
   await until(async () => (await prefs()).gardens?.length === 1, 'deleted');
   await button('Clear').click();

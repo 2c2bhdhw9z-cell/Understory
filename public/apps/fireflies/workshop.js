@@ -73,6 +73,17 @@ export function Workshop({ ctx, gardens, setGardens, onBack, onPlay, openFile })
     if (await ctx.confirm(`Delete the garden “${g.name}”?`, { title: 'Delete garden', ok: 'Delete', danger: true })) setGardens((list) => list.filter((x) => x.id !== g.id));
   };
 
+  const menu = (e, g) => {
+    e.preventDefault();
+    ctx.contextMenu(e, [
+      { label: 'Play', icon: 'play', onClick: () => onPlay(g.id) },
+      { label: 'Edit', icon: 'pencil', onClick: () => change({ w: g.w, h: g.h, rows: g.rows }) },
+      { label: 'Save to Files', icon: 'share-2', onClick: () => share(g) },
+      'separator',
+      { label: 'Delete', icon: 'trash-2', danger: true, onClick: () => remove(g) },
+    ]);
+  };
+
   const onKey = (e) => {
     const n = Number(e.key);
     if (n >= 1 && n <= TOOLS.length) { setTool(TOOLS[n - 1][0]); return; }
@@ -106,7 +117,7 @@ export function Workshop({ ctx, gardens, setGardens, onBack, onPlay, openFile })
         <${Button} icon="folder-open" variant="ghost" onClick=${pick}>Open file…<//>
         <span class="fireflies-result" role="status">${busy ? 'Checking…' : result?.text || 'Paint fireflies and as many blooms of the same colour.'}</span>
       </div>
-      ${gardens.length > 0 && html`<div class="fireflies-saved"><h3>Saved gardens</h3>${gardens.map((g) => html`<div class="row fireflies-garden" key=${g.id}>
+      ${gardens.length > 0 && html`<div class="fireflies-saved"><h3>Saved gardens</h3>${gardens.map((g) => html`<div class="row fireflies-garden" key=${g.id} onContextMenu=${(e) => menu(e, g)}>
         <span class="grow ellipsis">${g.name} <span class="muted small">${g.w}×${g.h} · par ${g.par}</span></span>
         <${Button} small icon="play" onClick=${() => onPlay(g.id)}>Play<//>
         <${Button} small icon="pencil" onClick=${() => change({ w: g.w, h: g.h, rows: g.rows })}>Edit<//>
