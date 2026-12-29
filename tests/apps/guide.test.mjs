@@ -136,3 +136,27 @@ await withOS(async (os) => {
   await os.shot('guide-narrow');
   console.log('guide ok', count);
 });
+
+// the desktop button, a plant in the Garden and a Terminal command
+await withOS(async (os) => {
+  await os.register('ada');
+  const page = os.page;
+  // guide: desktop button, garden plant, terminal
+  const guide = await os.open('guide');
+  await guide.getByRole('button', { name: /^The Garden/ }).click();
+  await guide.getByRole('button', { name: 'Plant a note' }).click();
+  await page.getByRole('dialog').getByRole('textbox').fill('Seed');
+  await page.keyboard.press('Enter');
+  await guide.getByRole('button', { name: 'Show me the desktop' }).click();
+  await guide.waitFor({ state: 'hidden' });
+  await page.locator('.garden-plant').first().waitFor();
+  while (await page.locator('.toast button[title="Dismiss"]').count()) await page.locator('.toast button[title="Dismiss"]').first().click().catch(() => {});
+  await page.locator('.garden-plant').first().click();
+  await until(async () => !!(await foundOf(os)).plant, 'plant discovery');
+  const term = await os.open('terminal');
+  await term.locator('input, textarea').last().click();
+  await page.keyboard.type('ls', { delay: 40 });
+  await page.keyboard.press('Enter');
+  await until(async () => !!(await foundOf(os)).terminal, 'terminal discovery');
+  console.log('guide edges ok');
+});

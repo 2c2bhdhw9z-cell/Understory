@@ -194,7 +194,10 @@ function Guide({ ctx }) {
     const offArgs = ctx.onArgs(go);
     return () => { off(); offArgs(); };
   }, []);
-  useEffect(() => { if (main.current) main.current.scrollTop = 0; }, [page]);
+  useEffect(() => {
+    if (main.current) main.current.scrollTop = 0;
+    ctx.window.el.querySelector('.guide-link.active')?.scrollIntoView({ inline: 'nearest', block: 'nearest' });
+  }, [page]);
 
   const list = available();
   const got = found();
@@ -227,7 +230,7 @@ function Guide({ ctx }) {
       addTask: () => plant('task'),
       desktop: () => {
         press('KeyD', 'd', { alt: true });
-        ctx.toast('Windows tucked away. Click a plant, or bring them back.', { action: 'Bring back', onAction: () => press('KeyD', 'd', { alt: true }), duration: 15000 });
+        ctx.toast('Windows tucked away. Click a plant, or bring them back.', { action: 'Bring back', onAction: () => press('KeyD', 'd', { alt: true }), duration: 9000 });
       },
       forage: () => ctx.emit('shell:palette'),
       clearing2: () => {
