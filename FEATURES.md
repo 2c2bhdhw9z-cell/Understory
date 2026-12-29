@@ -1,7 +1,68 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 151 features in 4 sections.
+Every line was tried in a real browser by someone other than its builder. 260 features in 10 sections.
+
+## Accounts and security
+
+- Create an account: on the first screen click "Create an account", enter a username and password, and click "Create account".
+- Sign in: enter your username and password and click "Sign in"; your windows, files and settings are as you left them.
+- Wrong password: sign in with a wrong password and you are told "Wrong username or password."
+- Lock screen: press Alt+L (or click your avatar > "Lock screen"), then enter your password and click "Unlock" to return.
+- Lock survives reload: lock the screen and reload the page; it is still locked.
+- Wrong password on the lock screen: it says "Wrong password. Try again." and stays locked.
+- Sign out: click your avatar at the top right and choose "Sign out".
+- Private data per account: add a note, sign out and create a second account; its Notes and Settings > Storage show nothing of the first account's.
+- Change password: in Account fill "Current password", "New password" and "Repeat new password" and click "Change password"; a wrong current password is refused, and other browsers are signed out while this one stays in (not available in the shared demo account).
+- Sessions list: sign in from a second browser; Account > "Where you are signed in" lists both with device name and last seen.
+- Sign out other sessions: click "Sign out" on a session row, or "Sign out all other sessions" and confirm with "Sign out others"; that browser returns to the sign-in screen.
+- Delete account: Account > "Delete account…", enter your password, type your username and click "Delete my account"; you land on the sign-in screen and that login no longer works.
+- Shared browser safety: open Understory in two tabs before signing in, sign in on the first, then create a second account on the other; the first tab drops your desktop at once.
+
+## Desktop
+
+- Four clearings (workspaces): click 1, 2, 3 or 4 beside "Understory" in the top bar, or press Alt+1 to Alt+4; each clearing keeps its own windows.
+- Move a window to another clearing: right-click its title bar and choose "Move to Clearing 2" (or press Alt+Shift+2 while it is focused), then click 2 in the top bar to find it.
+- Clearings survive a reload: move a window to clearing 2, go there, reload the page, and you are back in clearing 2 with the window where you left it.
+- Canopy view: open a few apps, then press Alt+E (or click the layers button beside the clearing numbers) to see every window as a preview card in its clearing's column; click a card to go to that window.
+- Drag windows between clearings: in the Canopy view drag a card onto another clearing's column (or right-click the card and choose "Move to Clearing 3").
+- Close from the Canopy: click the × on a card, or choose a card with the arrow keys and press Delete.
+- Window menu: right-click a title bar for Minimize, Maximize, Snap left, Snap right, the four quarter tiles, Move to Clearing and Close.
+- Snap by dragging: drag a title bar to the left or right screen edge for a half, into a screen corner for a quarter, or to the top to maximize; drag it away again to get the old size back.
+- Window keys: Alt+Left or Alt+Right snaps the focused window, Alt+Up maximizes, Alt+Down restores, Alt+M minimizes, Alt+W closes and Alt+` switches to the next window (Option on a Mac, where Option+arrows stays with text fields).
+- Show desktop: press Alt+D to hide every window of the clearing, and Alt+D again to bring them back.
+- Windows come back: reload the page and your open windows return with their size, tile and minimized state.
+- Reorder the dock: drag a dock icon left or right; the new order is still there after a reload.
+- Dock indicators: a dot under an icon means the app is open (two dots for several windows), a bar replaces it on the app in front, and a ring means its windows are all in another clearing.
+- Dock menu: right-click a dock icon to keep it in or remove it from the dock or to close its window; when Files is already open the menu also offers "New window".
+- Quick settings: click the sliders button in the top bar to change Theme (Dusk, Mist, Auto), Accent, Wallpaper (Forest, Rain, Snow, Plain), Garden and Sounds; each applies at once and stays after a reload.
+- Interface sounds: opening, closing, minimizing and snapping windows and switching clearings play soft tones; turn Sounds off in Quick settings for silence.
+- Keyboard shortcut sheet: press Ctrl+/ (or click Understory → Keyboard shortcuts) to see the desktop's shortcuts and mouse gestures.
+- All apps by category: press Alt+A or click the grid button at the end of the dock; apps are grouped by category, typing filters them and Enter opens one.
+- Add to the dock from All apps: right-click an app there and choose "Keep in dock" (or "Remove from dock").
+- Welcome tour: create a new account and a five-step spotlight tour shows Forage, the dock, clearings, the garden and notifications with Skip, Back and Next; it appears once and can be replayed from Understory → Welcome tour.
+
+## Search (Forage)
+
+- Open anything: press Ctrl+K (or click Search), type part of an app, note, task or file, and press Enter or click the result.
+- Calculator: in Forage type 12*7+3 to see "= 87" and press Enter to copy it; ^, sqrt(), parentheses, 200+15% and 15% of 80 work too.
+- Unit conversions: type 10 km, 5 kg, 100 C or 30 cm (or "12 in to cm") and press Enter to copy the converted number.
+- Quick note: type new note (optionally followed by a title) and press Enter; the note is created and opened in Notes.
+- Quick task: type new task buy milk and press Enter; the "Task added" message has an Open button that shows it in Tasks.
+- Commands: type switch theme, lock, sign out or settings (also canopy, shortcuts or tour) and press Enter.
+- Recent searches and items: press Ctrl+K with the box empty to see what you recently searched and opened, saved for your account; "Clear recent" forgets them.
+
+## Living desktop (Garden)
+
+- Notes grow as ferns: open Notes, click New note, type a title and close the window; a fern carrying that title now stands on the forest floor.
+- Files grow as flowers: open Files, click Upload and pick any file; a flower appears on the desktop.
+- Open from the garden: rest the pointer on a plant to read its title, then click it (or Tab to it and press Enter) to open that note or file.
+- Plant menu: right-click a fern for Open and Open Notes, or a flower for Open and Show in Files.
+- The garden tidies itself: open a fern, click Move to Trash, and that fern disappears.
+- Weather: open Settings → Appearance and click Rain, Snow, Plain or Forest under Wallpaper; the desktop behind the window changes at once.
+- Living garden switch: in Settings → Appearance turn Living garden off to clear the plants and on to bring them back.
+- The forest follows your clock: open the desktop by day for shafts of light, or after 20:30 (your computer's time) for the moon, stars and drifting fireflies.
+- Forest lock screen: click your avatar → Lock screen to see the clock over the forest, then type your password and click Unlock.
 
 ## Files
 
@@ -165,3 +226,69 @@ Every line was tried in a real browser by someone other than its builder. 151 fe
 - Calendar options: the … menu sets Monday or Sunday as the first day, shows week numbers and sets the default reminder of new events.
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
 - Keyboard help: press ? to see all calendar keys.
+
+## Settings
+
+- Themes: click Settings in the dock and, under Appearance, click Dusk, Mist or Auto; the whole screen changes at once and stays after a reload (Auto follows your device's light or dark mode).
+- Accent colour: in Appearance click Moss, Amber, Berry, Lake, Clay or Violet; buttons, highlights and the dock dot take that colour at once.
+- 24-hour clock: in Appearance turn "24-hour clock" off and the top-bar clock shows AM/PM at once, also after a reload.
+- Sounds switch: in Appearance turn "Sounds" off and on again; switching it on plays a short chime, and so does "Send a test notification" while it is on.
+- Change appearance from the desktop: right-click the desktop and choose "Change appearance"; Settings opens at Appearance.
+- Display name: in Settings > Account change "Display name" and press Enter (or click "Save name"); the top-bar avatar takes the new initial and name.
+- Avatar colour: in Settings > Account click a colour circle; the avatar in the top bar changes at once.
+- Storage chart: Settings > Storage shows a ring chart and list of your files by kind (documents, images, audio, video, other) with sizes and percentages.
+- Items per app: Settings > Storage, under "Items in your apps", lists how many notes, tasks, events and other app items you have and how much space they take.
+- Empty trash: delete a file in Files (right-click > Move to Trash and confirm), open Settings > Storage to see the trash size, then click "Empty trash" and confirm.
+- Export your data: Settings > Your data > "Download export (.zip)" saves a zip with your files and folders, app items such as notes and tasks as JSON, reminders and settings (Mail and Chat are not included).
+- Import an export: Your data > "Choose export file…" shows what is new, already here or different; click "Import".
+- Import never overwrites: change a note after exporting, then import; with "Keep both" the old version arrives as a copy marked "(imported)", with "Keep mine" it is left out.
+- Restore appearance from an export: tick "Also use its appearance settings" before clicking "Import".
+- Test notification: Settings > Notifications > "Send a test notification"; a message appears bottom right and the bell shows a count.
+- Reminder in a minute: click "Remind me in a minute"; it is listed under "Coming up" and arrives after a minute even if you close Settings.
+- Delete a reminder: under "Coming up" click the bin icon on a reminder; "Undo" in the message brings it back.
+- About: Settings > About shows the name, version, how long the server has been running and the main keyboard shortcuts; "All shortcuts" opens the full list.
+
+## Terminal
+
+- A shell on your own files: open Terminal from the dock and start typing; the prompt shows your name and folder, and the input line keeps the keyboard.
+- Move around: type `cd Documents`, `pwd`, `cd ..`, `cd -`, and `cd` alone to go home.
+- List files: type `ls`, `ls -l` (size and date), `ls -a` (dot files), `ls -lh`, or `ls -R`.
+- Clickable names: type `ls`, click a folder to enter it or a file to open it; right-click a file name for Open, Print, Copy path, Download and Move to Trash.
+- Folders and tree: type `mkdir -p Projects/garden/seeds`, then `tree` (also `tree -L 1`); `rmdir Projects/garden/seeds` removes an empty folder.
+- Write and read files: type `echo "moss grows" > a.txt`, `echo fern >> a.txt`, `cat a.txt`, `cat -n a.txt`, `touch b.txt`.
+- Copy and move: type `touch plan.txt; cp plan.txt copy.txt; mv copy.txt Documents; cp -r Documents Backup`, then `ls Backup`.
+- Remove to Trash: type `touch old.txt; rm old.txt`, then `trash` to see it and `restore old.txt` to bring it back (folders need `rm -r Backup`).
+- Find files: type `find . -name "*.txt"` or `find . -type d`.
+- Search inside files: type `echo -e "Moss\nfern" > g.txt`, then `grep -in moss g.txt`, `grep -v Moss g.txt`, `grep -c e g.txt` or `grep -r fern .` (matches are highlighted).
+- First and last lines, counting: type `seq 20 > n.txt`, then `head -n 3 n.txt`, `tail -n 3 n.txt`, `wc n.txt`.
+- Sort and columns: type `echo -e "b\na\nb" | sort | uniq -c`, `seq 5 | sort -r`, `echo ada,fern | cut -d , -f 2`, `echo moss | tr a-z A-Z`, `printf '%s!\n' one two`.
+- Compare and rewrite: type `echo -e "a\nb" > one.txt; echo -e "a\nc" > two.txt; diff one.txt two.txt`, `echo moss grows | sed s/moss/fern/`, or `seq 5 | sed -n '2,4p'`.
+- Zip and unzip: type `echo hi > hi.txt; zip packed.zip hi.txt Documents`, `unzip -l packed.zip`, `unzip packed.zip -d unpacked`.
+- Sizes and details: type `du`, `du -s /Projects` or `stat /Documents`.
+- Pipes and redirects: type `ls / | wc -l`, `ls / > list.txt`, `cat < list.txt`, `cat nothing 2> errors.txt; cat errors.txt`.
+- Chaining and quoting: type `false && echo no ; echo yes`, `echo "two  spaces"`, `echo '$HOME' "$USER"`, `echo $(date +%A)`.
+- Variables and aliases: type `export PLACE=/Projects`, `cd $PLACE`, `alias hi='echo hello'`, `hi`; reload the page and both still work (`ll` and `la` are ready made).
+- Wildcards: type `touch {spring,summer}.md`, then `echo *.md` or `ls s*`.
+- Loops and conditions: type `for f in moss fern; do echo "$f"; done`, `if [ -d /Documents ]; then echo found; fi`, or `i=0; while [ $i -lt 3 ]; do i=$((i+1)); echo $i; done`.
+- History on the server: press Up and Down, type `history`, `!!` or `!echo`, or press Ctrl+R and type part of an old line; it is still there after signing in again.
+- Tab completion: type `cd /Doc` and press Tab; type `t` and press Tab to see every command starting with t.
+- Stop and clear: type `sleep 30` and press Ctrl+C; press Ctrl+L to clear the screen.
+- Open things: type `open /Documents`, `open settings`, `edit ideas.md`, `open ideas.md`, or `apps` and click an app name.
+- Calculator: type `calc (2+3)*4`, `calc sqrt(2)`, `calc 15% of 80` or `calc 10 km to mi`.
+- JavaScript: type `js [1,2,3].map(x => x * x)`; it runs walled off from your data and stops after 4 seconds.
+- Date and system facts: type `date`, `cal`, `cal 2027`, `whoami`, `uptime`.
+- Forest system info: type `moss` for a portrait of your Understory with a mushroom.
+- Manual: type `help` and click any command name, or type `man grep` (click an example to put it on the input line).
+- Tasks from the shell: type `task add Water the ferns tomorrow 9am #garden`, `task list`, `task done 1`; the task shows in the Tasks app.
+- Notes from the shell: type `note new Seed list -m "basil and mint"`, `note list` (click a title to open it), `note show 1`.
+- Reminders: type `remind "10s" stretch` and wait for the notification; also `remind 10m tea`, `remind list`, `remind cancel 1`.
+- Notifications: type `notify Tea is ready`.
+- Themes from the shell: type `theme mist`, `theme dusk`, `accent berry`, or `accent` and click a colour name.
+- Scripts: type `echo 'echo Hello $1' > hi.sh`, then `sh hi.sh moss` or `./hi.sh moss`; script files run line by line.
+- Download: type `download /Documents` to get the folder as a zip, or `download` with a file name to save that file.
+- Upload by dropping: drag a file from your computer onto the terminal to copy it into the current folder.
+- Drag from Files: drag a file from the Files window onto the terminal to type its path.
+- Tabs: click + (or press Alt+T) for another shell with its own folder; click a tab to switch, close it with its x or `exit`.
+- Text size: click A- or A+, or press Ctrl with + or -; the size is remembered.
+- Remembers where you were: reload the page and every tab comes back in its folder.
+- Clear errors: type `cat nothing`, `cd nowhere` or `sl` (it suggests `ls`).
