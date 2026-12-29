@@ -189,6 +189,25 @@ await withOS(async (os) => {
   await win.getByLabel('Passphrase').press('Enter');
   await text().waitFor();
 
+  step('change the passphrase');
+  await button('Change passphrase').click();
+  await dialog.getByLabel('Current passphrase').fill('not the old one');
+  await dialog.getByLabel('Passphrase', { exact: true }).fill('lichen on the gate');
+  await dialog.getByLabel('Repeat passphrase').fill('lichen on the gate');
+  await dialog.getByRole('checkbox').check();
+  await dialog.getByRole('button', { name: 'Change passphrase' }).click();
+  await expectText(dialog, 'current passphrase is not right');
+  await dialog.getByLabel('Current passphrase').fill('mossy stones forever');
+  await dialog.getByRole('button', { name: 'Change passphrase' }).click();
+  await dialog.waitFor({ state: 'detached' });
+  await button('Lock').click();
+  await win.getByLabel('Passphrase').fill('mossy stones forever');
+  await win.getByLabel('Passphrase').press('Enter');
+  await expectText(win, 'does not open this journal');
+  await win.getByLabel('Passphrase').fill('lichen on the gate');
+  await win.getByLabel('Passphrase').press('Enter');
+  await until(async () => (await text().inputValue()).includes('hiddenfern'), 'old entries open with the new passphrase');
+
   step('delete and undo');
   await button('Delete entry').click();
   await until(async () => !(await entry(today)), 'deleted');

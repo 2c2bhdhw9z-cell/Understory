@@ -8,7 +8,6 @@ import {
   MOODS, moodOf, promptFor, parseDate, isDate, addDays, addMonths, longDate, shortDate, words, isEmpty, streaks, toMarkdown,
 } from './model.js';
 
-const CHECK = 'understory-journal';
 const IDLE_MS = 10 * 60_000;
 const EMPTY = { body: '', mood: null, tags: [] };
 const pick = (d) => ({ body: d.body || '', mood: d.mood || null, tags: d.tags || [] });
@@ -24,29 +23,36 @@ function useWidth(ref) {
   return w;
 }
 
-function PassphraseForm({ close, mode }) {
+/** `run(passphrase, current)` does the work and throws if it cannot; `change` asks for the current one too. */
+function PassphraseForm({ close, run, change }) {
+  const [current, setCurrent] = useState('');
+  const [busy, setBusy] = useState(false);
   const [a, setA] = useState('');
   const [b, setB] = useState('');
   const [sure, setSure] = useState(false);
   const [error, setError] = useState('');
   const first = useRef();
   useEffect(() => first.current.focus(), []);
-  const submit = (e) => {
+  const submit = async (e) => {
     e.preventDefault();
+    if (busy) return;
+    if (change && !current) return setError('Type your current passphrase.');
     if (a.length < 8) return setError('Use at least 8 characters. A few unrelated words work well.');
     if (a !== b) return setError('The two passphrases are different.');
     if (!sure) return setError('Tick the box to confirm you understand.');
-    close(a);
+    setBusy(true);
+    try { await run(a, current); close(true); } catch (err) { setError(err.message); setBusy(false); }
   };
   return html`<form class="journal-pass" onSubmit=${submit}>
-    <h3>Lock your journal with a passphrase</h3>
-    <p>Entry text, mood and tags are encrypted in this browser before they are saved. The server only stores ciphertext. The dates you wrote on stay visible, and copies you exported earlier stay readable.</p>
+    <h3>${change ? 'Change your passphrase' : 'Lock your journal with a passphrase'}</h3>
+    ${!change && html`<p>Entry text, mood and tags are encrypted in this browser before they are saved. The server only stores ciphertext. The dates you wrote on stay visible, and copies you exported earlier stay readable.</p>`}
     <p class="journal-warn"><${Icon} name="alert-triangle" size=${18} /><span><strong>A lost passphrase cannot be recovered.</strong> There is no reset. Without it, your entries are gone for good.</span></p>
+    ${change && html`<label>Current passphrase<input class="input" type="password" autocomplete="current-password" value=${current} onInput=${(e) => { setCurrent(e.target.value); setError(''); }} /></label>`}
     <label>Passphrase<input ref=${first} class="input" type="password" autocomplete="new-password" value=${a} onInput=${(e) => { setA(e.target.value); setError(''); }} /></label>
     <label>Repeat passphrase<input class="input" type="password" autocomplete="new-password" value=${b} onInput=${(e) => { setB(e.target.value); setError(''); }} /></label>
     <label class="journal-check"><input type="checkbox" checked=${sure} onChange=${(e) => { setSure(e.target.checked); setError(''); }} /> I understand that nobody can recover a lost passphrase</label>
     ${error && html`<p class="journal-error" role="alert">${error}</p>`}
-    <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button><button class="btn btn-primary">Encrypt journal</button></div>
+    <div class="actions"><button type="button" class="btn" onClick=${() => close(null)}>Cancel</button><button class="btn btn-primary" disabled=${busy}>${busy ? 'Working…' : change ? 'Change passphrase' : 'Encrypt journal'}</button></div>
   </form>`;
 }
 
@@ -209,7 +215,8 @@ function Journal({ ctx }) {
   const locked = encrypted && !key;
   const ready = docs !== null && locks !== null;
 
-  const contentOf = (d) => (d.enc ? plain.get(d.enc.data) : pick(d));
+  // Sealed text with no lock record cannot be opened by anyone.
+  const contentOf = (d) => (d.enc ? plain.get(d.enc.data) || (lock ? undefined : { ...EMPTY, error: true }) : pick(d));
   const byDate = useMemo(() => {
     const m = new Map();
     for (const d of docs || []) if (isDate(d.date) && !m.has(d.date)) m.set(d.date, d);
@@ -341,7 +348,7 @@ function Journal({ ctx }) {
       }
       migrating.current = false;
     })();
-  }, [key, lock?.off, lock?.salt, docs]);
+  }, [key, lock?.off, docs]);
 
   const forget = async () => {
     await flush();
@@ -353,28 +360,31 @@ function Journal({ ctx }) {
     stored.current.clear();
   };
   const unlock = async (pass) => {
-    const k = await vault.deriveKey(pass, lock.salt, lock.iter);
-    try {
-      if ((await vault.unseal(k, lock.check)) !== CHECK) throw new Error();
-    } catch { throw new Error('That passphrase does not open this journal.'); }
-    setKey(k);
+    try { setKey(await vault.openLock(pass, lock)); } catch { throw new Error('That passphrase does not open this journal.'); }
   };
   const enable = async () => {
     if (!vault.available) return ctx.alert('This browser only offers encryption on a secure (https or localhost) address.');
-    const pass = await ctx.modal(({ close }) => html`<${PassphraseForm} close=${close} />`);
-    if (!pass) return;
-    await flush();
-    const salt = vault.newSalt();
-    const k = await vault.deriveKey(pass, salt);
-    const record = { salt, iter: vault.ITERATIONS, check: await vault.seal(k, CHECK), off: false };
-    setKey(k);
-    await lockCol.put('main', record);
-    ctx.toast('Journal encrypted. It locks when you close it.');
+    const run = async (pass) => {
+      await flush();
+      const made = await vault.createLock(pass);
+      setKey(made.key);
+      await lockCol.put('main', made.record);
+    };
+    if (await ctx.modal(({ close }) => html`<${PassphraseForm} close=${close} run=${run} />`)) ctx.toast('Journal encrypted. It locks when you close it.');
+  };
+  const changePassphrase = async () => {
+    const run = async (next, current) => {
+      let record;
+      try { record = await vault.changeLock(current, next, lock); } catch { throw new Error('The current passphrase is not right.'); }
+      await lockCol.put('main', record);
+    };
+    if (await ctx.modal(({ close }) => html`<${PassphraseForm} close=${close} run=${run} change />`)) ctx.toast('Passphrase changed.');
   };
   const disable = async () => {
     if (!(await ctx.confirm('Entries will be decrypted and stored as readable text on the server, and Ctrl+K search will find them again.', { title: 'Turn off encryption?', ok: 'Turn off', danger: true }))) return;
     await flush();
-    await lockCol.put('main', { salt: lock.salt, iter: lock.iter, check: lock.check, off: true });
+    const { id, createdAt, updatedAt, ...record } = lock;
+    await lockCol.put('main', { ...record, off: true });
   };
 
   // Locking the screen locks the journal too.
@@ -445,7 +455,7 @@ function Journal({ ctx }) {
     edit({ body: draft.body.trim() ? `${draft.body.replace(/\n+$/, '')}\n\n${line}` : line });
     requestAnimationFrame(() => { const t = text.current; t.focus(); t.setSelectionRange(t.value.length, t.value.length); });
   };
-  useEffect(() => { ctx.shortcut('ctrl+s', () => { flush(); }); ctx.shortcut('ctrl+l', () => (key ? forget() : false)); }, [key]);
+  useEffect(() => { ctx.shortcut('ctrl+s', () => { flush(); }); }, []);
   useEffect(() => { ctx.setTitle(longDate(date)); }, [date]);
 
   // ------------------------------------------------------------ view
@@ -480,7 +490,7 @@ function Journal({ ctx }) {
       <${Segmented} options=${[{ value: 'write', label: 'Write', icon: 'notebook-pen' }, { value: 'moods', label: 'Moods', icon: 'line-chart' }]} value=${view} onChange=${setView} />
       ${!locked && html`<${IconButton} icon="download" title="Export journal" onClick=${exportMenu} />`}
       ${!encrypted && (narrow ? html`<${IconButton} icon="shield" title="Encrypt…" onClick=${enable} />` : html`<${Button} small icon="shield" onClick=${enable}>Encrypt…</${Button}>`)}
-      ${encrypted && !locked && html`<${Button} small icon="lock" onClick=${forget}>Lock</${Button}><${IconButton} icon="unlock" title="Turn off encryption" onClick=${disable} />`}
+      ${encrypted && !locked && html`<${Button} small icon="lock" onClick=${forget}>Lock</${Button}><${IconButton} icon="key-round" title="Change passphrase" onClick=${changePassphrase} /><${IconButton} icon="unlock" title="Turn off encryption" onClick=${disable} />`}
     </div>
     <div class="app-row">
       ${narrow && drawer && html`<div class="journal-shade" onClick=${() => setDrawer(false)}></div>`}

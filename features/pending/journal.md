@@ -11,6 +11,7 @@
 - Export: click the download button and choose "Download Markdown", "Download JSON" or "Save Markdown to Files…".
 - Passphrase encryption: click "Encrypt…", type a passphrase of 8+ characters twice, tick the box; the server then stores only ciphertext and Ctrl+K cannot find the text.
 - Lock and unlock: click "Lock" (reloading, closing the window, locking the screen or 10 quiet minutes also lock it); type the passphrase to read again.
+- Change passphrase: click the key button, type the current passphrase and the new one twice.
 - Turn encryption off: click the open-padlock button next to "Lock" and confirm.
 - Delete entry: click the bin above the entry, then "Undo" in the message to bring it back.
 - Year of leaves: under "Moods", see the last 53 weeks day by day with word counts; click a leaf to open that day.
