@@ -71,6 +71,13 @@ function Play({ ctx, puzzle, board, save, record, best, onBack, onNext, muted, s
 
   useEffect(() => { root.current?.focus(); setHint(null); setMessage(''); setEffect(null); setCursor(0); }, [puzzle.key]);
   useEffect(() => () => clearTimeout(timer.current), []);
+  // Coming back to the window (dock, taskbar, title bar) gives the keys back to the garden.
+  useEffect(() => {
+    const frame = ctx.window.el;
+    const give = (e) => { if (e.target === frame) root.current?.focus({ preventScroll: true }); };
+    frame.addEventListener('focus', give);
+    return () => frame.removeEventListener('focus', give);
+  }, []);
 
   const light = (at) => {
     if (done || thinking) return;

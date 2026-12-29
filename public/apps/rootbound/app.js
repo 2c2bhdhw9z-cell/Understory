@@ -97,6 +97,13 @@ function Rootbound({ ctx }) {
   const save = (actions, extra) => setGame({ ...current, actions, ...extra });
 
   useEffect(() => { if (!game) setGame(current); root.current?.focus(); }, []);
+  // Coming back to the window (dock, taskbar, title bar) gives the keys back to the soil.
+  useEffect(() => {
+    const frame = ctx.window.el;
+    const give = (e) => { if (e.target === frame) root.current?.focus({ preventScroll: true }); };
+    frame.addEventListener('focus', give);
+    return () => frame.removeEventListener('focus', give);
+  }, []);
 
   // The computer chooses its whole turn at once; it is saved straight away and then shown square by square.
   useEffect(() => {
