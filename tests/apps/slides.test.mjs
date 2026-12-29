@@ -376,5 +376,18 @@ await withOS(async (os) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Spring plan.deck' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Open', exact: true }).click();
   await win.locator('.slides-thumb').nth(4).waitFor();
+  // locking while presenting leaves the lock screen usable
+  await win.getByRole('button', { name: 'Present' }).click();
+  await page.locator('.sp').waitFor();
+  await page.keyboard.press('Alt+l');
+  await page.getByLabel('Password').waitFor();
+  assert.equal(await page.locator('.sp').count(), 0);
+  await page.getByLabel('Password').fill('secret1');
+  await page.getByLabel('Password').press('Enter');
+  await page.locator('.dock').waitFor();
+  await page.evaluate(() => { const w = document.querySelector('.window[data-app="slides"]'); w.classList.remove('maximized'); w.style.width = '540px'; w.style.height = '560px'; w.style.left = '30px'; w.style.top = '10px'; });
+  await win.locator('.slides-thumb').nth(1).click();
+  await sleep(500);
+  await os.shot('slides-narrow-extras');
   console.log('slides extras ok');
 });

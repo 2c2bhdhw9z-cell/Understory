@@ -1,4 +1,5 @@
 // Full-screen presentation. Plain DOM above everything else; while it runs no key reaches the desktop.
+import { bus } from '/core/bus.js';
 import { slideHTML, ensureSlideCss } from './view.js';
 
 const h = (tag, props = {}, ...children) => {
@@ -144,6 +145,7 @@ export function present({ deck, start = 0, image, onExit }) {
   }
 
   function onKey(e) {
+    if (e.altKey && e.code === 'KeyL') return exit(); // the shell gets the key and locks
     e.stopPropagation();
     if (e.ctrlKey || e.metaKey) return; // the browser keeps its own shortcuts
     const k = e.key;
@@ -175,6 +177,7 @@ export function present({ deck, start = 0, image, onExit }) {
   function exit() {
     if (gone) return;
     gone = true;
+    offLock();
     removeEventListener('keydown', onKey, true);
     removeEventListener('resize', fit);
     document.removeEventListener('fullscreenchange', onFull);
@@ -194,6 +197,8 @@ export function present({ deck, start = 0, image, onExit }) {
   document.body.append(root);
   root.focus();
   root.requestFullscreen?.().catch(() => {});
+  // A lock from anywhere (idle, another tab) must not leave slides over the lock screen.
+  const offLock = bus.on('shell:close', exit);
   const timer = setInterval(tick, 500);
   tick();
   draw(0);

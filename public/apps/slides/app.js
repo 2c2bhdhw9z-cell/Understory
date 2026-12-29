@@ -27,7 +27,7 @@ export default function mount(el, ctx) {
 
 function App({ ctx }) {
   const [open, setOpen] = useState(() => (ctx.args.path ? { path: ctx.args.path, key: 1 } : null));
-  const openDeck = (path) => { ctx.remember({ path }); setOpen((o) => ({ path, key: (o?.key || 0) + 1 })); };
+  const openDeck = (path) => { ctx.remember({ path }); setOpen((o) => (o?.path === path ? o : { path, key: (o?.key || 0) + 1 })); };
   useEffect(() => ctx.onArgs((a) => { if (a.path) openDeck(a.path); }), []);
   const close = () => { ctx.remember({}); ctx.setTitle(''); setOpen(null); };
   return open
