@@ -1,0 +1,11 @@
+{
+  "name": "Sheets",
+  "description": "Spreadsheets with formulas and charts",
+  "category": "Make",
+  "order": 1,
+  "icon": "icon.svg",
+  "window": { "width": 1100, "height": 700, "minWidth": 520, "minHeight": 380 },
+  "single": true,
+  "opens": [".sheet", ".csv"],
+  "openPriority": 10
+}
