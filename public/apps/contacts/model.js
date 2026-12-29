@@ -147,7 +147,12 @@ export function toVCards(list) {
 // ---------------------------------------------------------------- duplicates
 
 const plain = (s) => String(s || '').normalize('NFD').replace(/\p{M}/gu, '').toLowerCase().replace(/\s+/g, ' ').trim();
-export const sameCard = (a, b) => plain(a.name) === plain(b.name) && plain(a.email) === plain(b.email) && String(a.phone || '').replace(/\D/g, '') === String(b.phone || '').replace(/\D/g, '');
+const digitsOf = (s) => String(s || '').replace(/\D/g, '');
+/** True when importing `card` would add nothing to the contact we already have. */
+export const sameCard = (have, card) => plain(have.name) === plain(card.name)
+  && ['email', 'org', 'birthday', 'address', 'notes'].every((k) => !plain(card[k]) || plain(card[k]) === plain(have[k]))
+  && (!digitsOf(card.phone) || digitsOf(card.phone) === digitsOf(have.phone))
+  && (card.tags || []).every((tag) => (have.tags || []).includes(tag));
 
 /** Groups contacts that share a name, an email address or a phone number. */
 export function findDuplicates(list) {
