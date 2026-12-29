@@ -624,7 +624,7 @@ Every line was tried in a real browser by someone other than its builder. 660 fe
 - Select, move, copy and paste: pick "Select and move" (S), drag a box, then drag inside it to move those pixels; Delete clears them, Esc sets them down, and Ctrl+C then Ctrl+V puts a copy on a new layer.
 - Colours: click a palette dot, use the custom colour square or type a hex code; colours you have painted with appear under Recent.
 - Layers: press the plus under Layers to add one, then use the eye to hide it, the Layer slider for opacity, the buttons to duplicate, reorder, merge down or delete, and "Clear layer" to erase it; double-click a name to rename.
-- Add picture as layer: press "Add picture" under the layer buttons and pick a file, drag it into place and press Esc.
+- Add picture as layer: press "Add picture" under the layer buttons and pick a file (or drag an image file from your computer onto the canvas), drag it into place and press Esc.
 - Right-click menus: right-click the picture for Undo, Cut, Copy, Paste, Select all and Clear layer, or a layer for Rename, Duplicate, Hide, Move, Merge down and Delete.
 - Undo and redo: press the curved arrows in the toolbar or Ctrl+Z / Ctrl+Shift+Z.
 - Zoom and pan: use the zoom buttons or Ctrl+scroll, scroll or pick Pan (H) to move around, and press "Fit to window" to reset.
