@@ -1,0 +1,12 @@
+## Habits
+- Add a habit: type a name in "New habit" and press Enter or "Add".
+- One-click ticks: press a day square in the week grid for today or any past day; press again to untick.
+- Earlier weeks: use "Previous week" and "Next week" to fill in past days; "Back to this week" returns.
+- Streaks: the "Streak" and "Best" columns count days in a row (or weeks on target for habits below 7 days a week).
+- Weekly target and completion: click a habit name and choose "Weekly target"; the grid shows this week (e.g. 1/3) and a 30-day percentage.
+- Year heatmap: click a habit name to see a year of squares, change the year, and click a square to tick it.
+- Colour and rename: in the details, type in the name field or press a colour circle.
+- Reorder: drag a habit row onto another, or use "Move up" / "Move down" (also in the right-click menu).
+- Archive and restore: press "Archive" (or right-click a habit), then find it under the "Archived" tab.
+- Delete with Undo: press "Delete" in the details or right-click menu, then "Undo".
+- Daily reminder: set "Reminder time" in the details; a server reminder follows the habit and skips a day already ticked.

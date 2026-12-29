@@ -1,0 +1,59 @@
+.habits { container-type: inline-size; }
+.habits-add { flex: 1; max-width: 420px; }
+.habits-add .input { flex: 1; font-family: var(--font-ui); }
+.habits-main { padding: 12px 14px 20px; }
+.habits-weekbar { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; margin-bottom: 8px; }
+.habits-grid { display: flex; flex-direction: column; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.habits-row { display: grid; grid-template-columns: minmax(130px, 1fr) auto 62px 52px 44px 56px; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px solid var(--border); background: var(--surface); }
+.habits-row:last-child { border-bottom: 0; }
+.habits-row.active { background: color-mix(in srgb, var(--accent) 16%, var(--surface)); }
+.habits-row.dragging { opacity: 0.5; }
+.habits-header { background: var(--surface-2); }
+.habits-namecell { display: flex; align-items: center; gap: 9px; min-width: 0; border: 0; background: transparent; color: var(--text); font: inherit; text-align: left; padding: 2px 0; }
+button.habits-namecell { cursor: pointer; }
+.habits-namecol { gap: 0; min-width: 0; }
+.habits-title { font-weight: 600; }
+.habits-dot { width: 12px; height: 12px; border-radius: 50%; flex: none; }
+.habits-days { display: grid; grid-template-columns: repeat(7, 34px); gap: 5px; justify-items: center; }
+.habits-dayhead { display: flex; flex-direction: column; align-items: center; font-size: 11px; color: var(--muted); border-radius: var(--radius-s); padding: 1px 0; width: 34px; }
+.habits-dayhead b { font-size: 13px; color: var(--text); }
+.habits-dayhead.today { background: var(--accent); color: var(--on-accent); }
+.habits-dayhead.today b { color: var(--on-accent); }
+.habits-tick { width: 32px; height: 32px; border-radius: 9px; border: 2px solid var(--border); background: var(--bg); color: #fff; display: inline-flex; align-items: center; justify-content: center; cursor: pointer; padding: 0; }
+.habits-tick.today { border-color: var(--accent); }
+.habits-tick:hover:not(:disabled) { border-color: var(--text-2); }
+.habits-tick:disabled { opacity: 0.3; cursor: default; }
+.habits-num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; font-size: 13px; }
+.habits-num small { color: var(--muted); }
+.habits-num .icon { color: var(--warning); vertical-align: -2px; }
+.habits-num.met { color: var(--success); font-weight: 700; }
+.habits-detail { margin-top: 14px; display: flex; flex-direction: column; gap: 14px; }
+.habits-detailhead { display: flex; align-items: center; gap: 10px; }
+.habits-name.input { flex: 1; font: 600 18px var(--font-display); }
+.habits-stats { display: flex; flex-wrap: wrap; gap: 8px; }
+.habits-stat { display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-s); padding: 6px 12px; min-width: 96px; }
+.habits-stat strong { font: 600 17px var(--font-display); }
+.habits-heatscroll { overflow-x: auto; padding-bottom: 6px; }
+.habits-heatgrid { display: grid; grid-template-rows: 16px repeat(7, 12px); gap: 2px; width: max-content; }
+.habits-month { font-size: 10px; color: var(--muted); white-space: nowrap; width: 12px; }
+.habits-cell { width: 12px; height: 12px; border: 0; padding: 0; border-radius: 3px; background: var(--surface-3); cursor: pointer; }
+.habits-cell.today { outline: 1px solid var(--text); }
+.habits-cell:disabled { opacity: 0.4; cursor: default; }
+.habits-settings { display: flex; flex-wrap: wrap; gap: 16px; }
+.habits-field { display: flex; flex-direction: column; gap: 4px; }
+.habits-field > span:first-child { font-size: 12px; color: var(--muted); font-weight: 600; }
+.habits-swatch { width: 24px; height: 24px; border-radius: 50%; border: 2px solid transparent; cursor: pointer; padding: 0; }
+.habits-swatch.on { border-color: var(--text); box-shadow: 0 0 0 2px var(--surface) inset; }
+@container (max-width: 700px) {
+  .habits-row { grid-template-columns: 1fr auto; row-gap: 4px; }
+  .habits-row .habits-num { display: none; }
+  .habits-row .habits-num[data-stat] { display: inline; text-align: left; grid-row: 2; font-size: 12px; }
+  .habits-row .habits-num[data-stat='best'], .habits-row .habits-num[data-stat='rate'] { display: none; }
+  .habits-row .habits-num[data-stat='streak'] { grid-column: 1; }
+  .habits-row .habits-num[data-stat='week'] { grid-column: 2; text-align: right; }
+}
+@container (max-width: 500px) {
+  .habits-row { grid-template-columns: 1fr; }
+  .habits-row .habits-num[data-stat='week'] { grid-column: 1; grid-row: 3; text-align: left; }
+  .habits-days { grid-template-columns: repeat(7, 1fr); }
+}

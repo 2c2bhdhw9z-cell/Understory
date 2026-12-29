@@ -1,0 +1,10 @@
+{
+  "name": "Habits",
+  "description": "Tick off daily habits and watch streaks grow",
+  "category": "Plan",
+  "order": 13,
+  "icon": "icon.svg",
+  "window": { "width": 920, "height": 660, "minWidth": 420, "minHeight": 360 },
+  "single": true,
+  "collections": [{ "name": "habits", "label": "Habit", "title": "name", "text": [] }]
+}
