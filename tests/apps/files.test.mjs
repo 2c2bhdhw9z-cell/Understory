@@ -69,6 +69,12 @@ await withOS(async (os) => {
   const read = async (p) => page.evaluate(async (u) => (await fetch(u)).text(), `/api/fs/raw?path=${encodeURIComponent(p)}`);
   const write = async (p, text) => page.evaluate(async ([u, t]) => (await fetch(u, { method: 'PUT', headers: { 'X-Understory': '1' }, body: t })).status, [`/api/fs/write?path=${encodeURIComponent(p)}`, text]);
   const go = async (name) => { await place(name).click(); await until(async () => (await win.locator('.files-view').getAttribute('aria-label')) === `${name} contents`, `open ${name}`); };
+  /** The menu starts listening for Escape a tick after it appears, so wait like a person would. */
+  const closeMenu = async () => {
+    await sleep(120);
+    await page.keyboard.press('Escape');
+    await page.locator('.menu').waitFor({ state: 'detached' });
+  };
   const toast = (text) => page.locator('.toast', { hasText: text }).last(); // the newest
   const dialog = page.locator('.modal[role="dialog"]').last();
   const rename = win.getByRole('textbox', { name: 'New name' });
@@ -381,9 +387,7 @@ await withOS(async (os) => {
   await selection(['Trip plans 2027']);
   await page.keyboard.press('Shift+F10');
   await menu(/^Open in new window/).waitFor();
-  await sleep(100); // the menu listens for Escape a tick after it appears
-  await page.keyboard.press('Escape');
-  await menu(/^Open in new window/).waitFor({ state: 'detached' });
+  await closeMenu();
   await page.keyboard.press('Control+f');
   await page.keyboard.type('tone', { delay: 40 });
   await until(async () => (await names()).join() === 'tone.wav', 'Ctrl+F filters');
@@ -620,7 +624,7 @@ await withOS(async (os) => {
   step('open, open with, large preview and the text editor');
   await item('Plan.md').click({ button: 'right' });
   await menu('Open with Notes').waitFor();
-  await page.keyboard.press('Escape');
+  await closeMenu();
   await item('Plan.md').dblclick();
   await page.locator('.window[data-app="notes"]').waitFor();
   await page.locator('.window[data-app="notes"]').getByRole('button', { name: 'Close', exact: true }).click();
