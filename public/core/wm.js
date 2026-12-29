@@ -1,13 +1,33 @@
 /** Window manager: plain DOM so that one app's rendering can never disturb another window. */
 import { iconSvg, escapeHtml } from '@os/ui';
+import { contextMenu, toast } from './dialogs.js';
+import { sound } from './shell-sound.js';
+
+/** The four workspaces. Every window lives in exactly one. */
+export const CLEARINGS = [1, 2, 3, 4];
 
 const MIN_VISIBLE = 80;
+const EDGE = 14; // pointer this close to a side of the screen: half-screen snap
+const CORNER = 60; // and this close to the other side too: quarter snap
+
+/** Tiles as fractions of the window area: [x, y, width, height]. */
+const TILES = {
+  left: [0, 0, 0.5, 1], right: [0.5, 0, 0.5, 1],
+  tl: [0, 0, 0.5, 0.5], tr: [0.5, 0, 0.5, 0.5], bl: [0, 0.5, 0.5, 0.5], br: [0.5, 0.5, 0.5, 0.5],
+};
+const TILE_MENU = [
+  ['left', 'Snap left', 'panel-left', 'Alt+Left'], ['right', 'Snap right', 'panel-right', 'Alt+Right'],
+  ['tl', 'Top-left quarter', 'layout-grid'], ['tr', 'Top-right quarter', 'layout-grid'],
+  ['bl', 'Bottom-left quarter', 'layout-grid'], ['br', 'Bottom-right quarter', 'layout-grid'],
+];
 
 export function createWindowManager(layer) {
   const windows = new Map();
   const listeners = new Set();
   let z = 10;
   let cascade = 0;
+  let current = 1;
+  let hiddenByShowDesktop = [];
 
   const changed = () => { for (const fn of listeners) fn(); };
   const area = () => ({ w: layer.clientWidth, h: layer.clientHeight });
@@ -16,40 +36,93 @@ export function createWindowManager(layer) {
   preview.className = 'snap-preview hidden';
   layer.append(preview);
 
-  function visible() { return [...windows.values()].filter((w) => !w.minimized); }
-  function top() { return visible().sort((a, b) => b.z - a.z)[0] || null; }
+  const here = (win) => win.clearing === current;
+  const stack = () => [...windows.values()].sort((a, b) => a.z - b.z);
+  const visible = () => stack().filter((w) => here(w) && !w.minimized);
+  const top = () => visible().at(-1) || null;
+
+  /** Minimized windows and windows of other clearings are both out of sight. */
+  function paint(win) {
+    win.el.classList.toggle('hidden', win.minimized);
+    win.el.classList.toggle('elsewhere', !here(win));
+    if (win.minimized || !here(win)) win.el.classList.remove('focused');
+  }
+
+  function raise(win) {
+    win.z = ++z;
+    win.el.style.zIndex = win.z;
+  }
+
+  function showClearing(n) {
+    const direction = n > current ? 1 : -1;
+    current = n;
+    for (const w of windows.values()) paint(w);
+    sound('switch');
+    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      layer.animate([{ opacity: 0.25, transform: `translateX(${direction * 36}px)` }, { opacity: 1, transform: 'none' }], { duration: 180, easing: 'ease-out' });
+    }
+  }
 
   function focus(win) {
-    if (!win) return;
-    if (win.minimized) { win.minimized = false; win.el.classList.remove('hidden'); }
-    if (top() !== win || !win.el.classList.contains('focused')) {
-      win.z = ++z;
-      win.el.style.zIndex = win.z;
-    }
+    if (!win || !windows.has(win.id)) return;
+    if (!here(win)) showClearing(win.clearing);
+    if (win.minimized) { win.minimized = false; paint(win); }
+    if (top() !== win || !win.el.classList.contains('focused')) raise(win);
     for (const w of windows.values()) w.el.classList.toggle('focused', w === win);
     if (!win.el.contains(document.activeElement)) win.el.focus({ preventScroll: true });
     changed();
   }
 
-  function refocus() {
+  /** Focuses the topmost window of the current clearing, if there is one. */
+  function focusTop() {
     const next = top();
-    if (next) focus(next);
-    else changed();
+    if (next) return focus(next);
+    for (const w of windows.values()) w.el.classList.remove('focused');
+    if (layer.contains(document.activeElement)) document.activeElement.blur();
+    changed();
+  }
+
+  function switchClearing(n) {
+    if (!CLEARINGS.includes(n) || n === current) return;
+    showClearing(n);
+    focusTop();
+  }
+
+  function moveTo(win, n) {
+    if (!windows.has(win.id) || !CLEARINGS.includes(n) || win.clearing === n) return;
+    win.clearing = n;
+    raise(win);
+    paint(win);
+    focusTop();
+  }
+
+  /** Moves a window on request and says where it went. */
+  function send(win, n) {
+    if (win.clearing === n) return;
+    moveTo(win, n);
+    sound('toggle');
+    if (n !== current) toast(`${win.title} moved to Clearing ${n}.`, { action: 'Go there', onAction: () => focus(win), duration: 5000 });
   }
 
   function apply(win) {
-    const s = win.el.style;
     const a = area();
     let r = win.rect;
-    if (win.maximized) r = { x: 0, y: 0, w: a.w, h: a.h };
-    else if (win.snapped === 'left') r = { x: 0, y: 0, w: Math.round(a.w / 2), h: a.h };
-    else if (win.snapped === 'right') r = { x: Math.round(a.w / 2), y: 0, w: Math.round(a.w / 2), h: a.h };
-    s.left = r.x + 'px';
-    s.top = r.y + 'px';
-    s.width = r.w + 'px';
-    s.height = r.h + 'px';
+    const tile = win.maximized ? [0, 0, 1, 1] : TILES[win.snapped];
+    if (tile) {
+      const [fx, fy, fw, fh] = tile;
+      const x = Math.round(a.w * fx);
+      const y = Math.round(a.h * fy);
+      r = { x, y, w: Math.round(a.w * (fx + fw)) - x, h: Math.round(a.h * (fy + fh)) - y };
+    }
+    Object.assign(win.el.style, { left: r.x + 'px', top: r.y + 'px', width: r.w + 'px', height: r.h + 'px' });
     win.el.classList.toggle('maximized', !!win.maximized);
-    win.el.classList.toggle('snapped', !!win.snapped);
+    win.el.classList.toggle('snapped', !win.maximized && !!TILES[win.snapped]);
+    win.el.dataset.tile = win.maximized ? 'max' : win.snapped || '';
+    const max = win.el.querySelector('[data-act="max"]');
+    if (max.title !== (win.maximized ? 'Restore' : 'Maximize')) {
+      max.title = win.maximized ? 'Restore' : 'Maximize';
+      max.innerHTML = iconSvg(win.maximized ? 'minimize-2' : 'square', 12);
+    }
   }
 
   function clamp(rect) {
@@ -61,7 +134,7 @@ export function createWindowManager(layer) {
     return rect;
   }
 
-  function open({ appId, title, iconUrl, width = 820, height = 560, minWidth = 320, minHeight = 220, rect, maximized = false, snapped = null }) {
+  function open({ appId, title, iconUrl, width = 820, height = 560, minWidth = 320, minHeight = 220, rect, maximized = false, snapped = null, minimized = false, clearing, background = false }) {
     const a = area();
     const el = document.createElement('section');
     el.className = 'window';
@@ -88,15 +161,61 @@ export function createWindowManager(layer) {
       id: `w${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`,
       appId, el, body: el.querySelector('.window-body'), title,
       rect: clamp(rect ? { ...rect } : { x: Math.max(12, Math.round((a.w - w) / 2) - 80 + offset), y: Math.max(8, Math.round((a.h - h) / 2) - 50 + offset), w, h }),
-      minWidth, minHeight, maximized, snapped, minimized: false, z: 0,
+      minWidth, minHeight, maximized, snapped, minimized, clearing: CLEARINGS.includes(clearing) ? clearing : current, z: 0,
       closeGuards: new Set(), cleanups: new Set(),
     };
     windows.set(win.id, win);
     layer.append(el);
+    raise(win);
     apply(win);
+    paint(win);
     wire(win);
-    focus(win);
+    // Windows restored after a reload take their old place without stealing focus or making noise.
+    if (background) changed();
+    else {
+      focus(win);
+      sound('open');
+    }
     return win;
+  }
+
+  function menu(at, win) {
+    const then = (fn) => () => {
+      if (!windows.has(win.id)) return;
+      fn();
+      if (here(win) && !win.minimized) focus(win);
+    };
+    contextMenu(at, [
+      { label: 'Minimize', icon: 'minus', hint: 'Alt+M', disabled: win.minimized, onClick: () => minimize(win) },
+      { label: 'Maximize', icon: 'maximize-2', hint: 'Alt+Up', disabled: win.maximized, onClick: then(() => snap(win, 'max')) },
+      (win.maximized || win.snapped) && { label: 'Restore size', icon: 'minimize-2', hint: 'Alt+Down', onClick: then(() => snap(win, null)) },
+      'separator',
+      ...TILE_MENU.map(([tile, label, icon, hint]) => ({ label, icon, hint, disabled: !win.maximized && win.snapped === tile, onClick: then(() => snap(win, tile)) })),
+      'separator',
+      ...CLEARINGS.map((n) => ({ label: `Move to Clearing ${n}`, checked: win.clearing === n, disabled: win.clearing === n, hint: `Alt+Shift+${n}`, onClick: () => send(win, n) })),
+      'separator',
+      { label: 'Close', icon: 'x', hint: 'Alt+W', danger: true, onClick: () => close(win) },
+    ]);
+  }
+
+  /** Which tile a title-bar drag would drop into, from the pointer position relative to the window area. */
+  function zoneAt(x, y, width, height) {
+    const atLeft = x < EDGE;
+    const atRight = x > width - EDGE;
+    const atTop = y < 6;
+    const atBottom = y > height - 6;
+    const nearLeft = x < CORNER;
+    const nearRight = x > width - CORNER;
+    const nearTop = y < CORNER;
+    const nearBottom = y > height - CORNER;
+    if ((atLeft && nearTop) || (atTop && nearLeft)) return 'tl';
+    if ((atRight && nearTop) || (atTop && nearRight)) return 'tr';
+    if ((atLeft && nearBottom) || (atBottom && nearLeft)) return 'bl';
+    if ((atRight && nearBottom) || (atBottom && nearRight)) return 'br';
+    if (atLeft) return 'left';
+    if (atRight) return 'right';
+    if (atTop) return 'max';
+    return null;
   }
 
   function wire(win) {
@@ -108,19 +227,21 @@ export function createWindowManager(layer) {
       if (act === 'max') toggleMaximize(win);
       if (act === 'close') close(win);
     });
+    bar.addEventListener('contextmenu', (e) => menu(e, win));
     bar.addEventListener('dblclick', (e) => { if (!e.target.closest('button')) toggleMaximize(win); });
     bar.addEventListener('pointerdown', (e) => {
       if (e.button !== 0 || e.target.closest('button')) return;
       e.preventDefault();
       focus(win);
       const bounds = layer.getBoundingClientRect();
+      const floating = { ...win.rect };
       let start = { px: e.clientX, py: e.clientY, x: win.el.offsetLeft, y: win.el.offsetTop };
       let moved = false;
       let zone = null;
       drag(bar, e, (ev) => {
         if (!moved && Math.hypot(ev.clientX - start.px, ev.clientY - start.py) < 4) return;
         if (!moved && (win.maximized || win.snapped)) {
-          // Pulling a maximized window restores it under the pointer.
+          // Pulling a tiled window restores its floating size under the pointer.
           const ratio = (ev.clientX - bounds.left - win.el.offsetLeft) / win.el.offsetWidth;
           win.maximized = false;
           win.snapped = null;
@@ -133,17 +254,16 @@ export function createWindowManager(layer) {
         win.rect.y = start.y + ev.clientY - start.py;
         clamp(win.rect);
         apply(win);
-        const x = ev.clientX - bounds.left;
-        const y = ev.clientY - bounds.top;
-        zone = x < 14 ? 'left' : x > bounds.width - 14 ? 'right' : y < 6 ? 'max' : null;
+        zone = zoneAt(ev.clientX - bounds.left, ev.clientY - bounds.top, bounds.width, bounds.height);
         preview.className = zone ? `snap-preview ${zone}` : 'snap-preview hidden';
         preview.style.zIndex = win.z - 1;
       }, () => {
         preview.className = 'snap-preview hidden';
-        if (zone === 'max') win.maximized = true;
-        else if (zone) win.snapped = zone;
-        apply(win);
-        changed();
+        if (!moved) return;
+        if (zone) {
+          win.rect = floating; // "restore" goes back to where the window was before the drag
+          snap(win, zone);
+        } else changed();
       });
     });
     for (const handle of win.el.querySelectorAll('.resize')) {
@@ -152,8 +272,10 @@ export function createWindowManager(layer) {
         e.preventDefault();
         const dir = handle.dataset.dir;
         const r0 = { x: win.el.offsetLeft, y: win.el.offsetTop, w: win.el.offsetWidth, h: win.el.offsetHeight };
+        win.rect = { ...r0 };
         win.maximized = false;
         win.snapped = null;
+        apply(win);
         drag(handle, e, (ev) => {
           const dx = ev.clientX - e.clientX;
           const dy = ev.clientY - e.clientY;
@@ -184,24 +306,29 @@ export function createWindowManager(layer) {
     el.addEventListener('pointercancel', up);
   }
 
-  function minimize(win) {
+  function hide(win) {
     win.minimized = true;
-    win.el.classList.add('hidden');
-    win.el.classList.remove('focused');
-    refocus();
+    paint(win);
+  }
+
+  function minimize(win) {
+    if (win.minimized) return;
+    hide(win);
+    sound('minimize');
+    focusTop();
   }
 
   function toggleMaximize(win) {
-    win.maximized = !win.maximized;
-    win.snapped = null;
-    apply(win);
-    changed();
+    snap(win, win.maximized ? null : 'max');
   }
 
+  /** side: 'left' | 'right' | 'tl' | 'tr' | 'bl' | 'br' | 'max', or null to float. */
   function snap(win, side) {
+    const before = win.maximized ? 'max' : win.snapped;
     win.maximized = side === 'max';
-    win.snapped = side === 'left' || side === 'right' ? side : null;
+    win.snapped = TILES[side] ? side : null;
     apply(win);
+    if (before !== side) sound(side === 'max' || !side ? 'maximize' : 'snap');
     changed();
   }
 
@@ -216,7 +343,8 @@ export function createWindowManager(layer) {
     for (const fn of win.cleanups) { try { fn(); } catch (e) { console.error(e); } }
     windows.delete(win.id);
     win.el.remove();
-    refocus();
+    sound('close');
+    focusTop();
   }
 
   function setTitle(win, title) {
@@ -229,18 +357,36 @@ export function createWindowManager(layer) {
   addEventListener('resize', () => { for (const w of windows.values()) { clamp(w.rect); apply(w); } });
 
   return {
-    open, close, focus, minimize, toggleMaximize, snap, setTitle, top,
+    open, close, focus, focusTop, minimize, toggleMaximize, snap, setTitle, top, menu, moveTo, send, switchClearing,
     all: () => [...windows.values()],
     onChange: (fn) => { listeners.add(fn); return () => listeners.delete(fn); },
-    /** Cycle focus through open windows. */
+    clearing: () => current,
+    /** Sets the clearing without animation, sound or focus changes (used while restoring a session). */
+    setClearing(n) {
+      if (!CLEARINGS.includes(n)) return;
+      current = n;
+      for (const w of windows.values()) paint(w);
+      changed();
+    },
+    /** Cycle focus through the windows of this clearing. */
     cycle() {
-      const list = [...windows.values()].sort((a, b) => a.z - b.z);
+      const list = stack().filter(here);
       if (list.length) focus(list[0]);
     },
+    /** Show desktop; calling it again brings back what it hid. */
     minimizeAll() {
       const shown = visible();
-      if (shown.length) shown.forEach(minimize);
-      else [...windows.values()].sort((a, b) => a.z - b.z).forEach(focus);
+      if (shown.length) {
+        hiddenByShowDesktop = shown;
+        shown.forEach(hide);
+        sound('minimize');
+        focusTop();
+      } else {
+        let back = hiddenByShowDesktop.filter((w) => windows.has(w.id) && here(w));
+        if (!back.length) back = stack().filter(here);
+        hiddenByShowDesktop = [];
+        back.forEach(focus);
+      }
     },
   };
 }

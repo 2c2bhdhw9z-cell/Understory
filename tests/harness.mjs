@@ -87,6 +87,7 @@ export async function withOS(fn, { viewport = { width: 1366, height: 820 } } = {
       await p.getByLabel('Password').fill(password);
       await p.getByRole('button', { name: 'Create account', exact: true }).click();
       await p.locator('.dock').waitFor();
+      await os.skipTour(p);
     },
     async login(username = 'ada', password = 'secret1', p = page) {
       await p.goto(base);
@@ -94,6 +95,12 @@ export async function withOS(fn, { viewport = { width: 1366, height: 820 } } = {
       await p.getByLabel('Password').fill(password);
       await p.getByRole('button', { name: 'Sign in', exact: true }).click();
       await p.locator('.dock').waitFor();
+      await os.skipTour(p);
+    },
+    /** Marks the first-run welcome tour as seen (PUT /api/prefs/shell) so it never covers the desktop under test.
+        The tour itself is tested in tests/apps/shell.test.mjs. */
+    async skipTour(p = page) {
+      await p.evaluate(async () => { await (await import('/core/shell-tour.js')).dismissTour(); });
     },
     async logout(p = page) {
       await p.locator('.topbar .avatar').click();

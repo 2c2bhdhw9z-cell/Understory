@@ -1,0 +1,68 @@
+/** Ctrl+/: every keyboard shortcut and mouse gesture of the shell, in one sheet. */
+import { html, useLayoutEffect, useRef, Fragment, IconButton } from '@os/ui';
+
+// Keys are written as they are pressed; "+" joins keys held together, spaces separate alternatives.
+const SHEET = [
+  ['Anywhere', [
+    ['Ctrl+K', 'Forage: search, calculate, run commands'],
+    ['Ctrl+/', 'This list of shortcuts'],
+    ['Alt+A', 'All apps'],
+    ['Alt+E', 'Canopy view: all windows of all clearings'],
+    ['Alt+L', 'Lock the screen'],
+    ['Esc', 'Close a menu, panel or dialog'],
+  ]],
+  ['Windows', [
+    ['Alt+W', 'Close the focused window'],
+    ['Alt+M', 'Minimize it'],
+    ['Alt+Up', 'Maximize it, or restore'],
+    ['Alt+Down', 'Restore its floating size'],
+    ['Alt+Left', 'Snap it to the left half'],
+    ['Alt+Right', 'Snap it to the right half'],
+    ['Alt+`', 'Switch to the next window'],
+    ['Alt+D', 'Show the desktop; again brings windows back'],
+  ]],
+  ['Clearings', [
+    ['Alt+1 Alt+2 Alt+3 Alt+4', 'Go to clearing 1, 2, 3 or 4'],
+    ['Alt+Shift+1…4', 'Move the focused window to that clearing'],
+  ]],
+  ['In Forage', [
+    ['↑ ↓', 'Choose a result'],
+    ['Enter', 'Open it, run it, or copy a result'],
+    ['Esc', 'Close Forage'],
+  ]],
+  ['In the Canopy view and All apps', [
+    ['Arrows', 'Move between windows or apps'],
+    ['Enter', 'Open the chosen one'],
+    ['Delete', 'Close the chosen window (Canopy)'],
+  ]],
+  ['With the mouse', [
+    ['Drag to a side', 'Snap the window to that half'],
+    ['Drag to a corner', 'Snap the window to a quarter'],
+    ['Drag to the top', 'Maximize'],
+    ['Double-click a title bar', 'Maximize or restore'],
+    ['Right-click a title bar', 'Window menu: tile, move to a clearing, close'],
+    ['Drag a dock icon', 'Reorder the dock'],
+    ['Right-click a dock icon', 'Keep in the dock, remove or close'],
+  ]],
+];
+
+const Keys = ({ text }) => (text.includes('Drag') || text.includes('click')
+  ? html`<span class="keys">${text}</span>`
+  : html`<span class="keys">${text.split(' ').map((combo, i) => html`<${Fragment} key=${i}>${i > 0 && ' '}<kbd>${combo}</kbd><//>`)}</span>`);
+
+export function ShortcutSheet({ close }) {
+  const ref = useRef();
+  useLayoutEffect(() => ref.current.focus(), []);
+  return html`<div class="sheet-back" onPointerDown=${(e) => e.target === e.currentTarget && close()}>
+    <div class="sheet" ref=${ref} tabindex="-1" role="dialog" aria-label="Keyboard shortcuts">
+      <header class="row"><h2 class="grow">Keyboard shortcuts</h2><${IconButton} icon="x" title="Close shortcuts (Esc)" onClick=${close} /></header>
+      <div class="sheet-groups">
+        ${SHEET.map(([group, rows]) => html`<section key=${group}>
+          <h4>${group}</h4>
+          <dl>${rows.map(([keys, what]) => html`<div class="sheet-row" key=${keys + what}><dt><${Keys} text=${keys} /></dt><dd>${what}</dd></div>`)}</dl>
+        </section>`)}
+      </div>
+      <p class="muted small">Apps add their own shortcuts; look in their tooltips and menus.</p>
+    </div>
+  </div>`;
+}

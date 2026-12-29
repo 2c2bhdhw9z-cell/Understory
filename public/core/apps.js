@@ -6,6 +6,7 @@ import { paths } from './data.js';
 import { toast } from './dialogs.js';
 import { createContext } from './sdk.js';
 import { loadPrefs } from './state.js';
+import { recents } from './shell-recent.js';
 
 let manifests = [];
 let wm = null;
@@ -36,13 +37,18 @@ export const apps = {
     return apps.open('files', { path: paths.dirname(path), select: path });
   },
 
+  /**
+   * Opens a window, or focuses the existing one of a single-window app (switching to its clearing).
+   * windowState is for session restore: { rect, maximized, snapped, minimized, clearing, background }.
+   */
   async open(id, args = {}, windowState = {}) {
     const app = apps.get(id) || (await apps.load()).find((a) => a.id === id);
     if (!app) { toast(`The app “${id}” is not installed.`); return null; }
+    if (!windowState.background) recents.opened(app, args);
     if (app.single !== false) {
       const existing = wm.all().find((w) => w.appId === id);
       if (existing) {
-        wm.focus(existing);
+        if (!windowState.background) wm.focus(existing);
         const r = running.get(existing.id);
         if (r && Object.keys(args).length) { r.args = args; r.ctx._deliver(args); }
         return existing;
@@ -67,7 +73,10 @@ export const apps = {
       win.body.innerHTML = '';
       win.body.append(root);
       const cleanup = await mod.default(root, ctx);
-      if (typeof cleanup === 'function') win.cleanups.add(cleanup);
+      if (typeof cleanup === 'function') {
+        if (running.has(win.id)) win.cleanups.add(cleanup);
+        else cleanup(); // the window was closed while the app was still starting
+      }
     } catch (e) {
       console.error(e);
       win.body.innerHTML = `<div class="empty">${iconSvg('alert-triangle', 34)}<h3>${escapeHtml(app.name)} could not start</h3><div>${escapeHtml(e.message)}</div></div>`;
