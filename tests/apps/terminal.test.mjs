@@ -637,6 +637,10 @@ await withOS(async (os) => {
   await win.getByRole('button', { name: 'Minimize' }).click();
   await page.locator('.dock [aria-label="Terminal"]').click();
   await until(focused, 'focus after restoring the window');
+  await page.keyboard.press('Alt+l');
+  await page.getByLabel('Password').fill('secret1');
+  await page.getByRole('button', { name: 'Unlock' }).click();
+  await until(focused, 'focus after unlocking');
 
   // A file dropped from the computer is uploaded into the folder; one dragged from Files gives its path.
   await ok('clear');
@@ -702,6 +706,7 @@ await withOS(async (os) => {
   win = page.locator('.window[data-app="terminal"]');
   await input().waitFor();
   await until(async () => (await win.getByRole('tab').count()) === 2, 'both tabs back');
+  await until(focused, 'the input has focus again after a reload');
   assert.equal(await size(), 15);
   assert.equal(await ok('pwd'), '/Documents');
   await win.getByRole('tab', { name: 'garden' }).click();

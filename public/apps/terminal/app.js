@@ -197,6 +197,9 @@ export default async function mount(el, ctx) {
   ctx.window.el.addEventListener('keydown', onKey);
   ctx.window.el.addEventListener('focus', onFocus);
 
+  // Back from the lock screen, the keyboard returns to the input line.
+  ctx.on('unlocked', () => { if (ctx.window.isFocused()) term.active().focus(); });
+
   await term.handleArgs(ctx.args);
   ctx.onArgs((args) => term.handleArgs(args));
 
