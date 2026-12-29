@@ -82,3 +82,7 @@
 .ledger-manage section > div.ledger-managehead { flex-direction: row; }
 .ledger-manage section > div.ledger-managerow { flex-direction: row; }
 .ledger-panels > section > .btn { align-self: flex-start; }
+.ledger-scope { margin-bottom: 10px; }
+.ledger-year td { font-variant-numeric: tabular-nums; }
+.ledger-year .btn { padding-left: 0; }
+.ledger-total td { font-weight: 700; }

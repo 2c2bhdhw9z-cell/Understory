@@ -77,7 +77,7 @@ function Ledger({ ctx }) {
 
   const openItem = (a) => {
     const t = txs.find((x) => x.id === a.id);
-    if (t) { setTab('tx'); setMonthRaw(M.monthOf(t.date)); setFilter({ q: '', category: '', account: '', all: false }); setEdit({ id: t.id, draft: draftOf(t) }); }
+    if (t) { setTab('tx'); setMonthRaw(M.monthOf(t.date)); setFilter({ q: '', category: '', account: '', all: false }); startEdit(t); }
     else if (budgets.some((b) => b.id === a.id)) setTab('budgets');
   };
   useEffect(() => { if (ready && wanted.current) { openItem(wanted.current); wanted.current = null; } });
@@ -93,10 +93,22 @@ function Ledger({ ctx }) {
   };
   const ruleFrom = (value, every, next) => ({ amount: value.amount, category: value.category, payee: value.payee, note: value.note, account: value.account, every, day: Number(value.date.slice(8)), next });
 
+  // A transfer is two linked entries; neither counts as income or spending.
+  const legs = ({ date, amount, from, to, note }, id) => [
+    { date, amount: -amount, account: from, payee: `Transfer to ${to}`, category: 'Transfer', note, transfer: id },
+    { date, amount, account: to, payee: `Transfer from ${from}`, category: 'Transfer', note, transfer: id },
+  ];
+  const pairOf = (t) => (typeof t.transfer === 'string' ? txs.filter((x) => x.transfer === t.transfer) : [t]);
   const submitAdd = () => once(async () => {
-    const { value, every, error } = readDraft(add, categories, accounts);
+    const { value, every, transfer, error } = readDraft(add, categories, accounts);
     if (error) return setProblem(error);
     setProblem('');
+    if (transfer) {
+      for (const leg of legs(transfer, `x${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`)) await txCol.create(leg);
+      setAdd({ ...emptyDraft(add.date), kind: 'transfer', account: add.account, to: add.to });
+      setMonthRaw(M.monthOf(transfer.date));
+      return ctx.toast(`Moved ${cash(transfer.amount)} from ${transfer.from} to ${transfer.to}`);
+    }
     if (every) await ruleCol.create(ruleFrom(value, every, value.date)); // the effect above enters it if it is due
     else await txCol.create(value);
     setAdd({ ...emptyDraft(add.date), kind: add.kind, account: add.account });
@@ -105,9 +117,15 @@ function Ledger({ ctx }) {
     amountRef.current?.focus();
   });
   const saveEdit = () => once(async () => {
-    const { value, every, error } = readDraft(edit.draft, categories, accounts);
+    const { value, every, transfer, error } = readDraft(edit.draft, categories, accounts);
     if (error) return setProblem(error);
     setProblem('');
+    if (transfer) {
+      const pair = pairOf(txs.find((t) => t.id === edit.id));
+      for (const t of pair) await txCol.update(t.id, legs(transfer, t.transfer)[t.amount < 0 ? 0 : 1]);
+      setMonthRaw(M.monthOf(transfer.date));
+      return setEdit(null);
+    }
     const old = rules.find((r) => r.id === edit.id);
     // Keeping the date keeps the day of the month it is anchored to (the 31st stays the 31st).
     if (edit.rule) await ruleCol.update(edit.id, { ...ruleFrom(value, every, value.date), ...(old?.next === value.date ? { day: old.day } : {}) });
@@ -119,9 +137,20 @@ function Ledger({ ctx }) {
     setEdit(null);
   });
   const remove = async (id, col = txCol) => {
-    const doc = await col.remove(id);
-    setEdit((e) => (e?.id === id ? null : e));
-    ctx.toast(`Deleted ${col === ruleCol ? 'recurring ' : ''}${doc.payee || doc.category} (${cash(doc.amount, true)})`, { action: 'Undo', onAction: () => col.create(doc).catch((e) => ctx.toast(e.message)) });
+    const target = col === txCol && txs.find((t) => t.id === id);
+    const docs = [];
+    for (const t of target ? pairOf(target) : [{ id }]) docs.push(await col.remove(t.id));
+    const doc = docs.find((d) => d.id === id) || docs[0];
+    setEdit((e) => (e && docs.some((d) => d.id === e.id) ? null : e));
+    ctx.toast(doc.transfer && docs.length > 1 ? `Deleted a transfer of ${cash(Math.abs(doc.amount))}` : `Deleted ${col === ruleCol ? 'recurring ' : ''}${doc.payee || doc.category} (${cash(doc.amount, true)})`,
+      { action: 'Undo', onAction: async () => { for (const d of docs) await col.create(d).catch((e) => ctx.toast(e.message)); } });
+  };
+  const startEdit = (t, rule) => {
+    setProblem('');
+    const draft = draftOf(t, rule ? t.next : t.date);
+    const pair = !rule && typeof t.transfer === 'string' ? pairOf(t) : [];
+    if (pair.length === 2) Object.assign(draft, { kind: 'transfer', account: pair.find((x) => x.amount < 0)?.account, to: pair.find((x) => x.amount > 0)?.account });
+    setEdit({ id: t.id, rule, draft });
   };
 
   // ---------------------------------------------------------------- what is shown
@@ -139,7 +168,7 @@ function Ledger({ ctx }) {
   const importText = async (text, from) => {
     let read;
     try { read = M.readTransactions(text); } catch (e) { return ctx.alert(e.message, { title: 'Could not import' }); }
-    const entries = read.entries.map((e) => ({ ...e, category: e.category || (e.amount > 0 ? 'Other income' : 'Other'), account: e.account || accounts[0]?.name || 'Bank' }));
+    const entries = read.entries.map((e) => ({ ...e, category: e.category || (e.amount > 0 ? 'Other income' : 'Other'), account: e.account || accounts[0]?.name || 'Bank', ...(e.category === 'Transfer' ? { transfer: true } : {}) }));
     const have = await txCol.list();
     const fresh = entries.filter((e) => !have.some((t) => M.sameEntry(t, e)));
     const known = entries.length - fresh.length;
@@ -147,7 +176,7 @@ function Ledger({ ctx }) {
     const ok = await ctx.confirm(`Add ${fresh.length} ${fresh.length === 1 ? 'transaction' : 'transactions'} from ${from}?${known ? ` ${known} already here will be left out.` : ''}${read.skipped ? ` ${read.skipped} rows have no readable date or amount.` : ''}`, { title: 'Import CSV', ok: 'Import' });
     if (!ok) return;
     for (const name of new Set(fresh.map((e) => e.category))) {
-      if (!categories.some((c) => c.name === name)) await categoryCol.create({ name, kind: fresh.find((e) => e.category === name).amount > 0 ? 'income' : 'expense', color: M.COLORS[(categories.length + name.length) % M.COLORS.length] });
+      if (name !== 'Transfer' && !categories.some((c) => c.name === name)) await categoryCol.create({ name, kind: fresh.find((e) => e.category === name).amount > 0 ? 'income' : 'expense', color: M.COLORS[(categories.length + name.length) % M.COLORS.length] });
     }
     for (const name of new Set(fresh.map((e) => e.account))) if (!accounts.some((a) => a.name === name)) await accountCol.create({ name, opening: 0 });
     const made = [];
@@ -183,7 +212,7 @@ function Ledger({ ctx }) {
 
   const form = (draft, onChange, onSubmit, extra) => html`<${TxForm} draft=${draft} onChange=${onChange} onSubmit=${onSubmit} categories=${categories} accounts=${accounts} payees=${payees} history=${history} ...${extra}>${extra.buttons}<//>`;
   const editForm = (item) => html`<div class="ledger-editing" key=${item.id}>
-    ${form(edit.draft, (draft) => setEdit({ ...edit, draft }), saveEdit, { id: 'ledger-edit', submitLabel: 'Save', recurring: edit.rule ? true : undefined, buttons: html`
+    ${form(edit.draft, (draft) => setEdit({ ...edit, draft }), saveEdit, { id: 'ledger-edit', submitLabel: 'Save', recurring: edit.rule ? true : undefined, transfers: edit.draft.kind === 'transfer', buttons: html`
       <${Button} onClick=${() => { setEdit(null); setProblem(''); }}>Cancel<//>
       <${Button} variant="danger" icon="trash-2" onClick=${() => remove(item.id, edit.rule ? ruleCol : txCol)}>Delete<//>` })}
     ${problem && html`<div class="ledger-problem" role="alert">${problem}</div>`}
@@ -192,11 +221,11 @@ function Ledger({ ctx }) {
   const colorOf = (name) => categories.find((c) => c.name === name)?.color || 'var(--muted)';
   const row = (t, rule) => (edit?.id === t.id ? editForm(t) : html`<div class="ledger-row" key=${t.id} data-id=${t.id}
       onContextMenu=${(e) => ctx.contextMenu(e, [
-        { label: 'Edit', icon: 'pencil', onClick: () => setEdit({ id: t.id, rule, draft: draftOf(t, rule ? t.next : t.date) }) },
-        !rule && { label: 'Duplicate', icon: 'copy', onClick: () => { const { id, createdAt, updatedAt, recurring, ...d } = t; txCol.create(d); } },
+        { label: 'Edit', icon: 'pencil', onClick: () => startEdit(t, rule) },
+        !rule && !t.transfer && { label: 'Duplicate', icon: 'copy', onClick: () => { const { id, createdAt, updatedAt, recurring, ...d } = t; txCol.create(d); } },
         { label: 'Delete', icon: 'trash-2', danger: true, onClick: () => remove(t.id, rule ? ruleCol : txCol) },
       ].filter(Boolean))}>
-    <button type="button" class="ledger-rowmain" title="Edit" onClick=${() => { setProblem(''); setEdit({ id: t.id, rule, draft: draftOf(t, rule ? t.next : t.date) }); }}
+    <button type="button" class="ledger-rowmain" title="Edit" onClick=${() => startEdit(t, rule)}
       onKeyDown=${(e) => { if (e.key === 'Delete') { e.preventDefault(); remove(t.id, rule ? ruleCol : txCol); } }}>
       <span class="ledger-dot" style=${`background:${colorOf(t.category)}`}></span>
       <span class="ledger-what"><strong class="ellipsis">${t.payee || t.category || 'Uncategorised'}</strong>
@@ -212,7 +241,7 @@ function Ledger({ ctx }) {
     const names = [...new Set([...categories.map((c) => c.name), ...txs.map((t) => t.category || 'Uncategorised')])];
     return html`
       <div class="card ledger-addcard">
-        ${form(add, setAdd, submitAdd, { id: 'ledger-add', submitLabel: 'Add', amountRef })}
+        ${form(add, setAdd, submitAdd, { id: 'ledger-add', submitLabel: 'Add', amountRef, transfers: true })}
         ${problem && !edit && html`<div class="ledger-problem" role="alert">${problem}</div>`}
       </div>
       <div class="ledger-filters">
@@ -224,7 +253,7 @@ function Ledger({ ctx }) {
         <label class="row small"><input type="checkbox" checked=${filter.all} onChange=${(e) => setFilter({ ...filter, all: e.target.checked })} /> All months</label>
         ${(filter.q || filter.category || filter.account || filter.all) && html`<${Button} small onClick=${() => setFilter({ q: '', category: '', account: '', all: false })}>Clear filters<//>`}
       </div>
-      <div class="ledger-totals muted small" role="status">${shown.length} shown · in ${cash(M.sum(shown.filter((t) => t.amount > 0)))} · out ${cash(-M.sum(shown.filter((t) => t.amount < 0)))} · net ${cash(M.sum(shown), true)}</div>
+      <div class="ledger-totals muted small" role="status">${shown.length} shown · in ${cash(M.sum(shown.filter((t) => t.amount > 0 && !t.transfer)))} · out ${cash(-M.sum(shown.filter((t) => t.amount < 0 && !t.transfer)))} · net ${cash(M.sum(shown), true)}</div>
       ${days.map((d) => html`<div class="ledger-day" key=${d}>
         <div class="ledger-dayhead"><span>${new Date(d + 'T12:00').toLocaleDateString([], { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })}</span><span>${cash(M.sum(shown.filter((t) => t.date === d)), true)}</span></div>
         ${shown.filter((t) => t.date === d).map((t) => row(t))}

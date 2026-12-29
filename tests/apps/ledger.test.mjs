@@ -261,6 +261,33 @@ await withOS(async (os) => {
   await opening.press('Enter');
   await until(async () => (await all('ledger_accounts')).find((a) => a.name === 'Bank').opening === 1000.5, 'opening');
 
+  step('a transfer moves money without counting as spending; year view');
+  await tab('Transactions');
+  const spentLine = async () => (await win.locator('.ledger-totals').innerText()).split(' · ').slice(1, 3).join();
+  const spentBefore = await spentLine();
+  const count = (await all()).length;
+  await addForm.getByRole('tab', { name: 'Transfer' }).click();
+  await os.type(addForm.getByLabel('Amount'), '200');
+  await addForm.getByLabel('Amount').press('Enter');
+  await until(async () => (await all()).filter((t) => t.transfer).length === 2, 'two legs');
+  assert.equal(await spentLine(), spentBefore);
+  await rows.filter({ hasText: 'Transfer to Cash' }).locator('.ledger-rowmain').click();
+  await editor.getByLabel('Amount').fill('250');
+  await editor.getByRole('button', { name: 'Save' }).click();
+  await until(async () => (await all()).filter((t) => t.transfer).map((t) => t.amount).sort((a, b) => a - b).join() === '-250,250', 'both edited');
+  await tab('Accounts');
+  await until(async () => (await win.locator('.ledger-managerow', { has: page.getByLabel('Name of account Cash') }).locator('.ledger-bal').innerText()) === '$250.00', 'balance moved');
+  await tab('Transactions');
+  await win.getByRole('button', { name: 'Delete Transfer from Bank' }).click();
+  await until(async () => (await all()).length === count, 'both legs deleted');
+  await undo();
+  await until(async () => (await all()).length === count + 2, 'both back');
+  await tab('Overview');
+  await win.getByRole('tab', { name: 'Year' }).click();
+  await win.getByText('Whole year').waitFor();
+  await os.shot('ledger-year');
+  await win.getByRole('tab', { name: 'Month', exact: true }).click();
+
   step('save CSV to Files and import it back from Files');
   await win.getByRole('button', { name: 'Export' }).click();
   await menu('Save all to Files…').click();
