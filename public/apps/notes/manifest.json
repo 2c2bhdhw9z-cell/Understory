@@ -1,0 +1,9 @@
+{
+  "name": "Notes",
+  "description": "Markdown notes that link to each other",
+  "category": "Write",
+  "order": 2,
+  "icon": "icon.svg",
+  "window": { "width": 920, "height": 600, "minWidth": 520, "minHeight": 320 },
+  "collections": [{ "name": "notes", "label": "Note", "title": "title", "text": ["body"] }]
+}

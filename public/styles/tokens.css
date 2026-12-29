@@ -1,0 +1,58 @@
+@font-face { font-family: 'Figtree'; font-weight: 400; font-display: swap; src: url('/vendor/fonts/figtree-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-weight: 500; font-display: swap; src: url('/vendor/fonts/figtree-latin-500-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-weight: 600; font-display: swap; src: url('/vendor/fonts/figtree-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Figtree'; font-weight: 700; font-display: swap; src: url('/vendor/fonts/figtree-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 400; font-display: swap; src: url('/vendor/fonts/fraunces-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 600; font-display: swap; src: url('/vendor/fonts/fraunces-latin-600-normal.woff2') format('woff2'); }
+@font-face { font-family: 'Fraunces'; font-weight: 700; font-display: swap; src: url('/vendor/fonts/fraunces-latin-700-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 400; font-display: swap; src: url('/vendor/fonts/jetbrains-mono-latin-400-normal.woff2') format('woff2'); }
+@font-face { font-family: 'JetBrains Mono'; font-weight: 700; font-display: swap; src: url('/vendor/fonts/jetbrains-mono-latin-700-normal.woff2') format('woff2'); }
+
+:root {
+  --font-ui: 'Figtree', system-ui, sans-serif;
+  --font-display: 'Fraunces', Georgia, serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+  --radius-s: 6px;
+  --radius: 10px;
+  --radius-l: 16px;
+  --accent: #8cc474;
+  --on-accent: #10200f;
+}
+
+/* "Dusk": the default, a forest floor after sunset. */
+:root, :root[data-theme='dark'] {
+  color-scheme: dark;
+  --bg: #0f1713;
+  --surface: #17211c;
+  --surface-2: #1e2a24;
+  --surface-3: #27362e;
+  --border: #2f4036;
+  --text: #e8efe4;
+  --text-2: #b9c8b8;
+  --muted: #8a9c8c;
+  --danger: #e5786d;
+  --warning: #e8b04b;
+  --success: #8cc474;
+  --info: #6fb4cf;
+  --shadow: 0 18px 50px rgb(0 0 0 / 0.45), 0 2px 8px rgb(0 0 0 / 0.3);
+  --glass: rgb(20 30 25 / 0.82);
+}
+
+/* "Mist": morning light. */
+:root[data-theme='light'] {
+  color-scheme: light;
+  --bg: #e9eee4;
+  --surface: #fbfcf8;
+  --surface-2: #f1f4ec;
+  --surface-3: #e4eadd;
+  --border: #d3dccb;
+  --text: #1d2a21;
+  --text-2: #3f5145;
+  --muted: #65776a;
+  --danger: #b3382e;
+  --warning: #8a5d00;
+  --success: #3c7a34;
+  --info: #1f6f8b;
+  --shadow: 0 18px 50px rgb(31 50 37 / 0.18), 0 2px 8px rgb(31 50 37 / 0.12);
+  --glass: rgb(250 252 246 / 0.86);
+}

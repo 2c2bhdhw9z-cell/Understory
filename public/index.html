@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Understory</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/styles/tokens.css">
+  <link rel="stylesheet" href="/styles/ui.css">
+  <link rel="stylesheet" href="/styles/shell.css">
+  <script type="importmap">
+  { "imports": {
+      "preact": "/vendor/preact.js",
+      "preact/hooks": "/vendor/preact-hooks.js",
+      "htm": "/vendor/htm.js",
+      "marked": "/vendor/marked.js",
+      "dompurify": "/vendor/dompurify.js",
+      "@os/ui": "/core/ui.js"
+  } }
+  </script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="module" src="/core/boot.js"></script>
+</body>
+</html>
