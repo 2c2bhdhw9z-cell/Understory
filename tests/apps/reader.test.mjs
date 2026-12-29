@@ -112,8 +112,14 @@ await withOS(async (os) => {
   await sleep(200);
   for (let i = 0; i < 6; i++) { await page.mouse.wheel(0, 200); await sleep(80); }
   await until(async () => (await record('sample')).block > 3 && (await record('sample')).progress > 0.1, 'position saved');
-  const at = (await record('sample')).block;
-  await sleep(900);
+  // Wheel scrolling and the delayed save can lag under load: take the place once both have stopped moving.
+  let at;
+  await until(async () => {
+    const before = [await scroll(), (await record('sample')).block];
+    await sleep(900);
+    at = (await record('sample')).block;
+    return at === before[1] && (await scroll()) === before[0];
+  }, 'position settled', 15000);
   await reload();
   await expectText(win, 'Field notes');
   await until(async () => (await scroll()) > 100, 'restored after reload');

@@ -134,7 +134,7 @@ await withOS(async (os) => {
   await win.getByRole('heading', { name: 'Lonely idea' }).waitFor();
   await win.getByText('Not linked yet').waitFor();
   await win.getByRole('complementary').getByRole('button', { name: 'Link to…' }).click();
-  await os.page.getByRole('dialog').getByLabel('Item to link').fill('rain');
+  await os.page.getByRole('dialog').getByRole('textbox', { name: 'Item to link', exact: true }).fill('rain');
   await os.page.getByRole('option', { name: /Rain barrel/ }).click();
   await os.page.getByRole('dialog').getByRole('button', { name: 'Link', exact: true }).click();
   await until(async () => (await os.api('GET', '/api/links')).data.links.length === 4, 'linked from card');
