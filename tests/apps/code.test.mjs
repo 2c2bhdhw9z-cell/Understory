@@ -143,4 +143,60 @@ await withOS(async (os) => {
   await editor.pressSequentially('h1 { color: rgb(255, 0, 0); }', { delay: 20 });
   await until(async () => (await frame.locator('h1').evaluate((h) => getComputedStyle(h).color)) === 'rgb(255, 0, 0)', 'live css');
   await os.shot('code-preview');
+
+  step('search and replace across files');
+  await page.keyboard.press('Control+Shift+f');
+  const find = win.getByLabel('Search in files');
+  await find.fill('understory');
+  await until(async () => (await win.locator('.code-hit').count()) === 1, 'one hit');
+  await find.fill('moss');
+  await win.locator('.code-hit', { hasText: 'moss' }).waitFor();
+  await win.locator('.code-hit').click();
+  await win.locator('.code-tab.active', { hasText: 'plant.json' }).waitFor();
+  await win.getByLabel('Replace with').fill('fern');
+  await button('All').click();
+  await page.locator('.modal').getByRole('button', { name: 'Replace all' }).click();
+  await onDisk('/Projects/js-program/lib/plant.json', (t) => t.includes('fern'), 'replaced on disk');
+  await win.getByRole('tab', { name: 'Files' }).click();
+
+  step('history: compare and restore an earlier version');
+  await button('File history').click();
+  await page.locator('.code-diff .del').first().waitFor();
+  await expectText(page.locator('.code-diff'), 'moss');
+  await os.shot('code-history');
+  await page.getByRole('button', { name: 'Restore this version' }).click();
+  await until(async () => (await doc()).includes('moss'), 'restored into the editor');
+
+  step('open from Files, Markdown preview with a link, python highlighting');
+  await page.evaluate(async () => { const { fs } = await import('/core/data.js'); await fs.write('/Documents/list.xml', '<a><b>1</b></a>'); await (await import('/core/apps.js')).apps.openPath('/Documents/list.xml'); });
+  await win.locator('.code-tab.active', { hasText: 'list.xml' }).waitFor();
+  await template('Markdown document');
+  await page.locator('.code-md h1', { hasText: 'My project' }).waitFor();
+  await template('Python script');
+  await win.locator('.code-tab.active', { hasText: 'main.py' }).waitFor();
+  await until(async () => (await editor.locator('span', { hasText: /^def$/ }).count()) > 0, 'python keywords coloured');
+
+  step('unsaved text survives a reload, tabs come back');
+  await editor.click();
+  await page.keyboard.press('Control+End');
+  await page.keyboard.insertText('# kept\n');
+  await page.reload();
+  await page.locator('.dock').waitFor();
+  await win.locator('.code-tab.active', { hasText: 'main.py' }).waitFor();
+  await until(async () => (await doc()).includes('# kept'), 'kept after reload');
+  await onDisk('/Projects/python-script/main.py', (t) => t.includes('# kept'), 'flushed on reload');
+  assert.ok((await win.locator('.code-tab').count()) >= 5, 'tabs restored');
+
+  step('light theme and a narrow window');
+  await os.api('PATCH', '/api/settings', { theme: 'light' });
+  await page.reload();
+  await page.locator('.dock').waitFor();
+  await win.locator('.cm-content').waitFor();
+  await tab('index.html').click();
+  await button('Preview').click();
+  await frame.getByRole('button').waitFor();
+  await os.shot('code-light');
+  await page.setViewportSize({ width: 560, height: 760 });
+  await sleep(500);
+  await os.shot('code-narrow');
 });
