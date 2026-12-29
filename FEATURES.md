@@ -1,7 +1,7 @@
 # Understory: features
 
 Start with `./start.sh`, open http://127.0.0.1:8080/ and create an account (or use **Explore with the demo account**).
-Every line was tried in a real browser by someone other than its builder. 461 features in 19 sections.
+Every line was tried in a real browser by someone other than its builder. 525 features in 22 sections.
 
 ## Accounts and security
 
@@ -227,6 +227,31 @@ Every line was tried in a real browser by someone other than its builder. 461 fe
 - Narrow windows: shrink the window and the side panel moves behind the panel button at the top left.
 - Keyboard help: press ? to see all calendar keys.
 
+## Calculator
+- Type a sum: open Calculator, type 2+3*4 on the keyboard (the answer previews as you type) and press Enter to get 14.
+- Keypad: click 7, ×, 8, = to get 56; after a result, an operator carries on from it and a digit starts again.
+- Copy an answer: click the copy icon next to the result.
+- Percent like a pocket calculator: type 200+10% and press Enter to get 220.
+- Scientific mode: click "Scientific", then sin, 3, 0, ), = to get 0.5; x², xʸ, n!, ln, log, cube root, π and e are there too.
+- Degrees or radians: in Scientific mode sin(30) is 0.5 with "DEG"; switch to "RAD" and cos(pi) is -1.
+- Clear errors: type 1/0 and press Enter; it says "Cannot divide by zero" and keeps what you typed.
+- History: every answer is listed under "History"; click the sum to edit it again or the answer to insert it, "Clear history" empties it (with Undo), and it is still there after a reload.
+- Tidy the history: right-click a line (or focus it and press Delete) to remove it, with Undo.
+- Recall earlier sums: press the up and down arrows in the expression field to walk through history.
+- Memory keys: MS stores the answer, M+ and M− add or subtract, MR inserts it, MC clears; "M = …" shows what is held, even after a reload.
+- Programmer mode: click "Programmer", type 255 and see HEX FF, OCT 377 and BIN 1111 1111 at once; click a base row to type in that base.
+- Bit operations: in Programmer mode use AND, OR, XOR, NOT, <<, >> (for example 1<<4 OR 1) and press Enter.
+- Word size and sign: choose 8, 16, 32 or 64-bit and "Signed" / "Unsigned" to see two's complement wrap-around (8-bit: 127+1 shows -128).
+- Bit toggles: in Programmer mode click any bit in the grid to flip it.
+- Unit converter: click "Convert", pick Length, Mass, Temperature, Volume, Area, Speed, Data or Time, and type in either box; every other unit is listed underneath.
+- Swap and copy units: press the two-arrows button to swap the units, or "Copy result".
+- Days between dates: click "Dates", choose From and To to see days, weeks, years/months and weekdays.
+- Add or subtract time from a date: under "Add or subtract" enter years, months, weeks or days to get the resulting weekday and date.
+- Graph functions: click "Graph", type x^2/4-3 in a "y =" box (add up to six with "Add function"; click the coloured dot to hide one).
+- Zoom and pan the graph: scroll to zoom, drag to pan, use the zoom buttons or "Reset view".
+- Trace values: move the pointer over the graph to read x and every y at that point.
+- Zeros, peaks and crossings: switch on "Zeros, peaks and crossings" to mark and list them; click one to centre the graph on it.
+
 ## Chat
 
 - Live rooms: open a private window, create a second account, open Chat (Ctrl+K, type chat, Enter) in both and type in #general; messages arrive at once, Enter sends and Shift+Enter starts a new line.
@@ -246,6 +271,25 @@ Every line was tried in a real browser by someone other than its builder. 461 fe
 - Mention suggestions: type @ and the first letters of a username, then press Enter or click the suggestion.
 - Delete your own room: open a room you created and click the bin in its header (or right-click the room), then confirm.
 - Sidebar menu: right-click a room or a person to open the conversation or mark it read; rooms also offer notifications on or off, and deletion for your own.
+
+## Clock
+- Analog and digital clock: open Clock; the "Clock" tab shows a dial, the time with seconds, the date and your next alarm and running timers.
+- World clocks: on "World", type a city in "Add a city…" and press Enter (or click a suggestion); each shows its time, day, hours ahead or behind and a sun or moon.
+- Reorder and remove cities: use the up arrow and × buttons on a city, or right-click it; a removed city can be brought back with Undo.
+- Meeting planner: on "World", drag the slider to see what another time today or tomorrow is in every city; "Now" returns.
+- Alarms: on "Alarms", set a time and label, pick repeat days (Mon–Sun) and press "Add alarm"; click an alarm to edit it, use its switch to turn it off, or the bin to delete (with Undo).
+- Alarms ring: set one a minute ahead and, when it is due, a banner and chime appear in Clock; a notification is sent even if Clock is closed.
+- Snooze: on a ringing alarm choose a length and press "Snooze", or press "Stop".
+- Quick timers: on "Timers", click a preset such as "3 min tea" or "7 min eggs" to start it.
+- Several named timers: type a name, set h/m/s and press "Start timer"; pause, resume, add "1 min", reset or delete each one.
+- Timers survive reload: start a timer, reload the page and it has kept counting; you get a notification and chime when it ends.
+- Right-click a timer or alarm for a menu, or click it and press Delete to remove it (with Undo).
+- Own presets: set a name and time and press "Save as preset".
+- Stopwatch with laps: on "Stopwatch", press Start/Stop (or Space), Lap (or L), Reset (or R); fastest and slowest laps are marked.
+- Stopwatch survives reload: reload while it runs and it carries on; "Copy laps" copies the table.
+- Focus sessions: on "Focus", type what you are working on and press "Start focus" ("Lengths" can set a round to 1 minute to try it); after the round it moves to a short break, with a long break every four rounds.
+- Focus controls and lengths: Pause, Skip, Reset, or after a minute "Finish early" (logs the minutes so far); "Lengths" changes focus and break times and auto-start.
+- Focus log: finished rounds are listed with their time under "Today", with a daily total and a last-seven-days chart.
 
 ## Code
 
@@ -414,6 +458,32 @@ Every line was tried in a real browser by someone other than its builder. 461 fe
 - Add picture as layer: press "Add picture" under the layer buttons and pick a file, or drag an image file from your computer onto the canvas; drag it into place and press Esc.
 - Clear layer: press "Clear layer" to erase just the current layer (Undo brings it back).
 - Right-click menus: right-click the picture for Undo, Cut, Copy, Paste, Select all and Clear layer, or right-click a layer for Rename, Duplicate, Hide, Move, Merge down and Delete.
+
+## Slides
+- New deck from a template: open Slides, click Blank, Talk or Project update, name it and press Create; it is saved as a .deck file in Documents.
+- Deck shelf: the back arrow lists your decks with a picture of the first slide; the ⋯ button (or right-click) renames, duplicates or trashes a deck, with Undo.
+- Type on the slide: click any title, subtitle or bullet on the big slide and type; Enter moves to the next field or makes a new bullet, and it saves by itself.
+- Sub-bullets: in a bullet list press Tab to indent the line and Shift+Tab to bring it back.
+- Seven layouts: New slide offers Title, Bullets, Two columns, Image, Quote, Big number and Section previews; Layout changes the current slide.
+- Forest themes: click Theme and pick one of eight (Moss, Birch, Fern, Lake, Autumn, Mushroom, Dusk, Firefly).
+- Reorder slides: drag a thumbnail up or down, or right-click it and choose Move up or Move down.
+- Add, duplicate, delete: use the three buttons under the thumbnails (or, with a thumbnail selected, Ctrl+M, Ctrl+D, Delete); a deleted slide can be brought back with Undo in the message.
+- Undo and redo: the two arrow buttons or Ctrl+Z and Ctrl+Shift+Z.
+- Pictures from Files: on an Image slide click "Choose a picture from Files" and pick one (upload one first if you have none); "Replace picture" and "Show whole picture" appear below the slide.
+- Upload or paste a picture: Picture > Upload from this computer, or drop or paste an image onto the slide; it is saved to Pictures.
+- Speaker notes: type in the box under the slide.
+- Present full screen: click Present; arrows, Space or click move, right-click goes back, Escape leaves.
+- Presenter notes and timer: while presenting press N for your notes, the next slide and the clock; the bar shows slide number and elapsed time (T resets).
+- Presenter extras: G shows all slides to jump to, typing a number then Enter jumps, B blacks the screen, L turns on a glowing firefly pointer.
+- Transitions: Transition sets Fade, Slide, Rise, Zoom or None for all slides or just this one.
+- Bullets one by one: on a bullet slide click One by one; presenting then reveals one line per click.
+- Skip a slide: right-click its thumbnail and choose Skip when presenting.
+- Export a web page: Export > Download as a web page gives one .html file that presents itself offline, pictures included.
+- Print: Export > Print or save as PDF (one slide per page) or Print with speaker notes.
+- Deck from a note: on the deck shelf click From a note and pick one; headings become slides, list items bullets, paragraphs beside a list speaker notes and "> quotes" their own slide.
+- Text size and centring: under the slide, A− and A+ shrink or grow the words and Centre centres them.
+- Slide numbers: press Numbers under the slide to number every slide, also while presenting and in exports.
+- Roots: under the notes, + Link ties the deck to a note, task, event or file.
 
 ## Studio
 
