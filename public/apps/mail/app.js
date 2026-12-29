@@ -201,13 +201,13 @@ function Composer({ ctx, draft, users, onSent, onDiscard, onChanged }) {
     <div class="mail-field"><label for="mail-subject">Subject</label>
       <input id="mail-subject" class="input grow" type="text" maxlength="200" value=${subject} placeholder="What is it about?"
         onInput=${(e) => { setSubject(e.target.value); change({ subject: e.target.value }); }}
-        onKeyDown=${(e) => { if (e.key === 'Enter' && !e.ctrlKey && !e.metaKey) { e.preventDefault(); area.current?.focus(); } }} /></div>
+        onKeyDown=${(e) => { if ((e.key === 'Enter' || (e.key === 'Tab' && !e.shiftKey && area.current)) && !e.ctrlKey && !e.metaKey) { e.preventDefault(); area.current?.focus(); } }} /></div>
     <div class="mail-row">
       <${Segmented} value=${mode} onChange=${setMode} options=${[{ value: 'write', label: 'Write' }, { value: 'preview', label: 'Preview' }]} />
       <span class="muted small grow">Markdown works here</span><${SaveState} status=${saver.status} />
     </div>
     ${mode === 'write'
-      ? html`<textarea ref=${area} class="input mail-text" aria-label="Message" placeholder="Write your letter…" value=${body}
+      ? html`<textarea ref=${area} class="input mail-text" aria-label="Message" placeholder="Message" value=${body}
           onInput=${(e) => { setBody(e.target.value); change({ body: e.target.value }); }}></textarea>`
       : html`<div class="mail-body mail-preview" dangerouslySetInnerHTML=${{ __html: safeBody(body) || '<p><em>Nothing to preview yet.</em></p>' }}></div>`}
     <${Attachments} ctx=${ctx} m=${draft} onRemove=${remove} />
