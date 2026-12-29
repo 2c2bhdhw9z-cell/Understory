@@ -213,3 +213,15 @@ html.phone .cal.compact .toolbar .btn-primary { order: 1; }
 html.phone .cal.compact .toolbar .spacer { order: 2; }
 html.phone .cal.compact .toolbar :is(.search, .segmented, .iconbtn[title='Calendar options']) { order: 3; }
 html.phone .cal.compact .toolbar .search { min-width: 80px; }
+/* Landscape phone: little height. One toolbar row, no quick-add line, and the month scrolls. */
+@media (max-height: 500px) and (min-width: 640px) {
+  html.phone .cal .toolbar { flex-wrap: nowrap; padding-block: 4px; }
+  html.phone .cal .toolbar .search { width: auto; flex: 1; min-width: 60px; }
+  html.phone .cal .toolbar .spacer { display: none; }
+  html.phone .cal-quick { display: none; }
+  html.phone .cal-tg-day { flex-wrap: nowrap; padding-block: 2px; }
+}
+@media (max-height: 500px) {
+  html.phone .cal-weeks { overflow-y: auto; }
+  html.phone .cal-weeks > .cal-week { flex: 1 0 46px; }
+}

@@ -233,3 +233,5 @@ html.touch :is(.tasks-chip > button, .tasks-tags .chip button) { min-width: 32px
 html.touch :is(.tasks-sub, .tasks-addcard) { min-height: 40px; }
 html.touch :is(.tasks-subinput, .tasks-taginput) { min-height: 36px; }
 html.touch .tasks-bulk .btn, html.touch .tasks-top .segmented button { min-height: 36px; min-width: 36px; }
+/* A finger has no keys to be told about. */
+html.touch .tasks-status-bar > .ellipsis { display: none; }

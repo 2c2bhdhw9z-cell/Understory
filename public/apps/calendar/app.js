@@ -1,4 +1,5 @@
 // Calendar: month, week, day and agenda views over the shared `events` collection, with due tasks and birthdays.
+import { isPhone } from '/core/device.js';
 import {
   html, render, useState, useEffect, useRef, useMemo, usePref, Button, IconButton, Icon, Segmented, SearchBox, Switch, cls, downloadBlob,
 } from '@os/ui';
@@ -50,7 +51,7 @@ function Calendar({ ctx }) {
   const quickInput = useRef();
   const fileInput = useRef();
   const { width } = useSize(root);
-  const narrow = width < 780; // the sidebar becomes a drawer
+  const narrow = width < 780 || isPhone(); // the sidebar becomes a drawer
   const compact = width < 640;
 
   const [now, setNow] = useState(Date.now());
@@ -537,7 +538,7 @@ function Calendar({ ctx }) {
       <${SearchBox} value=${query} onInput=${setQuery} inputRef=${searchInput} placeholder="Search events" />
       <${Segmented} options=${views} value=${view} onChange=${changeView} />
       <${IconButton} icon="more-horizontal" title="Calendar options" onClick=${optionsMenu} />
-      <${Button} variant="primary" icon="plus" title="New event (N)" aria-label="New event" onClick=${() => newOn()}>${!compact && 'New event'}<//>
+      <${Button} variant="primary" icon="plus" title="New event (N)" aria-label="New event" onClick=${() => newOn()}>${!compact && !isPhone() && 'New event'}<//>
     </div>
     <form class="cal-quick" onSubmit=${submitQuick}>
       <${Icon} name="zap" size=${15} />
