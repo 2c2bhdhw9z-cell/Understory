@@ -69,12 +69,16 @@ addEventListener('pointerup', (e) => {
   release();
   if (held || swallowClick) { lastTap = null; return; }
   const now = Date.now();
-  if (lastTap && now - lastTap.at < 350 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+  if (lastTap && now - lastTap.at < 350 && lastTap.target === e.target && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
     lastTap = null;
-    const { clientX: x, clientY: y } = e;
-    // Browsers that already turn a double-tap into dblclick have done so before this runs.
-    setTimeout(() => { if (Date.now() - nativeDouble > 500) document.elementFromPoint(x, y)?.dispatchEvent(mouse('dblclick', x, y)); }, 80);
-  } else lastTap = { at: now, x: e.clientX, y: e.clientY };
+    const { clientX: x, clientY: y, target } = e;
+    // Browsers that already turn a double-tap into dblclick have done so before this runs. If the first
+    // tap changed what is under the finger, nothing is double-clicked.
+    setTimeout(() => {
+      const under = document.elementFromPoint(x, y);
+      if (Date.now() - nativeDouble > 500 && target.isConnected && target.contains(under)) target.dispatchEvent(mouse('dblclick', x, y));
+    }, 80);
+  } else lastTap = { at: now, x: e.clientX, y: e.clientY, target: e.target };
 }, true);
 
 addEventListener('dblclick', (e) => { if (e.isTrusted) nativeDouble = Date.now(); }, true);
