@@ -1,5 +1,5 @@
 // Gallery: every picture in your files, by folder, with a viewer and simple editing.
-import { html, render, useState, useEffect, useRef, usePref, Button, IconButton, Icon, EmptyState, SearchBox, Sidebar, SideTitle, SideItem, cls, fmt } from '@os/ui';
+import { html, render, useState, useEffect, useRef, usePref, Button, IconButton, Icon, EmptyState, SearchBox, Segmented, Sidebar, SideTitle, SideItem, cls, fmt } from '@os/ui';
 import { Viewer, srcOf } from './viewer.js';
 import { SAMPLE_NAMES, paintSample } from './samples.js';
 
@@ -15,6 +15,7 @@ function Gallery({ ctx }) {
   const [files, setFiles] = useState(null);
   const [trash, setTrash] = useState([]);
   const [view, setView] = usePref(ctx, 'view', 'all');
+  const [thumbSize, setThumbSize] = usePref(ctx, 'thumbs', 'm');
   const [sort, setSort] = usePref(ctx, 'sort', 'new');
   const [query, setQuery] = useState('');
   const [openId, setOpenId] = useState(null);
@@ -69,6 +70,14 @@ function Gallery({ ctx }) {
   // The viewer keeps walking the same list even if the open picture leaves it (say, un-favourited).
   const current = files?.find((f) => f.id === openId) || null;
   if (current && order.some((f) => f.id === openId)) lastOrder.current = order;
+  const viewed = useRef(null);
+  useEffect(() => {
+    if (openId) viewed.current = openId;
+    else if (viewed.current) {
+      root.current?.querySelector(`[data-id="${viewed.current}"]`)?.focus();
+      viewed.current = null;
+    }
+  }, [openId]);
   const viewerList = !current ? [] : order.some((f) => f.id === openId) ? order
     : lastOrder.current.some((f) => f.id === openId) ? lastOrder.current.map((f) => files.find((x) => x.id === f.id)).filter(Boolean)
       : (files || []).filter((f) => ctx.paths.dirname(f.path) === ctx.paths.dirname(current.path)).sort(SORTS[sort][1]);
@@ -117,6 +126,15 @@ function Gallery({ ctx }) {
     try {
       await ctx.fs.move(f.path, ctx.paths.join(ctx.paths.dirname(f.path), name));
       await load();
+    } catch (e) { ctx.toast(e.message); }
+  };
+  const moveTo = async (f) => {
+    const folder = await ctx.pickFolder({ title: `Move ${f.name} to`, folder: ctx.paths.dirname(f.path) });
+    if (!folder || folder === ctx.paths.dirname(f.path)) return;
+    try {
+      await ctx.fs.move(f.path, ctx.paths.join(folder, f.name));
+      await load();
+      ctx.toast(`Moved ${f.name} to ${folder}`);
     } catch (e) { ctx.toast(e.message); }
   };
   const download = (f) => {
@@ -169,6 +187,7 @@ function Gallery({ ctx }) {
     { label: f.starred ? 'Remove from favourites' : 'Add to favourites', icon: 'star', onClick: () => favourite(f) },
     { label: 'Edit in Sketch', icon: 'brush', onClick: () => ctx.openApp('sketch', { path: f.path }) },
     { label: 'Rename', icon: 'pencil', onClick: () => rename(f) },
+    { label: 'Move to folder…', icon: 'folder', onClick: () => moveTo(f) },
     { label: 'Download', icon: 'download', onClick: () => download(f) },
     'separator',
     { label: 'Move to Trash', icon: 'trash-2', danger: true, onClick: () => trashIt(f) },
@@ -208,7 +227,7 @@ function Gallery({ ctx }) {
     ${files?.length > 0 && !hasSamples && html`<${Button} small variant="ghost" icon="leaf" disabled=${painting} onClick=${addSamples}>Add sample pictures<//>`}
   <//>`;
 
-  const thumb = (f) => html`<button type="button" key=${f.id} class="gallery-thumb" title=${f.name} aria-label=${f.name}
+  const thumb = (f) => html`<button type="button" key=${f.id} data-id=${f.id} class="gallery-thumb" title=${f.name} aria-label=${f.name}
     onClick=${() => setOpenId(f.id)} onContextMenu=${(e) => menu(e, f)} onKeyDown=${(e) => gridKey(e, f)}>
     <img src=${srcOf(ctx, f)} alt="" loading="lazy" draggable="false" />
     ${f.starred && html`<span class="gallery-badge" title="Favourite"><${Icon} name="star" size=${13} /></span>`}
@@ -244,13 +263,14 @@ function Gallery({ ctx }) {
     </section>`);
   };
 
-  return html`<div class="app gallery" ref=${root}>
+  return html`<div class=${cls('app gallery', 'thumbs-' + thumbSize)} ref=${root}>
     <input ref=${input} type="file" multiple accept=${IMAGES.join(',')} class="hidden" aria-label="Upload files" onChange=${(e) => { const list = [...e.target.files]; e.target.value = ''; addFiles(list); }} />
     <div class="toolbar">
       ${narrow && html`<${IconButton} icon="panel-left" title="Folders" active=${drawer} onClick=${() => setDrawer(!drawer)} />`}
       <span class="title ellipsis">${title}</span>
       <div class="spacer"></div>
       <${SearchBox} value=${query} onInput=${setQuery} placeholder="Search pictures" style="max-width:190px" />
+      <${Segmented} value=${thumbSize} onChange=${setThumbSize} options=${[{ value: 's', label: 'S', title: 'Small thumbnails' }, { value: 'm', label: 'M', title: 'Medium thumbnails' }, { value: 'l', label: 'L', title: 'Large thumbnails' }]} />
       <select class="input gallery-sort" aria-label="Sort" value=${sort} onChange=${(e) => setSort(e.target.value)}>${Object.entries(SORTS).map(([k, [label]]) => html`<option value=${k}>${label}</option>`)}</select>
       <${Button} small variant="primary" icon="upload" onClick=${() => input.current.click()}>Upload<//>
     </div>
@@ -263,7 +283,7 @@ function Gallery({ ctx }) {
         ${body()}
       </div>
     </div>
-    ${current && html`<${Viewer} ctx=${ctx} item=${current} list=${viewerList} onShow=${show} onClose=${() => setOpenId(null)} onFavourite=${favourite} onTrash=${trashIt} onRename=${rename} />`}
+    ${current && html`<${Viewer} ctx=${ctx} item=${current} list=${viewerList} onShow=${show} onClose=${() => setOpenId(null)} onFavourite=${favourite} onTrash=${trashIt} onRename=${rename} onMove=${moveTo} />`}
   </div>`;
 }
 

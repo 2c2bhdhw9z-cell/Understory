@@ -5,7 +5,9 @@ import { ADJUST, NO_EDIT, isEdited, turned, rotate, flip, renderEdit } from './e
 const RATIOS = [['Free', 0], ['Square', 1], ['4:3', 4 / 3], ['16:9', 16 / 9]];
 export const srcOf = (ctx, f) => `${ctx.fs.url(f.path)}&v=${f.modified}-${f.size}`;
 
-export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash, onRename }) {
+const FlipIcon = ({ turn = 0 }) => html`<svg class="icon" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style=${`transform:rotate(${turn}deg)`}><path d="M12 3v2M12 9v2M12 15v2M12 21v-.5M8 7 3 17h5ZM16 7l5 10h-5Z" /></svg>`;
+
+export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash, onRename, onMove }) {
   const [loaded, setLoaded] = useState(null);
   const [edit, setEdit] = useState(NO_EDIT);
   const [panel, setPanel] = useState(null); // 'adjust' | 'crop' | 'info'
@@ -257,8 +259,8 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
       <${IconButton} icon="play" title="Start slideshow" onClick=${startShow} />
       <${IconButton} icon="rotate-ccw" title="Rotate left" onClick=${() => turn(-1)} />
       <${IconButton} icon="rotate-cw" title="Rotate right" onClick=${() => turn(1)} />
-      <${Button} small variant="ghost" title="Flip horizontally" aria-label="Flip horizontally" onClick=${() => mirror('h')}>Flip ↔<//>
-      <${Button} small variant="ghost" title="Flip vertically" aria-label="Flip vertically" onClick=${() => mirror('v')}>Flip ↕<//>
+      <button type="button" class="iconbtn" title="Flip horizontally" aria-label="Flip horizontally" onClick=${() => mirror('h')}><${FlipIcon} /></button>
+      <button type="button" class="iconbtn" title="Flip vertically" aria-label="Flip vertically" onClick=${() => mirror('v')}><${FlipIcon} turn=${90} /></button>
       <${Button} icon="sliders-horizontal" small active=${panel === 'adjust'} onClick=${() => setPanel(panel === 'adjust' ? null : 'adjust')}>Adjust<//>
       <${Button} icon="crop" small active=${cropping} onClick=${() => (cropping ? setPanel(null) : startCrop())}>Crop<//>
       <${Button} icon="brush" small onClick=${() => leave(() => ctx.openApp('sketch', { path: item.path }))}>Edit in Sketch<//>
@@ -326,6 +328,7 @@ export function Viewer({ ctx, item, list, onShow, onClose, onFavourite, onTrash,
           <dt>Favourite</dt><dd>${item.starred ? 'Yes' : 'No'}</dd>
         </dl>
         <${Button} small icon="pencil" onClick=${() => onRename(item)}>Rename<//>
+        <${Button} small icon="folder" onClick=${() => onMove(item)}>Move to folder<//>
       </div>`}
     </div>
   </div>`;

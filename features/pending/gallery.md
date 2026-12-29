@@ -5,7 +5,7 @@
 - Favourites: open a picture and press the star (or right-click a thumbnail), then click Favourites on the left.
 - Viewer: click a thumbnail, then use the big arrows or the Left/Right keys to page through; Back returns to the grid.
 - Zoom and pan: scroll over the picture or use the zoom buttons, drag to move it, and press "Fit to window" to reset.
-- Rotate and flip: press the rotate arrows or "Flip ↔" / "Flip ↕", then "Save a copy" to keep the result.
+- Rotate and flip: press the two rotate arrows or the two flip buttons (next to them), then "Save a copy" to keep the result.
 - Adjustments: press Adjust and drag Brightness, Contrast, Saturation, Warmth or Blur; "Save a copy" writes a new file and leaves the original alone.
 - Crop: press Crop, drag the box or its corners (or pick Square, 4:3, 16:9), press "Apply crop", then "Save a copy".
 - Slideshow: press the play button; pictures advance on their own, with pause, speed and "End slideshow" controls at the bottom.
@@ -14,3 +14,5 @@
 - Upload: press Upload and choose picture files, or drag them from your computer onto the grid.
 - Edit in Sketch: open a picture and press "Edit in Sketch" to paint on it.
 - Download: press the download arrow in the viewer to save the picture to your computer.
+- Move to folder: right-click a thumbnail (or open Info) and pick "Move to folder", choose a folder and press Choose.
+- Thumbnail size: press S, M or L at the top to change how large the thumbnails are.

@@ -193,4 +193,95 @@ await withOS(async (os) => {
   await sleep(500);
   await os.shot('gallery-narrow');
 });
+
+// Search, sort, folders, context menu, rename, move, rotate-and-save, download.
+await withOS(async (os) => {
+  const { page } = os;
+  await os.register('cy');
+  await page.evaluate(async () => {
+    const { fs } = await import('/core/data.js');
+    const make = async (path, color, w, h) => {
+      const c = document.createElement('canvas'); c.width = w; c.height = h;
+      const g = c.getContext('2d'); g.fillStyle = color; g.fillRect(0, 0, w, h); g.fillStyle = '#000'; g.fillRect(0, 0, w / 4, h / 4);
+      await fs.write(path, await new Promise((r) => c.toBlob(r)));
+    };
+    await make('/Pictures/beta.png', '#2a7f9e', 300, 200);
+    await make('/Documents/alpha.png', '#c6486f', 120, 80);
+  });
+  const win = await os.open('gallery');
+  const thumbs = win.locator('.gallery-thumb');
+  const viewer = win.locator('.gallery-viewer');
+  const btn = (name) => win.getByRole('button', { name, exact: true });
+  await until(async () => (await thumbs.count()) === 2, 'two pictures');
+  assert.deepEqual(await win.locator('.gallery-head').allInnerTexts().then((a) => a.map((s) => s.split(/\s/)[0])), ['Pictures', 'Documents']);
+  await win.locator('.side-item', { hasText: 'Documents' }).click();
+  await until(async () => (await thumbs.count()) === 1, 'folder only');
+  await win.locator('.side-item', { hasText: 'All pictures' }).click();
+  await os.type(win.getByLabel('Search pictures'), 'alp');
+  await until(async () => (await thumbs.count()) === 1, 'search');
+  await win.getByRole('button', { name: 'Clear search' }).click();
+  await win.getByLabel('Sort').selectOption('name');
+  await win.getByRole('tab', { name: 'L' }).click();
+  await until(async () => (await thumbs.first().boundingBox()).width > 230, 'large thumbs');
+  await win.getByRole('tab', { name: 'M' }).click();
+  await btn('beta.png').click({ button: 'right' });
+  await page.getByRole('menuitem', { name: 'Add to favourites' }).click();
+  await until(async () => (await win.locator('.gallery-badge').count()) === 1, 'starred');
+
+  await btn('beta.png').click();
+  const pic = viewer.locator('.gallery-picture');
+  const w0 = await until(async () => (await pic.boundingBox())?.width, 'drawn');
+  const sb = await viewer.locator('.gallery-stage').boundingBox();
+  await page.mouse.move(sb.x + sb.width / 2, sb.y + sb.height / 2);
+  await page.mouse.wheel(0, -400);
+  await until(async () => (await pic.boundingBox()).width > w0 * 1.5, 'wheel zoom');
+  await page.keyboard.press('0');
+
+  await btn('Rotate right').click();
+  await btn('Save a copy').click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=' + encodeURIComponent('/Pictures/beta (edited).png'))).status === 200, 'rotated copy');
+  await until(() => viewer.locator('img.gallery-picture').evaluate((i) => i.naturalWidth === 200 && i.naturalHeight === 300), 'copy is turned');
+  const corner = await viewer.locator('img.gallery-picture').evaluate((i) => { const c = document.createElement('canvas'); c.width = 200; c.height = 300; const g = c.getContext('2d'); g.drawImage(i, 0, 0); return [g.getImageData(190, 10, 1, 1).data[2], g.getImageData(10, 10, 1, 1).data[2]]; });
+  assert.ok(corner[0] < 30 && corner[1] > 100, 'black corner moved to the top right ' + corner);
+
+  await btn('Info').click();
+  await btn('Rename').click();
+  await page.locator('.modal input').fill('turned');
+  await page.locator('.modal').getByRole('button', { name: 'Rename' }).click();
+  await until(async () => (await viewer.locator('.gallery-vbar .title').innerText()) === 'turned.png', 'renamed');
+  await btn('Move to folder').click();
+  await page.locator('.modal').getByRole('button', { name: 'Up one folder' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Documents' }).click();
+  await page.locator('.modal').getByRole('button', { name: 'Choose' }).click();
+  await until(async () => (await os.api('GET', '/api/fs/stat?path=/Documents/turned.png')).status === 200, 'moved');
+  await viewer.waitFor();
+  const dl = page.waitForEvent('download');
+  await btn('Download').click();
+  assert.equal((await dl).suggestedFilename(), 'turned.png');
+
+  // leaving with unsaved changes asks first
+  await btn('Rotate left').click();
+  await btn('Back').click();
+  await page.locator('.modal').getByRole('button', { name: 'Cancel' }).click();
+  await viewer.waitFor();
+  await btn('Back').click();
+  await page.locator('.modal').getByRole('button', { name: 'Discard' }).click();
+  await viewer.waitFor({ state: 'detached' });
+
+  // Edit in Sketch while Sketch already holds unsaved work
+  const sketch = await os.open('sketch');
+  const canvas = sketch.getByLabel('Drawing');
+  await until(() => canvas.evaluate((c) => c.width === 1200), 'sketch');
+  await sleep(300);
+  const b = await canvas.boundingBox();
+  await page.mouse.move(b.x + 100, b.y + 100);
+  await page.mouse.down();
+  await page.mouse.move(b.x + 200, b.y + 150, { steps: 5 });
+  await page.mouse.up();
+  await page.evaluate(async () => (await import('/core/apps.js')).apps.open('gallery'));
+  await btn('alpha.png').click();
+  await btn('Edit in Sketch').click();
+  await page.locator('.modal').getByRole('button', { name: 'Discard' }).click();
+  await until(() => canvas.evaluate((c) => c.width === 120), 'alpha in sketch');
+});
 console.log('gallery: ok');
