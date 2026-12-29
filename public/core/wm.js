@@ -63,10 +63,14 @@ export function createWindowManager(layer) {
     }
   }
 
-  function focus(win) {
+  function focus(win, { quiet = false } = {}) {
     if (!win || !windows.has(win.id)) return;
     if (!here(win)) showClearing(win.clearing);
-    if (win.minimized) { win.minimized = false; paint(win); }
+    if (win.minimized) {
+      win.minimized = false;
+      paint(win);
+      if (!quiet) sound('open');
+    }
     if (top() !== win || !win.el.classList.contains('focused')) raise(win);
     for (const w of windows.values()) w.el.classList.toggle('focused', w === win);
     if (!win.el.contains(document.activeElement)) win.el.focus({ preventScroll: true });
@@ -385,7 +389,8 @@ export function createWindowManager(layer) {
         let back = hiddenByShowDesktop.filter((w) => windows.has(w.id) && here(w));
         if (!back.length) back = stack().filter(here);
         hiddenByShowDesktop = [];
-        back.forEach(focus);
+        if (back.some((w) => w.minimized)) sound('open');
+        back.forEach((w) => focus(w, { quiet: true }));
       }
     },
   };
