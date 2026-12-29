@@ -1,4 +1,6 @@
-.guide-app-root{display:flex;flex-direction:row;height:100%;min-height:0;container-type:inline-size}
+.guide-app-root{display:flex;flex-direction:row;height:100%;min-height:0}
+/* The query container must be an ancestor, or the narrow layout cannot turn the root into a column. */
+.window[data-app='guide'] .app-root{container-type:inline-size}
 .guide-nav{width:214px;flex:none;overflow-y:auto;background:var(--surface-2);border-right:1px solid var(--border);padding:12px 8px;display:flex;flex-direction:column;gap:2px}
 .guide-progress{display:flex;flex-direction:column;align-items:center;gap:4px;margin-bottom:10px;font-family:var(--font-display)}
 .guide-ring{position:relative;width:84px;height:84px}
@@ -69,7 +71,7 @@
 
 @container (max-width:660px){
   .guide-app-root{flex-direction:column}
-  .guide-nav{width:auto;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--border);padding:6px;align-items:center}
+  .guide-nav{width:auto;min-height:0;flex-direction:row;overflow-x:auto;overflow-y:hidden;border-right:0;border-bottom:1px solid var(--border);padding:6px;align-items:center}
   .guide-progress{flex-direction:row;margin:0 6px 0 0;flex:none}
   .guide-progress>strong{display:none}
   .guide-ring,.guide-ring svg{width:52px;height:52px}.guide-ring strong{font-size:15px}.guide-ring small{font-size:9px}
