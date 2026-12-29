@@ -1,0 +1,6 @@
+{
+  "name": "Understory",
+  "forwardPorts": [8080],
+  "portsAttributes": { "8080": { "label": "Understory", "onAutoForward": "openBrowser" } },
+  "postAttachCommand": "sh start.sh"
+}
