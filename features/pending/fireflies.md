@@ -1,5 +1,5 @@
 ## Fireflies
-- Play a puzzle: open Fireflies, click "Start", then click a square to light your lantern; fireflies that see it along their row or column fly over, and a firefly on the pale bloom solves level 1 (click the bloom).
+- Play a puzzle: open Fireflies, click "Start" (or "Continue"), then click a square to light your lantern; fireflies that see it along their row or column fly over (on level 1, click the flower to solve it).
 - Rules that stack: a lone firefly lands on the lantern, two or more stop one square short, trees block the light, ponds refuse lanterns and moss catches fireflies (click the ? "How to play").
 - Preview: rest the pointer on a square to see which fireflies would see the light and where each would land.
 - Twenty puzzles of rising difficulty: the chooser lists four chapters with par from 1 to 8 lanterns, each proved solvable.

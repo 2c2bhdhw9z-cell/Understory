@@ -9,7 +9,7 @@ export const CHAPTERS = [
 const L = (name, w, h, par, rows, tip) => ({ name, w, h, par, rows, tip });
 
 export const LEVELS = [
-  L('First light', 5, 5, 1, ['.....', '.....', 'a...A', '.....', '.....'], 'Light the lantern on the pale bloom. The firefly sees it along its row and flies to it.'),
+  L('First light', 5, 5, 1, ['.....', '.....', 'a...A', '.....', '.....'], 'Click the flower to light your lantern there. The firefly sees it along its row and flies over.'),
   L('Round the corner', 5, 5, 2, ['.....', 'a....', '.....', '...A.', '.....'], 'Fireflies only see along their row and column. Bring it to a square level with the bloom first.'),
   L('Two hear it', 5, 5, 1, ['.....', '.....', 'aA.Aa', '.....', '.....'], 'When two or more see one light, they all stop one square short of it.'),
   L('Three sparks', 5, 5, 3, ['..A..', '.....', 'a....', '....A', '..a..']),
