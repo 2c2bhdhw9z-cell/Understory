@@ -130,3 +130,13 @@ html.touch .calc .calc-bitrow { flex-wrap: wrap; }
 html.touch .calc .calc-bit { width: 30px; height: 36px; font-size: 13px; }
 html.touch .calc :is(.calc-keys-ops, .calc-keys-digits) { grid-auto-rows: 40px; }
 html.touch .calc :is(.calc-chip, .calc-points button, .calc-history li button) { min-height: 36px; }
+/* Landscape: the display beside the keys, so none of them is below the fold. */
+@media (max-height: 500px) and (orientation: landscape) {
+  html.phone .calc .calc-tabs { padding-block: 2px; }
+  html.phone .calc .calc-tabs button { min-height: 36px; }
+  html.phone .calc .calc-sheet { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); grid-template-rows: auto minmax(0, 1fr); gap: 6px; padding: 6px; }
+  html.phone .calc .calc-bar { grid-area: 1 / 1; }
+  html.phone .calc .calc-display { grid-area: 2 / 1; align-self: start; }
+  html.phone .calc .calc-pads { grid-area: 1 / 2 / 3 / 3; flex-direction: row; min-height: 0; gap: 4px; }
+  html.phone .calc .calc-pads .calc-keys { gap: 3px; grid-auto-rows: minmax(0, 1fr); }
+}

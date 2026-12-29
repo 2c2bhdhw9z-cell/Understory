@@ -2,7 +2,7 @@
 import { html, useState, useEffect, useRef, usePref, Segmented, IconButton, Button, cls } from '@os/ui';
 import { evaluate, format, grouped } from './engine.js';
 import { BACKSPACE, SQRT, CBRT } from './glyphs.js';
-import { isTouch } from '/core/device.js';
+import { isTouch, isPhone } from '/core/device.js';
 
 // [label, text to insert | {do}, kind, accessible name]
 const K = (label, v, kind, name) => ({ label, v: v ?? label, kind, name: name || label });
@@ -36,7 +36,7 @@ export function Calc({ ctx, width }) {
   const input = useRef();
   const walk = useRef({ i: -1, draft: '' }); // place in the history while the arrow keys walk it
   const live = useRef({});
-  const narrow = width < (mode === 'scientific' ? 740 : 560);
+  const narrow = isPhone() || width < (mode === 'scientific' ? 740 : 560); // a phone keeps history in a drawer
 
   let preview = null;
   try { if (expr.trim()) preview = evaluate(expr, { deg, ans }); } catch { /* unfinished */ }
