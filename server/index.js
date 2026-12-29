@@ -11,6 +11,7 @@ import { Events } from './lib/events.js';
 import { System } from './lib/system.js';
 import { readManifests } from './lib/manifests.js';
 import { search } from './lib/search.js';
+import { registerLinks } from './lib/links.js';
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const publicDir = path.join(root, 'public');
@@ -191,6 +192,7 @@ route('GET', '/api/events', (c) => {
 // ---------------------------------------------------------------- feature modules
 
 const kernel = { route, store, auth, vfs, db, events, system, hooks, sendBytes, HttpError, readBody, publicDir };
+registerLinks(kernel);
 const moduleDir = path.join(root, 'server', 'modules');
 for (const file of fs.existsSync(moduleDir) ? fs.readdirSync(moduleDir).filter((f) => f.endsWith('.js')).sort() : []) {
   try {

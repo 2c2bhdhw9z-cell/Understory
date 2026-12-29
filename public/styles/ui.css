@@ -106,3 +106,9 @@ table.grid th { color: var(--muted); font-weight: 600; font-size: 12px; }
 .file-picker .list-item { padding: 6px 10px; }
 
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+.roots { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.root-chip { padding-right: 2px; }
+.root-chip .iconbtn { width: 16px; height: 16px; }
+.root-open { border: 0; background: transparent; color: inherit; font: inherit; cursor: pointer; padding: 0; max-width: 180px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.root-open:hover { text-decoration: underline; }

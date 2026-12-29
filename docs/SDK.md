@@ -59,3 +59,6 @@ CSS: `.app > .toolbar + .app-row > (.sidebar + .app-main) + .statusbar`, `.btn .
 
 ## Tests
 `tests/apps/<id>.test.mjs` (see `tests/core.test.mjs` and the header of `tests/harness.mjs`): `await withOS(async (os) => { await os.register('ada'); const win = await os.open('<id>'); … await os.shot('<id>-main'); })`. Run `node tests/apps/<id>.test.mjs`. Then **look at** `tests/shots/<id>-main.png` with the image reader, in both themes (`await os.api('PATCH','/api/settings',{theme:'light'})` + reload), and fix what looks wrong.
+
+## Roots (links between any items)
+`import { Roots, docRef, fileRef } from '/core/roots.js'` then render `<${Roots} ctx=${ctx} item=${docRef('notes', note.id)} />` under an open item (`fileRef(info)` for files). Items come from `/api/search`, so your collection must be declared in the manifest. Server: `GET /api/links` returns the whole graph `{links, nodes}`.
